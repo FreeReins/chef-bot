@@ -12,11 +12,11 @@ file=$(jq -r '.tool_input.file_path // empty' <<<"$input")
 
 if [[ -n "$command" ]]; then
   if grep -Eq '(^|[;&|(][[:space:]]*)((ba)?sh[[:space:]]+)?([^[:space:];&|]*/)?(dev\.sh[[:space:]]*($|[;&|)]|(run|test|fresh)([[:space:];&|)]|$))|dev-fresh\.sh)|dotnet[[:space:]]+watch' <<<"$command"; then
-    echo "That command watches for changes and never exits. Check work with dotnet build and dotnet run --project tests/ChefBot.Core.Tests, or ./dev.sh web and ./dev.sh web-test for the web page." >&2
+    echo "That command watches for changes and never exits. Check work with scripts/check.sh (build + tests), or ./dev.sh web and ./dev.sh web-test for the web page." >&2
     exit 2
   fi
   if grep -Eq 'podman[[:space:]]+build.*--target[[:space:]=]+test' <<<"$command"; then
-    echo "The container test build runs the same tests much more slowly. Use dotnet run --project tests/ChefBot.Core.Tests." >&2
+    echo "The container test build runs the same tests much more slowly. Use scripts/check.sh." >&2
     exit 2
   fi
 fi

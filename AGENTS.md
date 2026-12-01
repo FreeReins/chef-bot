@@ -8,12 +8,17 @@ changing the docs in `docs/`, read [docs/AGENTS.md](docs/AGENTS.md).
 ## Check your work
 
 ```sh
-dotnet build ChefBot.slnx -v q -nologo                                  # about 1s when warm
-dotnet run --project tests/ChefBot.Core.Tests                           # all tests, under 1s
-dotnet run --project tests/ChefBot.Core.Tests -- --treenode-filter "/*/*/ShoppingTests/*"   # one class
+scripts/check.sh                  # build + all tests: one line when clean, only the problems otherwise
+scripts/check.sh ShoppingTests    # build + one test class
+scripts/check.sh --build          # build only
 ```
 
-A change is done when the build has no warnings and the tests pass. Don't run `./dev.sh`, `./dev.sh test`,
+It wraps `dotnet build ChefBot.slnx` and `dotnet run --project tests/ChefBot.Core.Tests`; prefer it, since their raw
+output is long. A change is done when the build has no warnings and the tests pass. To find code without reading
+whole files, use the `scout` agent.
+
+The Core restructure into subsystem projects is in progress: `/restructure` runs its next session, and
+`.claude/restructure/STATUS.md` shows where it is. Don't run `./dev.sh`, `./dev.sh test`,
 `./dev-fresh.sh` or `dotnet watch`: they never exit. Don't check work with `podman build --target test`.
 
 ## Checklists
