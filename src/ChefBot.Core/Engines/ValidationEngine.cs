@@ -82,6 +82,23 @@ internal sealed partial class ValidationEngine(
         plan.ShoppingItems.FirstOrDefault(item => item.Id == itemId)
         ?? throw new NotFoundException($"This plan has no shopping item with id {itemId}.");
 
+    /// <summary>
+    /// The name an uploaded backup is kept under, from when it was made, once it is known to hold accounts (restoring
+    /// one without would leave nobody able to sign in) and not to be a backup already in the list.
+    /// </summary>
+    public string ImportedBackupName(ReceivedBackup received, string name)
+    {
+        if (received.Users == 0)
+        {
+            throw new RuleViolationException(
+                "That backup has no accounts, so nobody could sign in after restoring it. Choose a backup downloaded from ChefBot's Settings, Backups.");
+        }
+
+        return backups.List().Any(file => file.Name == name)
+            ? throw new ConflictException("That backup is already in the list. Open it there to see what it holds or restore it.")
+            : name;
+    }
+
     /// <summary>A backup's name, once it is known to be a real backup file and not an attempt to reach another file.</summary>
     public string ExistingBackup(string name) =>
         ValidBackupName.IsMatch(name ?? string.Empty) && backups.List().Any(file => file.Name == name)

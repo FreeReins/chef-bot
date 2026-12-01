@@ -9,6 +9,8 @@ restore one.
 - An admin changes the time, how many to keep, and a maximum age under **Settings → Backups**.
 - Backups are compressed JSON files with all of ChefBot's own data: recipes and their photos, plans, the pantry,
   accounts, settings and to-do app tokens. API tokens for AI assistants aren't included.
+- Each backup is one consistent moment: changes saved while it is being written go in the next one. A backup that
+  fails part way leaves no file behind, and the failure shows under **Settings → Backups**.
 - AI API keys are stored encrypted, with the keys in ChefBot's keys folder (`Data:SessionKeys`), which isn't in the
   backup. A backup restored on another install, without that folder, has the models but not their API keys.
 - On Linux and macOS, backup files can only be read by the user ChefBot runs as.
@@ -17,8 +19,16 @@ restore one.
 
 Under **Settings → Backups**:
 
-- **Back up now** makes one straight away. Do this before upgrading.
+- **Back up now** starts one straight away. It is made in the background, so you can leave the page; it appears in
+  the list when it is done, and the result shows above the button. Do this before upgrading.
+- **Import a backup** adds a backup file from elsewhere to the list: one you downloaded, or one from another ChefBot.
+  Choose the `chefbot-backup-….json.gz` file, or the `.json` inside it if you unpacked it. ChefBot checks that it can
+  be restored before keeping it, and lists it under the date it was made.
 - Each backup in the list can be opened to see what it holds, **downloaded**, **restored** or **deleted**.
+
+An imported backup follows the same keep rules as the others, by the date it was made. An old one may be removed by
+the next nightly backup if it is past **Delete backups older than this many days**, so restore it soon or raise that
+limit first.
 
 ## Keep a copy somewhere else
 
@@ -61,11 +71,8 @@ as in [Use a host folder instead of a volume](../getting-started/install-docker-
 > want today's data back.
 
 1. Open **Settings → Backups**.
-2. To restore a backup you downloaded, put it back in the backups folder first, keeping its name
-   (`chefbot-backup-….json.gz`). For a volume, copy it in: `podman cp chefbot-backup-….json.gz chefbot:/data/backups/`
-   or `docker compose cp chefbot-backup-….json.gz chefbot:/data/backups/`. On Windows, copy it into
-   `C:\ProgramData\ChefBot\backups`. Then reload the page.
-3. Press restore next to the backup and confirm.
+2. To restore a backup you downloaded, press **Import a backup** and choose the file first.
+3. Open the backup in the list to check what it holds, then press restore next to it and confirm.
 4. Sign in again.
 
 After a restore:
@@ -80,7 +87,7 @@ After a restore:
 
 1. On the old machine, **Back up now** and download the backup.
 2. Install ChefBot on the new machine and create a temporary account in the setup wizard.
-3. Copy the backup into the new backups folder and restore it.
+3. Under **Settings → Backups**, press **Import a backup**, choose the file, and restore it.
 4. Sign in with your old account.
 
 Devices that trusted the old certificate need the new one. Or copy the keys folder across too, to keep it: that

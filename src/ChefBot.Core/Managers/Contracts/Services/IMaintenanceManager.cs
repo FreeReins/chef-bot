@@ -51,8 +51,17 @@ public interface IMaintenanceManager
     /// <summary>Saves when backups run and how many are kept.</summary>
     Task<BackupsResponse> UpdateBackupSettingsAsync(BackupSettingsRequest request, CancellationToken cancellationToken);
 
-    /// <summary>Makes a backup now, then deletes the ones that fall outside the retention rules.</summary>
+    /// <summary>
+    /// Asks for a backup now, made in the background by <see cref="BackUpNowAsync"/>, and returns the backups as they
+    /// are. <see cref="BackupFinished"/> says when the new one is done.
+    /// </summary>
     Task<BackupsResponse> RunBackupAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Makes the backup an admin asked for, then deletes the ones that fall outside the retention rules. Null, doing
+    /// nothing, when a backup finished since it was asked for.
+    /// </summary>
+    Task<BackupFile?> BackUpNowAsync(RunBackup command, CancellationToken cancellationToken);
 
     /// <summary>
     /// Runs the daily backup if it is switched on, its time has come and it hasn't run yet today (null when not due),
@@ -62,6 +71,13 @@ public interface IMaintenanceManager
 
     /// <summary>Opens a backup file for download.</summary>
     Task<Stream> OpenBackupAsync(string name, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Adds a backup file from elsewhere, compressed (.json.gz) or plain JSON, to the list, dated when it was made, so
+    /// it can be checked and restored like the others. It follows the same retention rules. A file that can't be
+    /// restored, or that holds no accounts, is turned away and nothing is kept.
+    /// </summary>
+    Task<BackupsResponse> ImportBackupAsync(Stream content, CancellationToken cancellationToken);
 
     /// <summary>Counts what a backup holds, so it can be checked before restoring it.</summary>
     Task<BackupSummary> GetBackupSummaryAsync(string name, CancellationToken cancellationToken);

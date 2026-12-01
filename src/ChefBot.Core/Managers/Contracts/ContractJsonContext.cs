@@ -175,4 +175,6 @@ namespace ChefBot.Core.Managers.Contracts;
 [JsonSerializable(typeof(BackupSummary))]
 [JsonSerializable(typeof(SendDueReminders))]
 [JsonSerializable(typeof(RunDueBackup))]
+[JsonSerializable(typeof(RunBackup))]
+[JsonSerializable(typeof(BackupFinished))]
 public sealed partial class ContractJsonContext : JsonSerializerContext;

@@ -1,12 +1,13 @@
 <script>
   import { app, run, toast, ask } from '../lib/app.svelte.js';
-  import { api } from '../lib/api.js';
+  import { api, upload } from '../lib/api.js';
   import { autosave } from '../lib/autosave.svelte.js';
   import SaveStatus from '../components/SaveStatus.svelte';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import Download from '@lucide/svelte/icons/download';
   import ArchiveArrowUp from '@lucide/svelte/icons/archive-arrow-up';
+  import FileUp from '@lucide/svelte/icons/file-up';
 
   const backups = $derived(app.backups);
   const size = (bytes) => (bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1)} MB`);
@@ -52,8 +53,30 @@
 
   const runNow = () => run(async () => {
     app.backups = await api('POST', '/api/system/backups');
-    toast('Backup made.');
+    toast('Backing up. The new backup appears in the list when it is done; you can leave this page meanwhile.');
   });
+
+  // A backup file from elsewhere: another ChefBot, or a copy downloaded and kept safe. It joins the list, dated when it
+  // was made, so it can be opened to check and then restored like the others.
+  let importing = $state(false);
+
+  async function importBackup(event) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const before = new Set(backups.files.map((existing) => existing.name));
+    importing = true;
+    await run(async () => {
+      const type = file.name.toLowerCase().endsWith('.json') ? 'application/json' : 'application/gzip';
+      app.backups = await upload('/api/system/backups/import', file, type);
+      const added = app.backups.files.find((listed) => !before.has(listed.name));
+      toast(added
+        ? `The backup from ${new Date(added.createdAt).toLocaleString()} was added to the list. Open it to check what it holds before restoring it.`
+        : 'The backup was added to the list.');
+    });
+    importing = false;
+  }
 
   const remove = (file) => run(async () => {
     app.backups = await api('DELETE', `/api/system/backups/${file.name}`);
@@ -87,6 +110,10 @@
   <SaveStatus {saver} />
   <div class="row-actions">
     <button type="button" onclick={runNow}>Back up now</button>
+    <label class="import-backup" class:busy={importing}>
+      <input type="file" accept=".gz,.json,application/gzip,application/json" onchange={importBackup} disabled={importing}>
+      <FileUp size={16} />{importing ? 'Importing…' : 'Import a backup'}
+    </label>
   </div>
 </form>
 <div class="card">
@@ -124,6 +151,12 @@
 
 <style>
   .row .row-actions { align-items: center; }
+  .import-backup { position: relative; display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; color: var(--ink);
+    font-size: 1rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--panel); padding: .4rem .8rem; }
+  .import-backup:hover { border-color: var(--accent); }
+  .import-backup input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .import-backup:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .import-backup.busy { cursor: progress; }
   .toggle { display: flex; gap: .4rem; align-items: baseline; flex-wrap: wrap; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .toggle :global(.chevron) { align-self: center; flex: none; color: var(--muted); transition: transform .15s; }
   .toggle[aria-expanded='true'] :global(.chevron) { transform: rotate(90deg); }

@@ -1,3 +1,4 @@
+using System.Data;
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -35,32 +36,41 @@ internal sealed partial class BackupAccess(ChefBotDbContext db, string folder) :
 
     public async Task<StoredBackup> CreateAsync(string name, CancellationToken cancellationToken)
     {
-        // A backup holds every account's password hash and everything else ChefBot stores, so on Linux and macOS
-        // only ChefBot's own user can read it. On Windows the folder's permissions decide, as for the rest of Data:Root.
-        if (OperatingSystem.IsWindows())
-        {
-            Directory.CreateDirectory(folder);
-        }
-        else
-        {
-            Directory.CreateDirectory(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        }
+        CreateFolder();
 
+        // Written under another name and renamed once complete, so a backup that fails part way (a database error,
+        // a restart) never leaves a cut-off file that looks like a good one. The name doesn't match Pattern.
         var path = Path.Combine(folder, name);
-        await using (var file = new FileStream(path, PrivateFile))
-        await using (var zip = new GZipStream(file, CompressionLevel.Optimal))
-        await using (var writer = new Utf8JsonWriter(zip))
+        var partial = path + ".partial";
+        try
         {
-            writer.WriteStartObject();
-            writer.WriteString("createdAt", DateTimeOffset.UtcNow);
-            foreach (var table in Tables)
+            // Every table is read from one snapshot of the database. Without it each query sees the data as it is
+            // when that query runs, so on a large database, where the backup takes a while, changes saved meanwhile
+            // land in some tables and not others: children missing their parents, or rows the restore can't insert.
+            await using (var snapshot = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken))
+            await using (var file = new FileStream(partial, PrivateFile))
+            await using (var zip = new GZipStream(file, CompressionLevel.Optimal))
+            await using (var writer = new Utf8JsonWriter(zip))
             {
-                // One table's rows in memory at a time.
-                await table.WriteAsync(db, writer, cancellationToken);
-                await writer.FlushAsync(cancellationToken);
+                await db.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY", cancellationToken);
+                writer.WriteStartObject();
+                writer.WriteString("createdAt", DateTimeOffset.UtcNow);
+                foreach (var table in Tables)
+                {
+                    // One table's rows in memory at a time.
+                    await table.WriteAsync(db, writer, cancellationToken);
+                    await writer.FlushAsync(cancellationToken);
+                }
+
+                writer.WriteEndObject();
             }
 
-            writer.WriteEndObject();
+            File.Move(partial, path, overwrite: true);
+        }
+        catch
+        {
+            File.Delete(partial);
+            throw;
         }
 
         return Describe(new FileInfo(path));
@@ -139,6 +149,23 @@ internal sealed partial class BackupAccess(ChefBotDbContext db, string folder) :
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         db.ChangeTracker.Clear();
+    }
+
+    /// <summary>
+    /// Makes the backup folder. A backup holds every account's password hash and everything else ChefBot stores, so
+    /// on Linux and macOS only ChefBot's own user can read it. On Windows the folder's permissions decide, as for the
+    /// rest of Data:Root.
+    /// </summary>
+    private void CreateFolder()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Directory.CreateDirectory(folder);
+        }
+        else
+        {
+            Directory.CreateDirectory(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
     }
 
     private static StoredBackup Describe(FileInfo file) =>

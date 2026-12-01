@@ -59,6 +59,8 @@ public static class LiveTopicsHandler
 
     public static void Handle(InboxChanged message, LiveUpdates live) => live.Broadcast(LiveTopics.Inbox);
 
+    public static void Handle(BackupFinished message, LiveUpdates live) => live.Broadcast(LiveTopics.Backups);
+
     private static void Broadcast(LiveUpdates live, params string[] topics)
     {
         foreach (var topic in topics)

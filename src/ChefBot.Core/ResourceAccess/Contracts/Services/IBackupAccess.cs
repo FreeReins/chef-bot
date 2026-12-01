@@ -21,4 +21,20 @@ internal interface IBackupAccess
 
     /// <summary>Replaces everything in the database with the contents of a backup, in its own transaction.</summary>
     Task RestoreAsync(string name, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Saves an uploaded backup, compressed or plain JSON, under a temporary name, and checks that every table in it
+    /// can be read back as a restore would. Throws <see cref="InvalidDataException"/> or a
+    /// <see cref="System.Text.Json.JsonException"/>, keeping nothing, when it can't.
+    /// </summary>
+    Task<ReceivedBackup> ReceiveAsync(Stream content, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Lists a received backup under <paramref name="name"/>, dated <paramref name="createdAt"/> so the retention
+    /// rules and the list treat it by when it was made. Throws <see cref="IOException"/> when that name is taken.
+    /// </summary>
+    StoredBackup Keep(string temporaryName, string name, DateTimeOffset createdAt);
+
+    /// <summary>Deletes a received backup that wasn't kept; nothing happens when it is gone already.</summary>
+    void Discard(string temporaryName);
 }
