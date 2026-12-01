@@ -9,6 +9,8 @@ restore one.
 - An admin changes the time, how many to keep, and a maximum age under **Settings → Backups**.
 - Backups are compressed JSON files with all of ChefBot's own data: recipes and their photos, plans, the pantry,
   accounts, settings and to-do app tokens. API tokens for AI assistants aren't included.
+- Each backup is one consistent moment: changes saved while it is being written go in the next one. A backup that
+  fails part way leaves no file behind, and the failure shows under **Settings → Backups**.
 - AI API keys are stored encrypted, with the keys in ChefBot's keys folder (`Data:SessionKeys`), which isn't in the
   backup. A backup restored on another install, without that folder, has the models but not their API keys.
 - On Linux and macOS, backup files can only be read by the user ChefBot runs as.
@@ -17,7 +19,8 @@ restore one.
 
 Under **Settings → Backups**:
 
-- **Back up now** makes one straight away. Do this before upgrading.
+- **Back up now** starts one straight away. It is made in the background, so you can leave the page; it appears in
+  the list when it is done, and the result shows above the button. Do this before upgrading.
 - Each backup in the list can be opened to see what it holds, **downloaded**, **restored** or **deleted**.
 
 ## Keep a copy somewhere else

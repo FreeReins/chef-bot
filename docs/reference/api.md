@@ -95,7 +95,7 @@ try each call. Both need you to be signed in.
 | `GET /api/system/https`, `GET` `POST /api/system/https/certificate` | HTTPS status, download or recreate the certificate |
 | `POST /api/plans/{planId}/regenerate`, `DELETE /api/plans/{planId}` | Rebuild a plan around the pantry in the style it was made in, or clear it |
 | `GET` `PUT /api/system/notifications`, `POST .../test`, `POST .../send-today` | Reminder settings, and sending now (admin) |
-| `GET` `PUT` `POST /api/system/backups` | Backup settings and list, or back up now (admin) |
+| `GET` `PUT` `POST /api/system/backups` | Backup settings and list, or start one now (admin). `POST` answers at once with the list as it is; the backup is made in the background, and `/api/live` sends `backups` when it is done |
 | `GET` `DELETE /api/system/backups/{name}`, `GET .../{name}/summary`, `POST .../{name}/restore` | Download, delete, see what it holds or restore a backup (admin) |
 | `GET /api/system/logs` | The last 1000 log entries since startup; `?after={sequence}` returns only newer ones (admin) |
 

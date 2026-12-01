@@ -52,7 +52,7 @@
 
   const runNow = () => run(async () => {
     app.backups = await api('POST', '/api/system/backups');
-    toast('Backup made.');
+    toast('Backing up. The new backup appears in the list when it is done; you can leave this page meanwhile.');
   });
 
   const remove = (file) => run(async () => {

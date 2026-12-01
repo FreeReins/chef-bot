@@ -20,7 +20,10 @@ public static class BackupEndpoints
         BackupSettingsRequest request, [FromServices] IMaintenanceManager maintenance, CancellationToken cancellationToken) =>
         maintenance.UpdateBackupSettingsAsync(request, cancellationToken);
 
-    /// <summary>Makes a backup now and applies the retention rules.</summary>
+    /// <summary>
+    /// Starts a backup in the background and returns the backups as they are; the new one, and the retention rules,
+    /// follow when it is done, announced on the "backups" live topic.
+    /// </summary>
     [WolverinePost("/api/system/backups")]
     public static Task<BackupsResponse> RunNow([FromServices] IMaintenanceManager maintenance, CancellationToken cancellationToken) =>
         maintenance.RunBackupAsync(cancellationToken);

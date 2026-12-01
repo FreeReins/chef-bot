@@ -143,9 +143,15 @@ internal sealed partial class MaintenanceManager(
 
     public async Task<BackupsResponse> RunBackupAsync(CancellationToken cancellationToken)
     {
-        await BackUpAsync(cancellationToken);
+        await messages.PublishAsync(new RunBackup(clock.GetUtcNow()));
+        await messages.CommitAsync(cancellationToken);
         return await DescribeBackupsAsync(cancellationToken);
     }
+
+    public async Task<BackupFile?> BackUpNowAsync(RunBackup command, CancellationToken cancellationToken) =>
+        backups.List().Any(file => file.CreatedAt >= command.RequestedAt)
+            ? null // already covered: a second press, or the command handled again
+            : (await BackUpAsync(cancellationToken)).ToResponse();
 
     public async Task<BackupFile?> RunDueBackupAsync(RunDueBackup command, CancellationToken cancellationToken)
     {
@@ -276,6 +282,7 @@ internal sealed partial class MaintenanceManager(
         var current = await settings.GetBackupsAsync(cancellationToken);
         var now = clock.GetLocalNow();
         current.LastRunOn = DateOnly.FromDateTime(now.DateTime);
+        var succeeded = false;
 
         try
         {
@@ -287,6 +294,7 @@ internal sealed partial class MaintenanceManager(
             }
 
             current.LastResult = $"Backed up on {now:yyyy-MM-dd HH:mm}. Removed {expired.Count} old backups.";
+            succeeded = true;
             return file;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -294,9 +302,17 @@ internal sealed partial class MaintenanceManager(
             current.LastResult = $"The backup on {now:yyyy-MM-dd HH:mm} failed: {exception.Message}";
             throw new RuleViolationException($"The backup couldn't be written: {exception.Message}");
         }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // Such as the database failing part way. Recorded, so the last success isn't shown as the latest outcome,
+            // then left to the message bus's error policy.
+            current.LastResult = $"The backup on {now:yyyy-MM-dd HH:mm} failed: {exception.Message} Press Back up now to try again.";
+            throw;
+        }
         finally
         {
             await settings.SaveBackupsAsync(current, cancellationToken);
+            await messages.PublishAsync(new BackupFinished(succeeded));
             await messages.CommitAsync(cancellationToken);
         }
     }

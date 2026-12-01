@@ -51,8 +51,17 @@ public interface IMaintenanceManager
     /// <summary>Saves when backups run and how many are kept.</summary>
     Task<BackupsResponse> UpdateBackupSettingsAsync(BackupSettingsRequest request, CancellationToken cancellationToken);
 
-    /// <summary>Makes a backup now, then deletes the ones that fall outside the retention rules.</summary>
+    /// <summary>
+    /// Asks for a backup now, made in the background by <see cref="BackUpNowAsync"/>, and returns the backups as they
+    /// are. <see cref="BackupFinished"/> says when the new one is done.
+    /// </summary>
     Task<BackupsResponse> RunBackupAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Makes the backup an admin asked for, then deletes the ones that fall outside the retention rules. Null, doing
+    /// nothing, when a backup finished since it was asked for.
+    /// </summary>
+    Task<BackupFile?> BackUpNowAsync(RunBackup command, CancellationToken cancellationToken);
 
     /// <summary>
     /// Runs the daily backup if it is switched on, its time has come and it hasn't run yet today (null when not due),

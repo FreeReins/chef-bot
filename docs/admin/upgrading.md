@@ -4,8 +4,8 @@ This page explains how to move to a new version of ChefBot, and what to do when 
 
 ## Before every upgrade
 
-Open **Settings → Backups**, press **Back up now**, and download the backup. It takes a minute and makes any upgrade
-safe to undo.
+Open **Settings → Backups**, press **Back up now**, wait for the new backup to appear in the list, and download it.
+It takes a minute and makes any upgrade safe to undo.
 
 ## Upgrade
 

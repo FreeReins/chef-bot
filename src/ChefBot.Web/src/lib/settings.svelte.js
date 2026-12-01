@@ -3,6 +3,7 @@ import { cleanStyles } from './styles.js';
 import { applyPlan, loadPlan } from './plan.svelte.js';
 import { loadManualItems } from './shopping.svelte.js';
 import { app, isAdmin, run } from './state.svelte.js';
+import { onLive } from './live.svelte.js';
 
 // ---------- stores ----------
 
@@ -90,6 +91,13 @@ export async function loadSystem() {
   ]);
   Object.assign(app, { https, security, notifications, backups });
 }
+
+/** Loads the backups list again, for admins; a backup asked for with Back up now arrives this way when it is done. */
+export async function loadBackups() {
+  if (isAdmin()) app.backups = await api('GET', '/api/system/backups');
+}
+
+onLive('backups', () => loadBackups());
 
 // ---------- AI models ----------
 

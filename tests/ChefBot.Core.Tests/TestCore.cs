@@ -54,6 +54,8 @@ internal sealed class TestCore
 
     public FakeSettings Settings { get; } = new();
 
+    public FakeBackups Backups => field ??= new(Clock);
+
     public FakeImageSource Images { get; } = new();
 
     public FakeWebPages Web { get; } = new();
@@ -142,7 +144,7 @@ internal sealed class TestCore
         services.AddSingleton<IKnownStoreAccess>(KnownStores);
         services.AddSingleton<IKnownPlanStyleAccess>(KnownStyles);
         services.AddSingleton<ISampleRecipeAccess>(new NoSamples());
-        services.AddSingleton<IBackupAccess>(new NoBackups());
+        services.AddSingleton<IBackupAccess>(Backups);
 
         // Settings, utilities and the real engines.
         services.AddSingleton<TimeProvider>(Clock);
