@@ -8,6 +8,7 @@
   import { api } from '../lib/api.js';
   import { go, closeDialog } from '../lib/addresses.js';
   import Modal from '../components/Modal.svelte';
+  import { focusFirstField } from '../lib/focus.js';
   import RecipeForm from './RecipeForm.svelte';
   import FileImport from '../components/FileImport.svelte';
   import RecipeFromPhoto from './RecipeFromPhoto.svelte';
@@ -34,7 +35,7 @@
     event.preventDefault();
     await go(new URL(event.currentTarget.href).pathname, { replace: true });
     await tick();
-    panel?.querySelector('input, textarea, select')?.focus();
+    focusFirstField(panel);
   }
 
   let link = $state('');

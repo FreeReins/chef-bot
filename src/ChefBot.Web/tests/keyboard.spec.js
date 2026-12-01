@@ -20,6 +20,16 @@ test('the confirm dialog starts on Cancel, and Escape cancels', async ({ page, a
   expect(api.requests.filter((request) => request.startsWith('DELETE'))).toEqual([]);
 });
 
+test('a dialog starts in its first text field, and each tab of Add a recipe does too', async ({ page }) => {
+  await open(page, '/recipes');
+  await page.getByRole('link', { name: 'Add recipe' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Add a recipe' });
+  await expect(dialog.getByRole('textbox', { name: 'Address of a recipe page' })).toBeFocused();
+
+  await dialog.getByRole('link', { name: 'Type it in' }).click();
+  await expect(dialog.getByRole('textbox', { name: 'Name' })).toBeFocused();
+});
+
 test('the sample course tabs move with the arrow keys', async ({ page }) => {
   await open(page, '/recipes/samples');
   const tabs = page.getByRole('tab');
