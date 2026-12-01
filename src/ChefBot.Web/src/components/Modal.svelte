@@ -4,17 +4,21 @@
      the screen. -->
 <script>
   import X from '@lucide/svelte/icons/x';
+  import { focusFirstField } from '../lib/focus.js';
 
   /** title: the heading. wide: room for a form. onclose(): asked to close. children, nav: snippets. */
   let { title, wide = false, onclose, children, nav = null } = $props();
 
   const id = `modal-${Math.random().toString(36).slice(2, 9)}`;
   let dialog;
+  let body;
 
-  // Opens as it appears, and puts focus back where it was (the button or link that opened it) as it goes.
+  // Opens as it appears, with the cursor in its first text field (otherwise the browser picks, usually Close), and
+  // puts focus back where it was (the button or link that opened it) as it goes.
   $effect(() => {
     const opener = document.activeElement;
     dialog.showModal();
+    focusFirstField(body);
     return () => {
       if (dialog.open) dialog.close();
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
@@ -36,7 +40,7 @@
       <button type="button" class="icon" aria-label="Close" onclick={onclose}><X size={20} /></button>
     </header>
     {#if nav}<div class="nav">{@render nav()}</div>{/if}
-    <div class="body">{@render children()}</div>
+    <div class="body" bind:this={body}>{@render children()}</div>
   </div>
 </dialog>
 
