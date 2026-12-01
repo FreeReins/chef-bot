@@ -20,8 +20,21 @@ The file is damaged or isn't a ChefBot backup. Download it to check, or delete i
 
 ## A downloaded backup doesn't show in the list
 
-ChefBot lists files named `chefbot-backup-….json.gz` in its backups folder. Copy it back in with that name. See
+Add it with **Import a backup** under **Settings → Backups**. See
 [Restore a backup](../admin/backups-and-restore.md#restore-a-backup).
+
+## "That file isn't a ChefBot backup, or it is damaged"
+
+Import takes the `chefbot-backup-….json.gz` file ChefBot made, or the `.json` inside it. A file that was cut off while
+downloading, or zipped again, can't be read: download it again from where it came from.
+
+## "That backup is already in the list"
+
+A backup made at the same moment is there already. Open it in the list to check it or restore it.
+
+## "That backup has no accounts"
+
+Restoring it would leave nobody able to sign in, so ChefBot won't keep it. Choose another backup.
 
 ## Signed out after restoring
 

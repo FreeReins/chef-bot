@@ -36,16 +36,7 @@ internal sealed partial class BackupAccess(ChefBotDbContext db, string folder) :
 
     public async Task<StoredBackup> CreateAsync(string name, CancellationToken cancellationToken)
     {
-        // A backup holds every account's password hash and everything else ChefBot stores, so on Linux and macOS
-        // only ChefBot's own user can read it. On Windows the folder's permissions decide, as for the rest of Data:Root.
-        if (OperatingSystem.IsWindows())
-        {
-            Directory.CreateDirectory(folder);
-        }
-        else
-        {
-            Directory.CreateDirectory(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        }
+        CreateFolder();
 
         // Written under another name and renamed once complete, so a backup that fails part way (a database error,
         // a restart) never leaves a cut-off file that looks like a good one. The name doesn't match Pattern.
@@ -158,6 +149,23 @@ internal sealed partial class BackupAccess(ChefBotDbContext db, string folder) :
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         db.ChangeTracker.Clear();
+    }
+
+    /// <summary>
+    /// Makes the backup folder. A backup holds every account's password hash and everything else ChefBot stores, so
+    /// on Linux and macOS only ChefBot's own user can read it. On Windows the folder's permissions decide, as for the
+    /// rest of Data:Root.
+    /// </summary>
+    private void CreateFolder()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Directory.CreateDirectory(folder);
+        }
+        else
+        {
+            Directory.CreateDirectory(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
     }
 
     private static StoredBackup Describe(FileInfo file) =>

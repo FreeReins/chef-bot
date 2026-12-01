@@ -72,6 +72,13 @@ public interface IMaintenanceManager
     /// <summary>Opens a backup file for download.</summary>
     Task<Stream> OpenBackupAsync(string name, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Adds a backup file from elsewhere, compressed (.json.gz) or plain JSON, to the list, dated when it was made, so
+    /// it can be checked and restored like the others. It follows the same retention rules. A file that can't be
+    /// restored, or that holds no accounts, is turned away and nothing is kept.
+    /// </summary>
+    Task<BackupsResponse> ImportBackupAsync(Stream content, CancellationToken cancellationToken);
+
     /// <summary>Counts what a backup holds, so it can be checked before restoring it.</summary>
     Task<BackupSummary> GetBackupSummaryAsync(string name, CancellationToken cancellationToken);
 

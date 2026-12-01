@@ -193,6 +193,33 @@ internal sealed partial class MaintenanceManager(
         }
     }
 
+    public async Task<BackupsResponse> ImportBackupAsync(Stream content, CancellationToken cancellationToken)
+    {
+        ReceivedBackup received;
+        try
+        {
+            received = await backups.ReceiveAsync(content, cancellationToken);
+        }
+        catch (Exception exception) when (exception is InvalidDataException or JsonException)
+        {
+            throw new RuleViolationException(
+                "That file isn't a ChefBot backup, or it is damaged. Choose a chefbot-backup file downloaded from Settings, Backups.");
+        }
+
+        try
+        {
+            var createdAt = received.CreatedAt ?? clock.GetUtcNow();
+            var name = validation.ImportedBackupName(received, notifications.BackupName(TimeZoneInfo.ConvertTime(createdAt, clock.LocalTimeZone)));
+            backups.Keep(received.TemporaryName, name, createdAt);
+        }
+        finally
+        {
+            backups.Discard(received.TemporaryName); // nothing left once kept
+        }
+
+        return await DescribeBackupsAsync(cancellationToken);
+    }
+
     public async Task<BackupsResponse> DeleteBackupAsync(string name, CancellationToken cancellationToken)
     {
         backups.Delete(validation.ExistingBackup(name));
