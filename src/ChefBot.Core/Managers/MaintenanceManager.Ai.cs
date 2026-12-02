@@ -1,7 +1,8 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
-using ChefBot.Core.Engines.Transformation;
+using ChefBot.Core.Operations.Engines;
+using ChefBot.Core.Operations.Mapping;
+using ChefBot.Engines;
 
 namespace ChefBot.Core.Managers;
 
@@ -14,7 +15,7 @@ internal sealed partial class MaintenanceManager
     public async Task<AiSettingsResponse> SaveAiSettingsAsync(AiSettingsRequest request, CancellationToken cancellationToken)
     {
         var current = await aiSettings.GetAiAsync(cancellationToken);
-        var fresh = ValidationEngine.Ai(request, current).ToAiSettings(current);
+        var fresh = OperationsValidationEngine.Ai(request, current).ToAiSettings(current);
 
         await aiSettings.SaveAiAsync(fresh, cancellationToken);
         await messages.CommitAsync(cancellationToken);
@@ -25,16 +26,16 @@ internal sealed partial class MaintenanceManager
     {
         var current = await aiSettings.GetAiAsync(cancellationToken);
         return new AiFeaturesResponse(
-            ValidationEngine.AiModelOrNull(AiTask.RecipeFromPhoto, current) is not null,
-            ValidationEngine.AiModelOrNull(AiTask.RecipeDetails, current) is not null);
+            AiModels.AiModelOrNull(AiTask.RecipeFromPhoto, current) is not null,
+            AiModels.AiModelOrNull(AiTask.RecipeDetails, current) is not null);
     }
 
     public async Task<AiModelTestResult> TestAiModelAsync(Guid id, CancellationToken cancellationToken)
     {
-        var model = ValidationEngine.AiModel(await aiSettings.GetAiAsync(cancellationToken), id);
+        var model = OperationsValidationEngine.AiModel(await aiSettings.GetAiAsync(cancellationToken), id);
         try
         {
-            await ai.AskAsync(model, TransformationEngine.AiTestQuestion(), cancellationToken);
+            await ai.AskAsync(model, AiModelCheck.AiTestQuestion(), cancellationToken);
             return new AiModelTestResult(true);
         }
         catch (AiUnavailableException exception)

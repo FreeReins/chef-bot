@@ -8,7 +8,7 @@ namespace ChefBot.Core.Tests;
 
 /// <summary>
 /// Keeps the layers honest. Calls only go down: clients call managers, managers call engines and resource
-/// accessors, engines call accessors (only ValidationEngine does today), and nothing calls sideways within a layer.
+/// accessors, engines call accessors (only the *ValidationEngine ones do), and nothing calls sideways within a layer.
 /// Dependencies are read from constructors, which is how every component gets the ones it uses.
 /// </summary>
 public class ArchitectureTests
@@ -18,6 +18,8 @@ public class ArchitectureTests
     private static readonly Assembly Utilities = typeof(ChefBot.Utilities.UtilitiesRegistration).Assembly;
 
     private static readonly Assembly ResourceAccess = typeof(ResourceAccessRegistration).Assembly;
+
+    private static readonly Assembly Engines = typeof(ChefBot.Engines.MealRequirements).Assembly;
 
     private static readonly Assembly Core = typeof(CoreRegistration).Assembly;
 
@@ -29,18 +31,23 @@ public class ArchitectureTests
         [Contracts] = [],
         [Utilities] = ["ChefBot.Contracts"],
         [ResourceAccess] = ["ChefBot.Contracts", "ChefBot.Utilities"],
-        [Core] = ["ChefBot.Contracts", "ChefBot.Utilities", "ChefBot.ResourceAccess"],
+        [Engines] = ["ChefBot.Contracts", "ChefBot.Utilities", "ChefBot.ResourceAccess"],
+        [Core] = ["ChefBot.Contracts", "ChefBot.Utilities", "ChefBot.ResourceAccess", "ChefBot.Engines"],
         [Api] = ["ChefBot.Contracts", "ChefBot.Core"],
     };
 
     private static IEnumerable<Type> Everything() =>
-        new[] { Contracts, Utilities, ResourceAccess, Core }.SelectMany(assembly => assembly.GetTypes());
+        new[] { Contracts, Utilities, ResourceAccess, Engines, Core }.SelectMany(assembly => assembly.GetTypes());
 
-    /// <summary>The types of one layer: Managers and Engines are folders of ChefBot.Core, the others are projects.</summary>
+    /// <summary>
+    /// The types of one layer: Managers is a folder of ChefBot.Core; Engines is ChefBot.Engines plus every
+    /// <c>.Engines</c> folder of ChefBot.Core (one per subsystem); the others are projects.
+    /// </summary>
     private static IEnumerable<Type> In(string area) => area switch
     {
         "ResourceAccess" => ResourceAccess.GetTypes(),
         "Utilities" => Utilities.GetTypes(),
+        "Engines" => Engines.GetTypes().Concat(Core.GetTypes().Where(InEnginesFolder)),
         _ => Core.GetTypes().Where(type => type.Namespace?.StartsWith($"ChefBot.Core.{area}", StringComparison.Ordinal) == true),
     };
 
@@ -48,8 +55,9 @@ public class ArchitectureTests
         type.Namespace == "ChefBot.Core.Managers" && type.Name.EndsWith("Manager", StringComparison.Ordinal)
         || type.Namespace == "ChefBot.Contracts.Services";
 
-    private static bool IsEngine(Type type) => type.Namespace?.StartsWith("ChefBot.Core.Engines", StringComparison.Ordinal) == true
-        && type.Name.EndsWith("Engine", StringComparison.Ordinal);
+    private static bool InEnginesFolder(Type type) => type.Namespace?.Split('.').Contains("Engines") == true;
+
+    private static bool IsEngine(Type type) => InEnginesFolder(type) && type.Name.EndsWith("Engine", StringComparison.Ordinal);
 
     private static bool IsAccessor(Type type) => type.Namespace == "ChefBot.ResourceAccess.Contracts.Services" && type.IsInterface;
 
@@ -80,11 +88,13 @@ public class ArchitectureTests
     }
 
     [Test]
-    public async Task Only_the_validation_engine_reads_through_accessors()
+    public async Task Only_validation_engines_read_through_accessors()
     {
-        var readers = Dependencies(In("Engines")).Where(pair => IsAccessor(pair.Dependency)).Select(pair => pair.Owner.Name).Distinct().ToList();
+        var readers = Dependencies(In("Engines")).Where(pair => IsAccessor(pair.Dependency)).Select(pair => pair.Owner).Distinct().ToList();
 
-        await Assert.That(string.Join(",", readers)).IsEqualTo("ValidationEngine");
+        await Assert.That(readers).IsNotEmpty();
+        await Assert.That(string.Join(",", readers.Where(type => !type.Name.EndsWith("ValidationEngine", StringComparison.Ordinal)).Select(type => type.Name)))
+            .IsEqualTo(string.Empty);
     }
 
     [Test]
@@ -167,7 +177,7 @@ public class ArchitectureTests
     {
         var root = FindRoot();
         var thrown = new Regex(@"throw new (RuleViolation|NotFound|Conflict|NotAllowed)Exception\b");
-        var outside = new[] { "ChefBot.Utilities", "ChefBot.ResourceAccess", "ChefBot.Core" }
+        var outside = new[] { "ChefBot.Utilities", "ChefBot.ResourceAccess", "ChefBot.Engines", "ChefBot.Core" }
             .SelectMany(project => Directory.EnumerateFiles(Path.Combine(root, "src", project), "*.cs", SearchOption.AllDirectories))
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Where(path => Path.GetFileName(path) != "Rule.cs")

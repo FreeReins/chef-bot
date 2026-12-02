@@ -1,7 +1,8 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
-using ChefBot.Core.Engines.Contracts.Messages;
-using ChefBot.Core.Engines.Transformation;
+using ChefBot.Core.Operations.Engines;
+using ChefBot.Core.Planning.Engines;
+using ChefBot.Core.Planning.Engines.Contracts;
+using ChefBot.Core.Recipes.Engines.Transformation;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;
 
@@ -51,6 +52,8 @@ internal static class TestData
     // readers before the one for any site.
     public static readonly TransformationEngine Transformation =
         new(Catalog, [new MealieBackupFormat(), new JsonRecipeFormat(Schema)], [new SchemaOrgPage(Schema)]);
+
+    public static readonly IngredientEngine Ingredients = new(Catalog);
 
     public static readonly PlanningEngine Planning = new(Catalog, Options);
 
@@ -104,7 +107,7 @@ internal static class TestData
 
     /// <summary>A pantry item bought on <see cref="Sunday"/>.</summary>
     public static PantryItem Stocked(string name, decimal? quantity = null, string unit = "", DateOnly? expiresOn = null) =>
-        Transformation.ToPantryItem(name, quantity, unit, Sunday, expiresOn);
+        Ingredients.ToPantryItem(name, quantity, unit, Sunday, expiresOn);
 
     public static PantrySnapshot PantryOf(params PantryItem[] items) => new(items, Sunday, AdvancedSettings.DefaultExpiringSoonDays);
 

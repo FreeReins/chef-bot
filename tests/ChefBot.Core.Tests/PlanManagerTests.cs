@@ -1,6 +1,6 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
+using ChefBot.Core.Planning.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;
 
@@ -143,10 +143,10 @@ public class PlanManagerTests
     {
         var schedule = new PlannerSettings();
 
-        await Assert.That(PlanningEngine.ScheduledWeekDue(schedule, SaturdayTen.AddHours(-2), null) is null).IsTrue();
-        await Assert.That(PlanningEngine.ScheduledWeekDue(schedule, SaturdayTen, null)).IsEqualTo(NextSunday);
-        await Assert.That(PlanningEngine.ScheduledWeekDue(schedule, SaturdayTen.AddDays(1), null)).IsEqualTo(NextSunday);
-        await Assert.That(PlanningEngine.ScheduledWeekDue(schedule, SaturdayTen.AddDays(2), null) is null).IsTrue();
-        await Assert.That(PlanningEngine.ScheduledWeekDue(schedule, SaturdayTen, NextSunday) is null).IsTrue();
+        await Assert.That(WeeklySchedule.ScheduledWeekDue(schedule, SaturdayTen.AddHours(-2), null) is null).IsTrue();
+        await Assert.That(WeeklySchedule.ScheduledWeekDue(schedule, SaturdayTen, null)).IsEqualTo(NextSunday);
+        await Assert.That(WeeklySchedule.ScheduledWeekDue(schedule, SaturdayTen.AddDays(1), null)).IsEqualTo(NextSunday);
+        await Assert.That(WeeklySchedule.ScheduledWeekDue(schedule, SaturdayTen.AddDays(2), null) is null).IsTrue();
+        await Assert.That(WeeklySchedule.ScheduledWeekDue(schedule, SaturdayTen, NextSunday) is null).IsTrue();
     }
 }

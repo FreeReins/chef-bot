@@ -1,4 +1,5 @@
 using ChefBot.Contracts.Messages;
+using ChefBot.Core.Recipes.Mapping;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
 

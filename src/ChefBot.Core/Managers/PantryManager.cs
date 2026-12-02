@@ -1,7 +1,7 @@
 using ChefBot.Contracts.Messages;
 using ChefBot.Contracts.Services;
-using ChefBot.Core.Engines;
-using ChefBot.Core.Engines.Transformation;
+using ChefBot.Core.Planning.Engines;
+using ChefBot.Core.Planning.Mapping;
 using ChefBot.ResourceAccess.Contracts.Services;
 using ChefBot.Utilities;
 
@@ -12,8 +12,8 @@ internal sealed class PantryManager(
     IPantryAccess pantry,
     IAdvancedSettingsAccess advancedSettings,
     IMessageAccess messages,
-    TransformationEngine transformation,
-    ValidationEngine validation,
+    IngredientEngine ingredientEngine,
+    ShoppingValidationEngine shoppingValidation,
     IngredientCatalog catalog,
     TimeProvider clock) : IPantryManager
 {
@@ -31,11 +31,11 @@ internal sealed class PantryManager(
 
     public async Task<PantryItemResponse> AddAsync(NewPantryItem request, CancellationToken cancellationToken)
     {
-        ValidationEngine.PantryItemName(request.Name);
+        ShoppingValidationEngine.PantryItemName(request.Name);
         var purchasedOn = request.PurchasedOn ?? clock.Today();
-        ValidationEngine.Stock(request.Quantity, purchasedOn, request.ExpiresOn);
+        ShoppingValidationEngine.Stock(request.Quantity, purchasedOn, request.ExpiresOn);
 
-        var item = transformation.ToPantryItem(request.Name, request.Quantity, request.Unit, purchasedOn, request.ExpiresOn);
+        var item = ingredientEngine.ToPantryItem(request.Name, request.Quantity, request.Unit, purchasedOn, request.ExpiresOn);
         await pantry.SaveAsync(item, cancellationToken);
         await messages.CommitAsync(cancellationToken, new PantryChanged());
         return item.ToResponse(clock.Today(), await ExpiringSoonDaysAsync(cancellationToken), catalog);
@@ -43,8 +43,8 @@ internal sealed class PantryManager(
 
     public async Task<PantryItemResponse> UpdateAsync(Guid id, UpdatePantryItemRequest request, CancellationToken cancellationToken)
     {
-        var item = await validation.PantryItemAsync(id, cancellationToken);
-        ValidationEngine.QuantityLeft(request.Quantity);
+        var item = await shoppingValidation.PantryItemAsync(id, cancellationToken);
+        ShoppingValidationEngine.QuantityLeft(request.Quantity);
 
         item.Quantity = request.Quantity ?? item.Quantity;
         item.ExpiresOn = request.ExpiresOn ?? item.ExpiresOn;
@@ -55,7 +55,7 @@ internal sealed class PantryManager(
 
     public async Task RemoveAsync(Guid id, CancellationToken cancellationToken)
     {
-        var item = await validation.PantryItemAsync(id, cancellationToken);
+        var item = await shoppingValidation.PantryItemAsync(id, cancellationToken);
         await pantry.RemoveAsync(item.Id, cancellationToken);
         await messages.CommitAsync(cancellationToken, new PantryChanged());
     }

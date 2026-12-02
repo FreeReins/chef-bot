@@ -1,7 +1,11 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
+using ChefBot.Core.Accounts.Engines;
 using ChefBot.Core.Managers;
+using ChefBot.Core.Operations.Engines;
+using ChefBot.Core.Planning.Engines;
+using ChefBot.Core.Recipes.Engines;
+using ChefBot.Engines;
 using ChefBot.ResourceAccess.Contracts.Services;
 using ChefBot.Utilities;
 using Microsoft.Extensions.DependencyInjection;
@@ -160,6 +164,7 @@ internal sealed class TestCore
         services.AddSingleton<IPasswordHasher>(new PlainHasher());
         services.AddTransient<PlanWriteLock>();
         services.AddSingleton(TestData.Transformation);
+        services.AddSingleton(TestData.Ingredients);
         services.AddSingleton(TestData.Shopping);
         services.AddSingleton(TestData.Suggestions);
         services.AddSingleton<PlanningEngine>();
@@ -169,6 +174,11 @@ internal sealed class TestCore
         services.AddSingleton(TestData.Notifications);
         services.AddSingleton<SecurityEngine>();
         services.AddTransient<ValidationEngine>();
+        services.AddTransient<AccountValidationEngine>();
+        services.AddTransient<OperationsValidationEngine>();
+        services.AddTransient<PlanValidationEngine>();
+        services.AddTransient<ShoppingValidationEngine>();
+        services.AddTransient<RecipeValidationEngine>();
 
         // The managers under test.
         services.AddTransient<PlanManager>();

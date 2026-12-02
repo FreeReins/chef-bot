@@ -1,5 +1,5 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines.Transformation;
+using ChefBot.Core.Recipes.Engines.Transformation;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Managers;
@@ -10,7 +10,7 @@ internal sealed partial class RecipeManager
     public async Task<RecipeHealthResponse> GetHealthAsync(Guid? cookbookId, CancellationToken cancellationToken)
     {
         // A cookbook's report looks only at its recipes: their checks, and names and tags shared among them.
-        var cookbook = cookbookId is Guid id ? await validation.CookbookAsync(id, cancellationToken) : null;
+        var cookbook = cookbookId is Guid id ? await recipeValidation.CookbookAsync(id, cancellationToken) : null;
         var library = (await recipes.ListActiveAsync(cancellationToken))
             .Where(recipe => cookbook is null || recipe.CookbookIds.Contains(cookbook.Id))
             .ToList();

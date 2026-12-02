@@ -1,6 +1,7 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
+using ChefBot.Core.Operations.Engines;
+using ChefBot.Core.Planning.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Tests;
@@ -88,8 +89,8 @@ public class PlanningSettingsTests
     {
         var later = new PlannerSettings { ScheduleDay = DayOfWeek.Saturday, ScheduleTime = "11:00" };
 
-        await Assert.That(PlanningEngine.ScheduledWeekDue(later, SaturdayTen, null) is null).IsTrue();
-        await Assert.That(PlanningEngine.ScheduledWeekDue(later, SaturdayTen.AddHours(1), null)).IsEqualTo(NextSunday);
+        await Assert.That(WeeklySchedule.ScheduledWeekDue(later, SaturdayTen, null) is null).IsTrue();
+        await Assert.That(WeeklySchedule.ScheduledWeekDue(later, SaturdayTen.AddHours(1), null)).IsEqualTo(NextSunday);
     }
 
     [Test]
@@ -150,8 +151,8 @@ public class PlanningSettingsTests
     {
         var defaults = new AdvancedSettings();
 
-        var reset = ValidationEngine.Advanced(new AdvancedSettingsRequest(null, null, null, null));
-        var tidied = ValidationEngine.Advanced(new AdvancedSettingsRequest(
+        var reset = OperationsValidationEngine.Advanced(new AdvancedSettingsRequest(null, null, null, null));
+        var tidied = OperationsValidationEngine.Advanced(new AdvancedSettingsRequest(
             14, 5, null, new CourseWords(null, null, [" Pudding ", "pudding", ""], null, null, null, ["Dinner"])));
 
         await Assert.That(reset.AvoidRepeatDays).IsEqualTo(defaults.AvoidRepeatDays);
@@ -163,7 +164,7 @@ public class PlanningSettingsTests
         await Assert.That(string.Join(", ", tidied.Words.BreakfastWords)).IsEqualTo(string.Join(", ", defaults.Words.BreakfastWords));
         await Assert.That(await TestData.Caught<RuleViolationException>(() =>
         {
-            ValidationEngine.Advanced(new AdvancedSettingsRequest(null, null, 0, null));
+            OperationsValidationEngine.Advanced(new AdvancedSettingsRequest(null, null, 0, null));
             return Task.CompletedTask;
         })).IsNotNull();
     }

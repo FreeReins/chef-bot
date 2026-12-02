@@ -1,6 +1,6 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
+using ChefBot.Core.Accounts.Engines;
 using ChefBot.Core.Managers;
 
 namespace ChefBot.Core.Tests;
@@ -220,7 +220,7 @@ public class ApiTokenTests
     public async Task A_token_name_has_a_length_limit()
     {
         var (accounts, _, admin, _) = await CreateAsync();
-        var name = new string('a', ValidationEngine.ApiTokenNameLength + 1);
+        var name = new string('a', AccountValidationEngine.ApiTokenNameLength + 1);
 
         var refused = await TestData.Caught<RuleViolationException>(() => accounts.CreateApiTokenAsync(admin, new CreateApiTokenRequest(name), default));
 

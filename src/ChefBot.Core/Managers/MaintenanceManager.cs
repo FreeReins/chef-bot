@@ -2,7 +2,9 @@ using System.Text.Json;
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
 using ChefBot.Contracts.Services;
-using ChefBot.Core.Engines;
+using ChefBot.Core.Operations.Engines;
+using ChefBot.Core.Operations.Mapping;
+using ChefBot.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
 using ChefBot.Utilities;
@@ -22,7 +24,7 @@ internal sealed partial class MaintenanceManager(
     IBackupAccess backups,
     IMessageAccess messages,
     NotificationEngine notifications,
-    ValidationEngine validation,
+    OperationsValidationEngine operationsValidation,
     TimeProvider clock) : IMaintenanceManager
 {
     // ---------- notifications ----------
@@ -32,7 +34,7 @@ internal sealed partial class MaintenanceManager(
 
     public async Task<NotificationSettingsResponse> UpdateNotificationSettingsAsync(NotificationSettingsRequest request, CancellationToken cancellationToken)
     {
-        var url = ValidationEngine.Webhook(request.WebhookUrl);
+        var url = OperationsValidationEngine.Webhook(request.WebhookUrl);
         var time = ValidationEngine.TimeOfDay(request.DailyTime);
 
         var current = await notificationSettings.GetNotificationsAsync(cancellationToken);
@@ -68,7 +70,7 @@ internal sealed partial class MaintenanceManager(
 
     public async Task<AdvancedSettingsResponse> SaveAdvancedSettingsAsync(AdvancedSettingsRequest request, CancellationToken cancellationToken)
     {
-        var fresh = ValidationEngine.Advanced(request);
+        var fresh = OperationsValidationEngine.Advanced(request);
         await advancedSettings.SaveAdvancedAsync(fresh, cancellationToken);
         await messages.CommitAsync(cancellationToken, new PlanningSettingsChanged());
         fresh.IsSaved = true;
@@ -129,7 +131,7 @@ internal sealed partial class MaintenanceManager(
 
     public async Task<BackupsResponse> UpdateBackupSettingsAsync(BackupSettingsRequest request, CancellationToken cancellationToken)
     {
-        ValidationEngine.BackupLimits(request.KeepCount, request.KeepDays);
+        OperationsValidationEngine.BackupLimits(request.KeepCount, request.KeepDays);
         var time = ValidationEngine.TimeOfDay(request.Time);
 
         var current = await backupSettings.GetBackupsAsync(cancellationToken);
@@ -179,11 +181,11 @@ internal sealed partial class MaintenanceManager(
     }
 
     public Task<Stream> OpenBackupAsync(string name, CancellationToken cancellationToken) =>
-        Task.FromResult(backups.OpenRead(validation.ExistingBackup(name)));
+        Task.FromResult(backups.OpenRead(operationsValidation.ExistingBackup(name)));
 
     public async Task<BackupSummary> GetBackupSummaryAsync(string name, CancellationToken cancellationToken)
     {
-        var file = validation.ExistingBackup(name);
+        var file = operationsValidation.ExistingBackup(name);
         try
         {
             return (await backups.CountAsync(file, cancellationToken)).ToResponse();
@@ -210,7 +212,7 @@ internal sealed partial class MaintenanceManager(
         try
         {
             var createdAt = received.CreatedAt ?? clock.GetUtcNow();
-            var name = validation.ImportedBackupName(received, notifications.BackupName(TimeZoneInfo.ConvertTime(createdAt, clock.LocalTimeZone)));
+            var name = operationsValidation.ImportedBackupName(received, notifications.BackupName(TimeZoneInfo.ConvertTime(createdAt, clock.LocalTimeZone)));
             backups.Keep(received.TemporaryName, name, createdAt);
         }
         finally
@@ -223,12 +225,12 @@ internal sealed partial class MaintenanceManager(
 
     public async Task<BackupsResponse> DeleteBackupAsync(string name, CancellationToken cancellationToken)
     {
-        backups.Delete(validation.ExistingBackup(name));
+        backups.Delete(operationsValidation.ExistingBackup(name));
         return await DescribeBackupsAsync(cancellationToken);
     }
 
     public Task RestoreBackupAsync(string name, CancellationToken cancellationToken) =>
-        backups.RestoreAsync(validation.ExistingBackup(name), cancellationToken);
+        backups.RestoreAsync(operationsValidation.ExistingBackup(name), cancellationToken);
 
     /// <summary>Queues today's wanted reminders and marks today as done, all saved by the caller's one commit.</summary>
     private async Task<ReminderRun> QueueTodayAsync(NotificationSettings current, CancellationToken cancellationToken)

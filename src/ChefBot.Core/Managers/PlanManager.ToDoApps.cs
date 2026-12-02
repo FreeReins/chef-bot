@@ -1,6 +1,7 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
-using ChefBot.Core.Engines.Contracts.Messages;
+using ChefBot.Core.Planning.Engines;
+using ChefBot.Core.Planning.Engines.Contracts;
+using ChefBot.Core.Planning.Mapping;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;
 
@@ -16,7 +17,7 @@ internal sealed partial class PlanManager
         SaveShoppingTargetsRequest request, CancellationToken cancellationToken)
     {
         var current = await shoppingSettings.ListShoppingTargetsAsync(cancellationToken);
-        var targets = ValidationEngine.ShoppingTargets(request.Targets, current).ToShoppingTargets(current);
+        var targets = ShoppingValidationEngine.ShoppingTargets(request.Targets, current).ToShoppingTargets(current);
 
         await shoppingSettings.SaveShoppingTargetsAsync(targets, cancellationToken);
         await messages.CommitAsync(cancellationToken);
@@ -25,12 +26,12 @@ internal sealed partial class PlanManager
 
     public async Task<SendShoppingListResult> SendShoppingListAsync(SendShoppingListRequest request, CancellationToken cancellationToken)
     {
-        var target = ValidationEngine.ShoppingTarget(await shoppingSettings.ListShoppingTargetsAsync(cancellationToken), request.TargetId);
+        var target = ShoppingValidationEngine.ShoppingTarget(await shoppingSettings.ListShoppingTargetsAsync(cancellationToken), request.TargetId);
         var today = clock.Today();
         var toBuy = new List<OverviewLine>();
         if (request.PlanId is Guid planId)
         {
-            var plan = await validation.PlanAsync(planId, cancellationToken);
+            var plan = await planValidation.PlanAsync(planId, cancellationToken);
             var overview = shopping.BuildOverview(plan, await pantry.ListAsync(cancellationToken), today, (await advancedSettings.GetAdvancedAsync(cancellationToken)).ExpiringSoonDays);
             toBuy.AddRange(overview.Ingredients.Where(line => line.Status == IngredientStatus.ToBuy));
         }
@@ -50,7 +51,7 @@ internal sealed partial class PlanManager
 
     public async Task<SendShoppingListResult> SendTestShoppingItemAsync(Guid targetId, CancellationToken cancellationToken)
     {
-        var target = ValidationEngine.ShoppingTarget(await shoppingSettings.ListShoppingTargetsAsync(cancellationToken), targetId);
+        var target = ShoppingValidationEngine.ShoppingTarget(await shoppingSettings.ListShoppingTargetsAsync(cancellationToken), targetId);
         var delivery = await toDoLists.SendAsync(
             target, [new ToDoItem("Test item from ChefBot", "Sent to check the connection. You can delete it.")], cancellationToken);
         return new SendShoppingListResult(delivery.Sent, 1, delivery.Problem);

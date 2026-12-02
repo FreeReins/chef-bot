@@ -1,5 +1,6 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
+using ChefBot.Core.Recipes.Engines;
+using ChefBot.Core.Recipes.Mapping;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
 using ChefBot.Utilities;
@@ -15,7 +16,7 @@ internal sealed partial class RecipeManager
     public async Task<RecipeReviewsResponse> AddReviewAsync(
         Guid id, Guid userId, RecipeReviewRequest request, CancellationToken cancellationToken)
     {
-        var (stars, notes) = ValidationEngine.Review(request);
+        var (stars, notes) = JournalValidationEngine.Review(request);
         var recipe = await ActiveAsync(id, cancellationToken);
         var user = await validation.UserAsync(userId, cancellationToken);
         var review = new RecipeReview
@@ -36,10 +37,10 @@ internal sealed partial class RecipeManager
     public async Task<RecipeReviewsResponse> UpdateReviewAsync(
         Guid id, Guid reviewId, Guid userId, RecipeReviewRequest request, CancellationToken cancellationToken)
     {
-        var (stars, notes) = ValidationEngine.Review(request);
+        var (stars, notes) = JournalValidationEngine.Review(request);
         var recipe = await ActiveAsync(id, cancellationToken);
-        var review = ValidationEngine.ReviewOf(await reviews.FindAsync(reviewId, cancellationToken), recipe);
-        ValidationEngine.MayChange(review, userId);
+        var review = JournalValidationEngine.ReviewOf(await reviews.FindAsync(reviewId, cancellationToken), recipe);
+        JournalValidationEngine.MayChange(review, userId);
 
         review.Stars = stars;
         review.Notes = notes;
@@ -53,8 +54,8 @@ internal sealed partial class RecipeManager
         Guid id, Guid reviewId, Guid userId, bool mayRemoveAnyone, CancellationToken cancellationToken)
     {
         var recipe = await ActiveAsync(id, cancellationToken);
-        var review = ValidationEngine.ReviewOf(await reviews.FindAsync(reviewId, cancellationToken), recipe);
-        ValidationEngine.MayChange(review, userId, mayRemoveAnyone);
+        var review = JournalValidationEngine.ReviewOf(await reviews.FindAsync(reviewId, cancellationToken), recipe);
+        JournalValidationEngine.MayChange(review, userId, mayRemoveAnyone);
 
         await reviews.RemoveAsync(review.Id, cancellationToken);
         await messages.CommitAsync(cancellationToken, new RecipeReviewRemoved(recipe.Id, review.Id));

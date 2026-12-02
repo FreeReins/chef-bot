@@ -1,5 +1,5 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
+using ChefBot.Core.Recipes.Engines;
 
 namespace ChefBot.Core.Tests;
 

@@ -1,5 +1,6 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines.Transformation;
+using ChefBot.Core.Recipes.Engines.Transformation;
+using ChefBot.Core.Recipes.Mapping;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
 
@@ -21,7 +22,7 @@ internal sealed partial class RecipeManager
 
     public async Task<CookbookResponse> CreateCookbookAsync(CookbookDraft draft, CancellationToken cancellationToken)
     {
-        var (name, description) = await validation.CookbookDraftAsync(draft, renaming: null, cancellationToken);
+        var (name, description) = await recipeValidation.CookbookDraftAsync(draft, renaming: null, cancellationToken);
         var cookbook = new Cookbook { Name = name, Description = description, UpdatedAt = clock.GetUtcNow() };
         await cookbooks.SaveAsync(cookbook, cancellationToken);
         await messages.CommitAsync(cancellationToken, new CookbooksChanged());
@@ -30,8 +31,8 @@ internal sealed partial class RecipeManager
 
     public async Task<CookbookResponse> UpdateCookbookAsync(Guid id, CookbookDraft draft, CancellationToken cancellationToken)
     {
-        var cookbook = await validation.CookbookAsync(id, cancellationToken);
-        (cookbook.Name, cookbook.Description) = await validation.CookbookDraftAsync(draft, renaming: id, cancellationToken);
+        var cookbook = await recipeValidation.CookbookAsync(id, cancellationToken);
+        (cookbook.Name, cookbook.Description) = await recipeValidation.CookbookDraftAsync(draft, renaming: id, cancellationToken);
         cookbook.UpdatedAt = clock.GetUtcNow();
         await cookbooks.SaveAsync(cookbook, cancellationToken);
         await messages.CommitAsync(cancellationToken, new CookbooksChanged());
@@ -62,8 +63,8 @@ internal sealed partial class RecipeManager
 
     public async Task<CookbookResponse> AddToCookbookAsync(Guid id, CookbookRecipesRequest request, CancellationToken cancellationToken)
     {
-        var cookbook = await validation.CookbookAsync(id, cancellationToken);
-        var chosen = await validation.RecipesForCookbookAsync(request?.RecipeIds, cancellationToken);
+        var cookbook = await recipeValidation.CookbookAsync(id, cancellationToken);
+        var chosen = await recipeValidation.RecipesForCookbookAsync(request?.RecipeIds, cancellationToken);
         var added = 0;
         foreach (var recipe in chosen.Where(recipe => !recipe.CookbookIds.Contains(id)))
         {
@@ -82,7 +83,7 @@ internal sealed partial class RecipeManager
 
     public async Task<CookbookResponse> RemoveFromCookbookAsync(Guid id, Guid recipeId, CancellationToken cancellationToken)
     {
-        var cookbook = await validation.CookbookAsync(id, cancellationToken);
+        var cookbook = await recipeValidation.CookbookAsync(id, cancellationToken);
         var recipe = await validation.RecipeAsync(recipeId, cancellationToken);
         if (recipe.CookbookIds.RemoveAll(cookbookId => cookbookId == id) > 0)
         {
@@ -95,7 +96,7 @@ internal sealed partial class RecipeManager
 
     public async Task<RecipeExportFile> ExportCookbookAsync(Guid id, RecipeExportFormat format, CancellationToken cancellationToken)
     {
-        var cookbook = await validation.CookbookAsync(id, cancellationToken);
+        var cookbook = await recipeValidation.CookbookAsync(id, cancellationToken);
         var members = (await recipes.ListInCookbookAsync(id, cancellationToken)).Where(recipe => !recipe.IsArchived);
         return TransformationEngine.ExportFile(members, cookbook, format);
     }
@@ -107,7 +108,7 @@ internal sealed partial class RecipeManager
     /// <summary>The cookbook imported recipes go in, as a list for <see cref="Recipe.CookbookIds"/>: empty for none.</summary>
     /// <exception cref="Contracts.NotFoundException">The cookbook doesn't exist.</exception>
     private async Task<List<Guid>> ImportCookbookAsync(Guid? cookbookId, CancellationToken cancellationToken) =>
-        cookbookId is Guid id ? [(await validation.CookbookAsync(id, cancellationToken)).Id] : [];
+        cookbookId is Guid id ? [(await recipeValidation.CookbookAsync(id, cancellationToken)).Id] : [];
 
     private async Task<CookbookResponse> CookbookResponseAsync(Cookbook cookbook, CancellationToken cancellationToken) =>
         cookbook.ToResponse((await recipes.CountActiveByCookbookAsync(cancellationToken)).GetValueOrDefault(cookbook.Id));

@@ -1,5 +1,6 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
+using ChefBot.Core.Planning.Engines;
+using ChefBot.Core.Planning.Mapping;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
 using ChefBot.Utilities;
@@ -11,7 +12,7 @@ internal sealed partial class PlanManager
 {
     public async Task<IngredientsResponse> GetIngredientsAsync(Guid planId, CancellationToken cancellationToken)
     {
-        var plan = await validation.PlanAsync(planId, cancellationToken);
+        var plan = await planValidation.PlanAsync(planId, cancellationToken);
         var today = clock.Today();
         var expiringSoonDays = (await advancedSettings.GetAdvancedAsync(cancellationToken)).ExpiringSoonDays;
         var overview = shopping.BuildOverview(plan, await pantry.ListAsync(cancellationToken), today, expiringSoonDays);
@@ -21,10 +22,10 @@ internal sealed partial class PlanManager
     public async Task<PlanResponse> PurchaseAsync(Guid planId, Guid itemId, PurchaseDetails details, CancellationToken cancellationToken)
     {
         using var _ = await writeLock.AcquireAsync(cancellationToken);
-        var plan = await validation.PlanAsync(planId, cancellationToken);
-        ValidationEngine.CanShopFor(plan);
-        var item = ValidationEngine.ShoppingItem(plan, itemId);
-        ValidationEngine.NotYetPurchased(item);
+        var plan = await planValidation.PlanAsync(planId, cancellationToken);
+        ShoppingValidationEngine.CanShopFor(plan);
+        var item = ShoppingValidationEngine.ShoppingItem(plan, itemId);
+        ShoppingValidationEngine.NotYetPurchased(item);
 
         await StockAsync(item, details, cancellationToken);
         await plans.SaveAsync(plan, cancellationToken);
@@ -35,8 +36,8 @@ internal sealed partial class PlanManager
     public async Task<PlanResponse> PurchaseAllAsync(Guid planId, PurchaseAllRequest request, CancellationToken cancellationToken)
     {
         using var _ = await writeLock.AcquireAsync(cancellationToken);
-        var plan = await validation.PlanAsync(planId, cancellationToken);
-        ValidationEngine.CanShopFor(plan);
+        var plan = await planValidation.PlanAsync(planId, cancellationToken);
+        ShoppingValidationEngine.CanShopFor(plan);
         var toBuy = plan.ShoppingItems.Where(item => !item.IsPurchased && AtStore(item.Store, request.Store)).ToList();
         foreach (var item in toBuy)
         {
@@ -58,11 +59,11 @@ internal sealed partial class PlanManager
     public async Task<PlanResponse> SetShoppingStoreAsync(Guid planId, Guid itemId, ShoppingStoreRequest request, CancellationToken cancellationToken)
     {
         using var _ = await writeLock.AcquireAsync(cancellationToken);
-        var plan = await validation.PlanAsync(planId, cancellationToken);
-        var item = ValidationEngine.ShoppingItem(plan, itemId);
-        ValidationEngine.NotYetPurchased(item);
+        var plan = await planValidation.PlanAsync(planId, cancellationToken);
+        var item = ShoppingValidationEngine.ShoppingItem(plan, itemId);
+        ShoppingValidationEngine.NotYetPurchased(item);
         var stores = await shoppingSettings.ListStoresAsync(cancellationToken);
-        ShoppingEngine.SendTo(stores, item, ValidationEngine.StoreNamed(stores, request.Store));
+        ShoppingEngine.SendTo(stores, item, ShoppingValidationEngine.StoreNamed(stores, request.Store));
 
         await shoppingSettings.SaveStoresAsync(stores, cancellationToken);
         await ReconcileAsync(plan, await SnapshotAsync(cancellationToken), cancellationToken, stores);
@@ -136,9 +137,9 @@ internal sealed partial class PlanManager
     {
         var purchasedOn = details.PurchasedOn ?? clock.Today();
         var quantity = details.Quantity ?? listed;
-        ValidationEngine.Stock(quantity, purchasedOn, details.ExpiresOn);
+        ShoppingValidationEngine.Stock(quantity, purchasedOn, details.ExpiresOn);
 
-        await pantry.SaveAsync(transformation.ToPantryItem(ingredient, quantity, unit, purchasedOn, details.ExpiresOn), cancellationToken);
+        await pantry.SaveAsync(ingredientEngine.ToPantryItem(ingredient, quantity, unit, purchasedOn, details.ExpiresOn), cancellationToken);
         return purchasedOn;
     }
 }
