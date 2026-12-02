@@ -1,4 +1,4 @@
-using ChefBot.Core.Utilities;
+using ChefBot.Utilities;
 
 namespace ChefBot.Core.Tests;
 

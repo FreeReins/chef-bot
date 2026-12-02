@@ -27,6 +27,9 @@ WORKDIR /source
 # Restore first so this layer is reused until a project file changes. Debug's packages are fetched too, for the
 # code generation step below; Release is restored last because a build uses whichever restore ran last.
 COPY Directory.Build.props Directory.Packages.props ChefBot.slnx global.json ./
+COPY src/ChefBot.Contracts/ChefBot.Contracts.csproj src/ChefBot.Contracts/
+COPY src/ChefBot.Utilities/ChefBot.Utilities.csproj src/ChefBot.Utilities/
+COPY src/ChefBot.ResourceAccess/ChefBot.ResourceAccess.csproj src/ChefBot.ResourceAccess/
 COPY src/ChefBot.Core/ChefBot.Core.csproj src/ChefBot.Core/
 COPY src/ChefBot.Api/ChefBot.Api.csproj src/ChefBot.Api/
 COPY tests/ChefBot.Core.Tests/ChefBot.Core.Tests.csproj tests/ChefBot.Core.Tests/

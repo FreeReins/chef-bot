@@ -1,6 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Engines.Transformation;
 

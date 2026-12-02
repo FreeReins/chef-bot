@@ -1,17 +1,20 @@
 using System.Text.Json;
+using ChefBot.Contracts;
+using ChefBot.Contracts.Messages;
+using ChefBot.Contracts.Services;
 using ChefBot.Core.Engines;
-using ChefBot.Core.Managers.Contracts;
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.Managers.Contracts.Services;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Contracts.Services;
-using ChefBot.Core.Utilities;
+using ChefBot.ResourceAccess.Contracts.Messages;
+using ChefBot.ResourceAccess.Contracts.Services;
+using ChefBot.Utilities;
 
 namespace ChefBot.Core.Managers;
 
 /// <inheritdoc cref="IMaintenanceManager"/>
 internal sealed partial class MaintenanceManager(
-    ISettingsAccess settings,
+    INotificationSettingsAccess notificationSettings,
+    IBackupSettingsAccess backupSettings,
+    IAiSettingsAccess aiSettings,
+    IAdvancedSettingsAccess advancedSettings,
     IPlanAccess plans,
     IPantryAccess pantry,
     INotificationAccess webhook,
@@ -25,14 +28,14 @@ internal sealed partial class MaintenanceManager(
     // ---------- notifications ----------
 
     public async Task<NotificationSettingsResponse> GetNotificationSettingsAsync(CancellationToken cancellationToken) =>
-        (await settings.GetNotificationsAsync(cancellationToken)).ToResponse();
+        (await notificationSettings.GetNotificationsAsync(cancellationToken)).ToResponse();
 
     public async Task<NotificationSettingsResponse> UpdateNotificationSettingsAsync(NotificationSettingsRequest request, CancellationToken cancellationToken)
     {
         var url = ValidationEngine.Webhook(request.WebhookUrl);
         var time = ValidationEngine.TimeOfDay(request.DailyTime);
 
-        var current = await settings.GetNotificationsAsync(cancellationToken);
+        var current = await notificationSettings.GetNotificationsAsync(cancellationToken);
         current.WebhookUrl = url;
         current.PlanReady = request.PlanReady;
         current.SlowCooker = request.SlowCooker;
@@ -42,14 +45,14 @@ internal sealed partial class MaintenanceManager(
         current.Achievements = request.Achievements;
         current.DailyTime = time;
         await ScheduleRemindersAsync(current);
-        await settings.SaveNotificationsAsync(current, cancellationToken);
+        await notificationSettings.SaveNotificationsAsync(current, cancellationToken);
         await messages.CommitAsync(cancellationToken);
         return current.ToResponse();
     }
 
     public async Task<DeliveryResult> SendTestNotificationAsync(CancellationToken cancellationToken)
     {
-        var current = await settings.GetNotificationsAsync(cancellationToken);
+        var current = await notificationSettings.GetNotificationsAsync(cancellationToken);
         if (current.WebhookUrl.Length == 0)
         {
             return new DeliveryResult(false, "Enter a webhook address and save it first.");
@@ -61,12 +64,12 @@ internal sealed partial class MaintenanceManager(
     // ---------- advanced settings ----------
 
     public async Task<AdvancedSettingsResponse> GetAdvancedSettingsAsync(CancellationToken cancellationToken) =>
-        (await settings.GetAdvancedAsync(cancellationToken)).ToResponse();
+        (await advancedSettings.GetAdvancedAsync(cancellationToken)).ToResponse();
 
     public async Task<AdvancedSettingsResponse> SaveAdvancedSettingsAsync(AdvancedSettingsRequest request, CancellationToken cancellationToken)
     {
         var fresh = ValidationEngine.Advanced(request);
-        await settings.SaveAdvancedAsync(fresh, cancellationToken);
+        await advancedSettings.SaveAdvancedAsync(fresh, cancellationToken);
         await messages.CommitAsync(cancellationToken, new PlanningSettingsChanged());
         fresh.IsSaved = true;
         return fresh.ToResponse();
@@ -83,10 +86,10 @@ internal sealed partial class MaintenanceManager(
 
     public async Task<ReminderRun> SendTodayAsync(CancellationToken cancellationToken)
     {
-        var current = await settings.GetNotificationsAsync(cancellationToken);
+        var current = await notificationSettings.GetNotificationsAsync(cancellationToken);
         var run = await QueueTodayAsync(current, cancellationToken);
         await ScheduleRemindersAsync(current);
-        await settings.SaveNotificationsAsync(current, cancellationToken);
+        await notificationSettings.SaveNotificationsAsync(current, cancellationToken);
         await messages.CommitAsync(cancellationToken);
         return run;
     }
@@ -105,7 +108,7 @@ internal sealed partial class MaintenanceManager(
 
     public async Task<ReminderRun?> SendDueRemindersAsync(SendDueReminders command, CancellationToken cancellationToken)
     {
-        var current = await settings.GetNotificationsAsync(cancellationToken);
+        var current = await notificationSettings.GetNotificationsAsync(cancellationToken);
         if (command.DueAt is not null && command.DueAt != current.RemindersDueAt)
         {
             return null; // a newer check was scheduled, after a settings change or a restart
@@ -115,7 +118,7 @@ internal sealed partial class MaintenanceManager(
             ? await QueueTodayAsync(current, cancellationToken)
             : null;
         await ScheduleRemindersAsync(current);
-        await settings.SaveNotificationsAsync(current, cancellationToken);
+        await notificationSettings.SaveNotificationsAsync(current, cancellationToken);
         await messages.CommitAsync(cancellationToken);
         return run;
     }
@@ -129,13 +132,13 @@ internal sealed partial class MaintenanceManager(
         ValidationEngine.BackupLimits(request.KeepCount, request.KeepDays);
         var time = ValidationEngine.TimeOfDay(request.Time);
 
-        var current = await settings.GetBackupsAsync(cancellationToken);
+        var current = await backupSettings.GetBackupsAsync(cancellationToken);
         current.Enabled = request.Enabled;
         current.Time = time;
         current.KeepCount = request.KeepCount;
         current.KeepDays = request.KeepDays;
         await ScheduleBackupAsync(current);
-        await settings.SaveBackupsAsync(current, cancellationToken);
+        await backupSettings.SaveBackupsAsync(current, cancellationToken);
         await messages.CommitAsync(cancellationToken);
         return await DescribeBackupsAsync(cancellationToken);
     }
@@ -153,7 +156,7 @@ internal sealed partial class MaintenanceManager(
 
     public async Task<BackupFile?> RunDueBackupAsync(RunDueBackup command, CancellationToken cancellationToken)
     {
-        var current = await settings.GetBackupsAsync(cancellationToken);
+        var current = await backupSettings.GetBackupsAsync(cancellationToken);
         if (command.DueAt is not null && command.DueAt != current.DueAt)
         {
             return null; // a newer check was scheduled, after a settings change or a restart
@@ -168,9 +171,9 @@ internal sealed partial class MaintenanceManager(
         finally
         {
             // Even after a failed backup, so tomorrow's still happens. Read again: the backup saved its outcome.
-            var after = await settings.GetBackupsAsync(cancellationToken);
+            var after = await backupSettings.GetBackupsAsync(cancellationToken);
             await ScheduleBackupAsync(after);
-            await settings.SaveBackupsAsync(after, cancellationToken);
+            await backupSettings.SaveBackupsAsync(after, cancellationToken);
             await messages.CommitAsync(cancellationToken);
         }
     }
@@ -273,7 +276,7 @@ internal sealed partial class MaintenanceManager(
             await plans.FindCurrentAsync(day, cancellationToken),
             await pantry.ListAsync(cancellationToken),
             day,
-            (await settings.GetAdvancedAsync(cancellationToken)).ExpiringSoonDays);
+            (await advancedSettings.GetAdvancedAsync(cancellationToken)).ExpiringSoonDays);
 
     /// <summary>
     /// Sends one notification to the webhook, if one is set and the household wants this kind.
@@ -284,7 +287,7 @@ internal sealed partial class MaintenanceManager(
     /// </exception>
     private async Task<ReminderRun> DeliverAsync(Notification notification, CancellationToken cancellationToken)
     {
-        var current = await settings.GetNotificationsAsync(cancellationToken);
+        var current = await notificationSettings.GetNotificationsAsync(cancellationToken);
         if (current.WebhookUrl.Length == 0 || !notifications.IsWanted(current, notification.Type))
         {
             return new ReminderRun([], []);
@@ -304,7 +307,7 @@ internal sealed partial class MaintenanceManager(
     /// <summary>Makes a backup now, then deletes the ones that fall outside the retention rules. The outcome is saved either way.</summary>
     private async Task<StoredBackup> BackUpAsync(CancellationToken cancellationToken)
     {
-        var current = await settings.GetBackupsAsync(cancellationToken);
+        var current = await backupSettings.GetBackupsAsync(cancellationToken);
         var now = clock.GetLocalNow();
         current.LastRunOn = DateOnly.FromDateTime(now.DateTime);
         var succeeded = false;
@@ -336,14 +339,14 @@ internal sealed partial class MaintenanceManager(
         }
         finally
         {
-            await settings.SaveBackupsAsync(current, cancellationToken);
+            await backupSettings.SaveBackupsAsync(current, cancellationToken);
             await messages.CommitAsync(cancellationToken, new BackupFinished(succeeded));
         }
     }
 
     private async Task<BackupsResponse> DescribeBackupsAsync(CancellationToken cancellationToken)
     {
-        var current = await settings.GetBackupsAsync(cancellationToken);
+        var current = await backupSettings.GetBackupsAsync(cancellationToken);
         var files = backups.List().OrderByDescending(file => file.CreatedAt).Select(file => file.ToResponse()).ToList();
         return new BackupsResponse(current.Enabled, current.Time, current.KeepCount, current.KeepDays, current.LastResult, files);
     }

@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.Managers.Contracts.Services;
+using ChefBot.Contracts.Messages;
+using ChefBot.Contracts.Services;
 using ModelContextProtocol.Server;
 
 namespace ChefBot.Api.Mcp;

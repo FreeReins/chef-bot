@@ -1,16 +1,16 @@
+using ChefBot.Contracts.Messages;
+using ChefBot.Contracts.Services;
 using ChefBot.Core.Engines;
 using ChefBot.Core.Engines.Transformation;
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.Managers.Contracts.Services;
-using ChefBot.Core.ResourceAccess.Contracts.Services;
-using ChefBot.Core.Utilities;
+using ChefBot.ResourceAccess.Contracts.Services;
+using ChefBot.Utilities;
 
 namespace ChefBot.Core.Managers;
 
 /// <inheritdoc cref="IPantryManager"/>
 internal sealed class PantryManager(
     IPantryAccess pantry,
-    ISettingsAccess settings,
+    IAdvancedSettingsAccess advancedSettings,
     IMessageAccess messages,
     TransformationEngine transformation,
     ValidationEngine validation,
@@ -61,5 +61,5 @@ internal sealed class PantryManager(
     }
 
     private async Task<int> ExpiringSoonDaysAsync(CancellationToken cancellationToken) =>
-        (await settings.GetAdvancedAsync(cancellationToken)).ExpiringSoonDays;
+        (await advancedSettings.GetAdvancedAsync(cancellationToken)).ExpiringSoonDays;
 }

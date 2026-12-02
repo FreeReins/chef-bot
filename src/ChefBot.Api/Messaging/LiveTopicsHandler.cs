@@ -1,6 +1,6 @@
 using ChefBot.Api.Live;
-using ChefBot.Core.Managers.Contracts;
-using ChefBot.Core.Managers.Contracts.Messages;
+using ChefBot.Contracts;
+using ChefBot.Contracts.Messages;
 using Wolverine.Attributes;
 
 namespace ChefBot.Api.Messaging;

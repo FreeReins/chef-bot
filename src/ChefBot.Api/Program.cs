@@ -1,8 +1,8 @@
 using ChefBot.Api;
 using ChefBot.Api.Database;
 using ChefBot.Api.Mcp;
+using ChefBot.Contracts;
 using ChefBot.Core;
-using ChefBot.Core.Managers.Contracts;
 using JasperFx;
 using Microsoft.Extensions.Hosting.WindowsServices;
 using Wolverine;

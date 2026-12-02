@@ -1,10 +1,10 @@
 using System.Globalization;
+using ChefBot.Contracts.Messages;
 using ChefBot.Core.Engines;
 using ChefBot.Core.Engines.Contracts.Messages;
 using ChefBot.Core.Engines.Transformation;
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
-using ChefBot.Core.Utilities;
+using ChefBot.ResourceAccess.Contracts.Messages;
+using ChefBot.Utilities;
 
 namespace ChefBot.Core.Managers;
 

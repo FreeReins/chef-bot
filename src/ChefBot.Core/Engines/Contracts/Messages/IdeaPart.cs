@@ -1,4 +1,4 @@
-using ChefBot.Core.Managers.Contracts.Messages;
+using ChefBot.Contracts.Messages;
 
 namespace ChefBot.Core.Engines.Contracts.Messages;
 

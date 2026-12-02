@@ -2,8 +2,8 @@ using System.CodeDom.Compiler;
 using System.Collections;
 using System.Reflection;
 using System.Text.Json;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Persistence;
+using ChefBot.ResourceAccess.Contracts.Messages;
+using ChefBot.ResourceAccess.Persistence;
 
 namespace ChefBot.Core.Tests;
 
@@ -13,7 +13,7 @@ namespace ChefBot.Core.Tests;
 /// </summary>
 public class EntityMappingTests
 {
-    private static readonly Assembly Core = typeof(CoreRegistration).Assembly;
+    private static readonly Assembly ResourceAccess = typeof(RecipeEntity).Assembly;
 
     /// <summary>Entities mapped by hand, and why. Everything else in Persistence must be <c>[MapsTo]</c>.</summary>
     private static readonly HashSet<string> HandWritten =
@@ -134,20 +134,20 @@ public class EntityMappingTests
     }
 
     private static IEnumerable<Type> Entities() =>
-        Core.GetTypes().Where(type => type.Namespace == typeof(RecipeEntity).Namespace
+        ResourceAccess.GetTypes().Where(type => type.Namespace == typeof(RecipeEntity).Namespace
             && type.IsClass && !type.IsAbstract && type.Name.EndsWith("Entity", StringComparison.Ordinal));
 
     /// <summary>The contract a Castaway-generated mapping turns this entity into, if it has one.</summary>
     /// <remarks>The <c>[MapsTo]</c> attribute isn't kept in the assembly, so this looks for the generated class.</remarks>
     private static Type? MapsTo(Type entity) =>
-        Core.GetTypes()
+        ResourceAccess.GetTypes()
             .Where(type => type.GetCustomAttribute<GeneratedCodeAttribute>()?.Tool == "Castaway")
             .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static))
             .FirstOrDefault(method => method.Name == "ToContract" && method.GetParameters() is [{ } only] && only.ParameterType == entity)?
             .ReturnType;
 
     private static MethodInfo Mapping(Type from, Type to, string name) =>
-        Core.GetTypes()
+        ResourceAccess.GetTypes()
             .Where(type => type.IsAbstract && type.IsSealed)
             .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static))
             .Single(method => method.Name == name && method.ReturnType == to

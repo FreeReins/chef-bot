@@ -5,12 +5,12 @@ description: "Add a ChefBot use case end to end: manager method, request/respons
 
 # Add a core operation
 
-1. **Contracts** in `src/ChefBot.Core/Managers/Contracts/Messages/`: one `public sealed record` per file,
+1. **Contracts** in `src/ChefBot.Contracts/Messages/`: one `public sealed record` per file,
    positional, with an XML `<summary>` and `<param>` for each field. Public enums get
    `[JsonConverter(typeof(JsonStringEnumConverter<T>))]`.
-2. **JSON**: add the top-level request and response to `Managers/Contracts/ContractJsonContext.cs` under a
+2. **JSON**: add the top-level request and response to `src/ChefBot.Contracts/ContractJsonContext.cs` under a
    `// <area>` comment. Nested records are picked up automatically.
-3. **Interface**: add the method to the area's `Managers/Contracts/Services/I*Manager.cs` with a summary. Choose
+3. **Interface**: add the method to the area's `src/ChefBot.Contracts/Services/I*Manager.cs` with a summary. Choose
    the manager whose area fits; never call another manager.
 4. **Work**: put pure logic in an engine (`Engines/`, registered as a singleton in `CoreRegistration.cs`,
    reading nothing). The manager loads through accessors, calls the engine, saves, and calls

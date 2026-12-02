@@ -1,7 +1,7 @@
+using ChefBot.Contracts.Messages;
 using ChefBot.Core.Engines;
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Contracts.Services;
+using ChefBot.ResourceAccess.Contracts.Messages;
+using ChefBot.ResourceAccess.Contracts.Services;
 
 namespace ChefBot.Core.Managers;
 
@@ -19,7 +19,7 @@ internal sealed partial class PlanManager
         var notes = new List<string>();
         if (plan is null)
         {
-            var people = (await settings.GetPlannerAsync(cancellationToken)).People;
+            var people = (await plannerSettings.GetPlannerAsync(cancellationToken)).People;
             plan = PlanningEngine.EmptyPlan(request.WeekStart, await StyleAsync(null, cancellationToken), people, clock.GetUtcNow());
             notes.Add($"Started a plan for the week of {request.WeekStart:MMMM d}.");
         }

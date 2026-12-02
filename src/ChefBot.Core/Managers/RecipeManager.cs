@@ -1,11 +1,11 @@
+using ChefBot.Contracts;
+using ChefBot.Contracts.Messages;
+using ChefBot.Contracts.Services;
 using ChefBot.Core.Engines;
 using ChefBot.Core.Engines.Transformation;
-using ChefBot.Core.Managers.Contracts;
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.Managers.Contracts.Services;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Contracts.Services;
-using ChefBot.Core.Utilities;
+using ChefBot.ResourceAccess.Contracts.Messages;
+using ChefBot.ResourceAccess.Contracts.Services;
+using ChefBot.Utilities;
 
 namespace ChefBot.Core.Managers;
 
@@ -24,7 +24,8 @@ internal sealed partial class RecipeManager(
     IAchievementAccess unlocks,
     IAccountAccess accounts,
     IPlanAccess plans,
-    ISettingsAccess settings,
+    IAiSettingsAccess aiSettings,
+    IAdvancedSettingsAccess advancedSettings,
     IMessageAccess messages,
     TransformationEngine transformation,
     HistoryEngine storyteller,
@@ -243,7 +244,7 @@ internal sealed partial class RecipeManager(
 
     /// <summary>The household's words for sorting imported recipes into courses.</summary>
     private async Task<ClassifierWords> WordsAsync(CancellationToken cancellationToken) =>
-        (await settings.GetAdvancedAsync(cancellationToken)).Words;
+        (await advancedSettings.GetAdvancedAsync(cancellationToken)).Words;
 
     public async Task<WebImportResponse> ImportFromWebAsync(WebRecipeRequest request, CancellationToken cancellationToken)
     {

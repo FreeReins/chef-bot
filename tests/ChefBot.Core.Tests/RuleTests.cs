@@ -1,5 +1,5 @@
-using ChefBot.Core.Managers.Contracts;
-using ChefBot.Core.Utilities;
+using ChefBot.Contracts;
+using ChefBot.Utilities;
 
 namespace ChefBot.Core.Tests;
 

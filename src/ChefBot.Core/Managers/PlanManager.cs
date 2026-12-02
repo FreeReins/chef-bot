@@ -1,11 +1,11 @@
+using ChefBot.Contracts.Messages;
+using ChefBot.Contracts.Services;
 using ChefBot.Core.Engines;
 using ChefBot.Core.Engines.Contracts.Messages;
 using ChefBot.Core.Engines.Transformation;
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.Managers.Contracts.Services;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Contracts.Services;
-using ChefBot.Core.Utilities;
+using ChefBot.ResourceAccess.Contracts.Messages;
+using ChefBot.ResourceAccess.Contracts.Services;
+using ChefBot.Utilities;
 
 namespace ChefBot.Core.Managers;
 
@@ -19,7 +19,10 @@ internal sealed partial class PlanManager(
     IRecipeAccess recipes,
     IPantryAccess pantry,
     IShoppingListAccess shoppingList,
-    ISettingsAccess settings,
+    IAdvancedSettingsAccess advancedSettings,
+    IPlannerSettingsAccess plannerSettings,
+    IPlanStyleAccess planStyleSettings,
+    IShoppingSettingsAccess shoppingSettings,
     IKnownStoreAccess knownStores,
     IKnownPlanStyleAccess knownStyles,
     IToDoListAccess toDoLists,
@@ -94,7 +97,7 @@ internal sealed partial class PlanManager(
     public async Task RefreshOpenPlansAsync(CancellationToken cancellationToken)
     {
         using var _ = await writeLock.AcquireAsync(cancellationToken);
-        await ReconcileOpenPlansAsync(await settings.ListStoresAsync(cancellationToken), changed: null, cancellationToken);
+        await ReconcileOpenPlansAsync(await shoppingSettings.ListStoresAsync(cancellationToken), changed: null, cancellationToken);
         await messages.CommitAsync(cancellationToken);
     }
 
@@ -186,14 +189,14 @@ internal sealed partial class PlanManager(
 
         await AnnounceCookingAsync(plan, meal, request.Status, cancellationToken);
         meal.Status = request.Status;
-        var stock = new PantrySnapshot(items, clock.Today(), (await settings.GetAdvancedAsync(cancellationToken)).ExpiringSoonDays);
+        var stock = new PantrySnapshot(items, clock.Today(), (await advancedSettings.GetAdvancedAsync(cancellationToken)).ExpiringSoonDays);
         await ReconcileAsync(plan, stock, cancellationToken);
         await messages.CommitAsync(cancellationToken);
         return plan.ToResponse([]);
     }
 
     public async Task<DateTimeOffset?> NextScheduledStagingAsync(CancellationToken cancellationToken) =>
-        PlanningEngine.NextScheduledStaging(await settings.GetPlannerAsync(cancellationToken), clock.GetLocalNow());
+        PlanningEngine.NextScheduledStaging(await plannerSettings.GetPlannerAsync(cancellationToken), clock.GetLocalNow());
 
     private async Task<PlanResponse> StageAsync(
         DateOnly weekStart, bool replace, bool favorPantry, string trigger, PlanStyle style, IReadOnlyList<Guid> keep,
@@ -204,8 +207,8 @@ internal sealed partial class PlanManager(
         var stock = await SnapshotAsync(cancellationToken);
         var kept = existing?.Meals.Where(meal => keep.Contains(meal.Id) && !meal.IsLeftover).ToList() ?? [];
 
-        var planner = await settings.GetPlannerAsync(cancellationToken);
-        var advanced = await settings.GetAdvancedAsync(cancellationToken);
+        var planner = await plannerSettings.GetPlannerAsync(cancellationToken);
+        var advanced = await advancedSettings.GetAdvancedAsync(cancellationToken);
         var library = await recipes.ListActiveAsync(cancellationToken);
         var fans = (await favourites.ListForRecipesAsync(library.Select(recipe => recipe.Id).ToList(), cancellationToken))
             .GroupBy(favourite => favourite.RecipeId)
@@ -252,8 +255,8 @@ internal sealed partial class PlanManager(
     private async Task ReconcileAsync(
         MealPlan plan, PantrySnapshot stock, CancellationToken cancellationToken, IReadOnlyList<GroceryStore>? stores = null, int? maxLeftoverDays = null)
     {
-        stores ??= await settings.ListStoresAsync(cancellationToken);
-        PlanningEngine.PlaceLeftovers(plan, maxLeftoverDays ?? (await settings.GetPlannerAsync(cancellationToken)).MaxLeftoverDays);
+        stores ??= await shoppingSettings.ListStoresAsync(cancellationToken);
+        PlanningEngine.PlaceLeftovers(plan, maxLeftoverDays ?? (await plannerSettings.GetPlannerAsync(cancellationToken)).MaxLeftoverDays);
         var list = shopping.BuildList(plan, stock, stores);
         shopping.ApplyList(plan, list);
         await plans.SaveAsync(plan, cancellationToken);
@@ -292,7 +295,7 @@ internal sealed partial class PlanManager(
         IReadOnlyList<GroceryStore> stores, MealPlan? changed, CancellationToken cancellationToken)
     {
         var stock = await SnapshotAsync(cancellationToken);
-        var maxLeftoverDays = (await settings.GetPlannerAsync(cancellationToken)).MaxLeftoverDays;
+        var maxLeftoverDays = (await plannerSettings.GetPlannerAsync(cancellationToken)).MaxLeftoverDays;
         foreach (var plan in await plans.ListOpenAsync(clock.Today(), cancellationToken))
         {
             if (plan.Id != changed?.Id)
@@ -308,5 +311,5 @@ internal sealed partial class PlanManager(
     }
 
     private async Task<PantrySnapshot> SnapshotAsync(CancellationToken cancellationToken) =>
-        new(await pantry.ListAsync(cancellationToken), clock.Today(), (await settings.GetAdvancedAsync(cancellationToken)).ExpiringSoonDays);
+        new(await pantry.ListAsync(cancellationToken), clock.Today(), (await advancedSettings.GetAdvancedAsync(cancellationToken)).ExpiringSoonDays);
 }

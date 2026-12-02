@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using ChefBot.Core.Managers.Contracts;
-using ChefBot.Core.Managers.Contracts.Messages;
+using ChefBot.Contracts;
+using ChefBot.Contracts.Messages;
 using ModelContextProtocol;
 
 namespace ChefBot.Api.Mcp;

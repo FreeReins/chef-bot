@@ -1,9 +1,9 @@
 using System.Net;
 using System.Text.Json;
-using ChefBot.Core.Managers.Contracts;
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.ResourceAccess;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using ChefBot.Contracts;
+using ChefBot.Contracts.Messages;
+using ChefBot.ResourceAccess;
+using ChefBot.ResourceAccess.Contracts.Messages;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ChefBot.Core.Tests;

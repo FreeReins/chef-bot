@@ -127,7 +127,7 @@ Rules of thumb:
 - Something new to store: add the entity in `ResourceAccess/Persistence/`, the data contract in
   `ResourceAccess/Contracts/Messages/`, map them by putting `[MapsTo(typeof(<Contract>))]` on the entity (Castaway writes
   the mapping at build time; see `EntityMappingTests`), and add a line to
-  `BackupAccess.Tables` (in `BackupAccess.Tables.cs`) so backups include it. `SchemaTests` fails when a table is
+  `BackupTables.All` (in `BackupTables.cs`) so backups include it. `SchemaTests` fails when a table is
   neither backed up nor listed as left out, or an enum column isn't stored by name.
 - No source file is over 400 lines; `FileSizeTests` checks, and lists the few files still allowed over. A class
   that outgrows it is split into partial files by area, `<Type>.<Area>.cs` beside `<Type>.cs` (`PlanManager.Shopping.cs`,
@@ -151,7 +151,7 @@ Assertions are awaited: `await Assert.That(actual).IsEqualTo(expected);`.
 
 ## Database changes
 
-The schema comes from EF Core migrations in `src/ChefBot.Core/ResourceAccess/Persistence/Migrations/`.
+The schema comes from EF Core migrations in `src/ChefBot.ResourceAccess/Persistence/Migrations/`.
 `InitializeChefBotDatabaseAsync` applies them through `DatabaseUpgrade` (from `ChefBotStartup`, registered before
 the message bus), so no handler meets an old schema, and the message bus then creates its own tables in the
 `wolverine` schema. The first migration, `Baseline`, is the schema as `EnsureCreated` made it before ChefBot used
@@ -162,7 +162,7 @@ After changing an entity:
 
 ```sh
 dotnet tool restore            # once: dotnet-ef, pinned in dotnet-tools.json
-dotnet ef migrations add <WhatChanged> --project src/ChefBot.Core --output-dir ResourceAccess/Persistence/Migrations
+dotnet ef migrations add <WhatChanged> --project src/ChefBot.ResourceAccess --output-dir Persistence/Migrations
 ```
 
 Then change the new migration class from `public` to `internal` (`ArchitectureTests` checks it). Read its `Up`

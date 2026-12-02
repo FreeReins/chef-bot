@@ -4,9 +4,9 @@ using System.Text;
 using System.Text.Json;
 using ChefBot.Core.Engines.Contracts.Messages;
 using ChefBot.Core.Engines.Contracts.Services;
-using ChefBot.Core.Managers.Contracts;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
-using ChefBot.Core.Utilities;
+using ChefBot.Contracts;
+using ChefBot.ResourceAccess.Contracts.Messages;
+using ChefBot.Utilities;
 using static ChefBot.Core.Engines.Transformation.JsonValues;
 
 namespace ChefBot.Core.Engines.Transformation;

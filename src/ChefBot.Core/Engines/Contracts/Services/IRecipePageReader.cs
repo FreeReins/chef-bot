@@ -1,5 +1,5 @@
 using AngleSharp.Dom;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Engines.Contracts.Services;
 

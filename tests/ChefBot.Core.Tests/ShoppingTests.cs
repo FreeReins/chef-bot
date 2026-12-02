@@ -1,7 +1,7 @@
+using ChefBot.Contracts.Messages;
 using ChefBot.Core.Engines;
 using ChefBot.Core.Engines.Contracts.Messages;
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Tests;
 

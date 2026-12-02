@@ -65,7 +65,47 @@ surprises, deviations from MAP.md, or "resume from …" if a session stopped ear
   - `MessageAccessExtensions.CommitAsync(ct, params events)` replaced 45 publish-then-commit runs. The bare
     `PublishAsync` calls left are conditional (in `if`/`foreach`) or inside helpers that don't commit.
   - FileSizeTests: PlanningEngine cap 425 → 423 (still over 400).
-- [ ] 3. Foundation projects: Contracts, Utilities, ResourceAccess → [sessions/3-foundation.md](sessions/3-foundation.md)
+- [x] 3. Foundation projects: Contracts, Utilities, ResourceAccess → [sessions/3-foundation.md](sessions/3-foundation.md)
+  - 592 → 594 tests, 0 warnings. `git diff -M` shows 390 renames; ~10 one-line contracts show as add/delete (namespace +
+    `public` change more than half the file), as do the split files.
+  - Deviation from MAP §1: **ChefBot.Utilities references ChefBot.Contracts** (`Rule` throws the contract exceptions,
+    `AiTasks` labels `AiTask`, `IngredientCatalog`/`CatalogEntry`/`DailyTime` use contract messages).
+    `ArchitectureTests.AllowedReferences` encodes this.
+  - Api needed no code changes: it already used only Contracts + `CoreRegistration`. It references Contracts and Core;
+    Core references the three with `PrivateAssets="all"`. The test project references all four directly.
+  - `ResourceAccessRegistration.AddResourceAccess(ResourceAccessOptions)` (connection string + the 4 file/folder paths
+    Core resolves with `DataPath`/`StoragePath`) and `InitializeDatabaseAsync()` (the PostgreSQL wait + `DatabaseUpgrade`,
+    moved from CoreRegistration; `CoreRegistration.InitializeChefBotDatabaseAsync` delegates, so Api is unchanged).
+    `UtilitiesRegistration.AddUtilities()` registers TimeProvider, IPasswordHasher, PlanWriteLock; Core still builds
+    PlannerOptions and IngredientCatalog from configuration.
+  - Backup split: `BackupAccess` (no longer partial), `BackupImporter` (receive/keep/discard), `BackupTables.All` (was
+    `BackupAccess.Tables`; `BackupTable<TEntity>` nested in it), `BackupTable`, `BackupRows`, `BackupJson`,
+    `BackupOutline` (with nested `PlanOutline`/`Counted`). `CreateFolder`/`PrivateFile`/`Describe` are `internal static`
+    on BackupAccess for the importer.
+  - Deviation: the Anthropic helper is **`AnthropicModelClient`**, not `AnthropicClient` (that name is the SDK's
+    client, which the helper creates). `AiAccess.LogUnreachable` became `internal` for it.
+  - Settings: 8 accessors as in MAP §2 plus `SettingsRows` (`FindAsync`/`SaveAsync`). `AiSettingsAccess` is the only one
+    with SecretBox/logger. Constructors: PlanManager takes Advanced, Planner, PlanStyle, Shopping; PantryManager
+    Advanced; MaintenanceManager Notification, Backup, Ai, Advanced; RecipeManager Ai, Advanced; AccountManager Security.
+    Parameter names `<area>Settings`, except `planStyleSettings`.
+  - Migrations: the sed also rewrote the entity type-name strings in the released `*.Designer.cs` files; these were put
+    back, so released migrations differ only in `namespace`/`using`. `ChefBotDbContextModelSnapshot.cs` keeps the new
+    type names (EF rewrites it on every `migrations add`). `.editorconfig`'s generated-code glob points at the new folder.
+  - `dotnet ef migrations list --project src/ChefBot.ResourceAccess --no-connect` works without `--startup-project`;
+    `--output-dir` is now `Persistence/Migrations`.
+  - ArchitectureTests: `In("ResourceAccess"/"Utilities")` read those assemblies; the public-surface test is now
+    `Only_the_registration_is_public_in_the_core` plus `Only_the_accessor_contracts_and_the_registration_are_public_in_resource_access`;
+    `Project_references_only_point_down` added; the `Rule` scan covers Utilities, ResourceAccess and Core.
+    JsonShapeTests/EntityMappingTests now scan the Contracts/ResourceAccess assemblies (they would have passed
+    vacuously against Core).
+  - Api still throws its own exceptions (SystemEndpoints, CertificateStore, Mcp/RecipeTools): Api doesn't reference
+    Utilities, so it can't use `Rule`. Left as is; session 8 can decide.
+  - Updated now: AGENTS.md paths/visibility rule, `add-core-operation` and `add-stored-entity` skills (paths,
+    `BackupTables.All`, `ResourceAccessRegistration`, `public` contracts), the ef commands in CONTRIBUTING.md and
+    MigrationTests. **Left for session 8:** CONTRIBUTING.md "Where things go" table and diagram, and `docs/developers/*`
+    (architecture, data-model, request-lifecycle, messaging-and-scheduling, planner), which still say
+    `Managers/Contracts/`, `ResourceAccess/...`, `Utilities/`.
+  - `using` blocks touched by the sed were re-sorted (System first, then ordinal).
 - [ ] 4. Untangle shared code in place; ChefBot.Engines → [sessions/4-untangle.md](sessions/4-untangle.md)
 - [ ] 5. Accounts + Operations projects → [sessions/5-accounts-operations.md](sessions/5-accounts-operations.md)
 - [ ] 6. Recipes project → [sessions/6-recipes.md](sessions/6-recipes.md)

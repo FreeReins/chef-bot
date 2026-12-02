@@ -1,6 +1,6 @@
 using System.Globalization;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
-using ChefBot.Core.Utilities;
+using ChefBot.ResourceAccess.Contracts.Messages;
+using ChefBot.Utilities;
 
 namespace ChefBot.Core.Engines;
 

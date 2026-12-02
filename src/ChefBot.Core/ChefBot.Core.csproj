@@ -1,24 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Everything below the API: public contracts (Contracts/), and the internal managers, engines, resource
-    accessors and utilities behind them. Only Contracts/ and CoreRegistration are public.
+    The managers and engines, and CoreRegistration, which wires them up with the projects below and sets up the
+    message bus. Only CoreRegistration is public; the API sees the contracts through ChefBot.Contracts.
   -->
   <ItemGroup>
     <PackageReference Include="WolverineFx" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <!-- Reads recipe web pages: their JSON-LD, microdata, and the HTML that site readers pick apart. -->
     <PackageReference Include="AngleSharp" />
-    <!-- Talks to Claude for the AI features, when an admin sets up an Anthropic model. -->
-    <PackageReference Include="Anthropic" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
-    <!-- Only for `dotnet ef migrations add`: the migrations themselves need nothing from it at run time. -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <PackageReference Include="WolverineFx.EntityFrameworkCore" />
     <PackageReference Include="WolverineFx.Postgresql" />
-    <!-- Writes the entity/contract mapping at build time (ResourceAccess/Persistence). Nothing ships at run time. -->
-    <PackageReference Include="Castaway" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="ChefBot.Core.Tests" />
+    <!-- PrivateAssets: ChefBot.Api sees ChefBot.Contracts through its own reference, and nothing else below Core. -->
+    <ProjectReference Include="../ChefBot.Contracts/ChefBot.Contracts.csproj" PrivateAssets="all" />
+    <ProjectReference Include="../ChefBot.Utilities/ChefBot.Utilities.csproj" PrivateAssets="all" />
+    <ProjectReference Include="../ChefBot.ResourceAccess/ChefBot.ResourceAccess.csproj" PrivateAssets="all" />
   </ItemGroup>
 </Project>
