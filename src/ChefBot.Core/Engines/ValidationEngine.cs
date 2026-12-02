@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
-using ChefBot.Core.Managers.Contracts;
 using ChefBot.Core.ResourceAccess.Contracts.Messages;
 using ChefBot.Core.ResourceAccess.Contracts.Services;
+using ChefBot.Core.Utilities;
 
 namespace ChefBot.Core.Engines;
 
@@ -56,31 +56,31 @@ internal sealed partial class ValidationEngine(
     private static readonly Regex ValidBackupName = new(@"^chefbot-backup-\d{8}-\d{6}\.json\.gz$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     public async Task<MealPlan> PlanAsync(Guid id, CancellationToken cancellationToken) =>
-        await plans.FindAsync(id, cancellationToken) ?? throw new NotFoundException($"There is no meal plan with id {id}.");
+        (await plans.FindAsync(id, cancellationToken)).OrNotFound($"There is no meal plan with id {id}.");
 
     public async Task<Recipe> RecipeAsync(Guid id, CancellationToken cancellationToken) =>
-        await recipes.FindAsync(id, cancellationToken) ?? throw new NotFoundException($"There is no recipe with id {id}.");
+        (await recipes.FindAsync(id, cancellationToken)).OrNotFound($"There is no recipe with id {id}.");
 
     public async Task<PantryItem> PantryItemAsync(Guid id, CancellationToken cancellationToken) =>
-        await pantry.FindAsync(id, cancellationToken) ?? throw new NotFoundException($"There is no pantry item with id {id}.");
+        (await pantry.FindAsync(id, cancellationToken)).OrNotFound($"There is no pantry item with id {id}.");
 
     public async Task<ManualShoppingItem> ManualShoppingItemAsync(Guid id, CancellationToken cancellationToken) =>
-        await shoppingList.FindAsync(id, cancellationToken)
-        ?? throw new NotFoundException("That item is no longer on the shopping list. Reload the page to see the current list.");
+        (await shoppingList.FindAsync(id, cancellationToken))
+            .OrNotFound("That item is no longer on the shopping list. Reload the page to see the current list.");
 
     public async Task<UserAccount> UserAsync(Guid id, CancellationToken cancellationToken) =>
-        await accounts.FindUserAsync(id, cancellationToken) ?? throw new NotFoundException("That account no longer exists.");
+        (await accounts.FindUserAsync(id, cancellationToken)).OrNotFound("That account no longer exists.");
 
     public async Task<AccessLink> LinkAsync(Guid id, CancellationToken cancellationToken) =>
-        await accounts.FindLinkAsync(id, cancellationToken) ?? throw new NotFoundException("That link no longer exists.");
+        (await accounts.FindLinkAsync(id, cancellationToken)).OrNotFound("That link no longer exists.");
 
     public static PlannedMeal Meal(MealPlan plan, Guid mealId) =>
         plan.Meals.FirstOrDefault(meal => meal.Id == mealId)
-        ?? throw new NotFoundException($"This plan has no meal with id {mealId}.");
+            .OrNotFound($"This plan has no meal with id {mealId}.");
 
     public static ShoppingItem ShoppingItem(MealPlan plan, Guid itemId) =>
         plan.ShoppingItems.FirstOrDefault(item => item.Id == itemId)
-        ?? throw new NotFoundException($"This plan has no shopping item with id {itemId}.");
+            .OrNotFound($"This plan has no shopping item with id {itemId}.");
 
     /// <summary>
     /// The name an uploaded backup is kept under, from when it was made, once it is known to hold accounts (restoring
@@ -88,24 +88,26 @@ internal sealed partial class ValidationEngine(
     /// </summary>
     public string ImportedBackupName(ReceivedBackup received, string name)
     {
-        if (received.Users == 0)
-        {
-            throw new RuleViolationException(
-                "That backup has no accounts, so nobody could sign in after restoring it. Choose a backup downloaded from ChefBot's Settings, Backups.");
-        }
+        Rule.Require(
+            received.Users != 0,
+            "That backup has no accounts, so nobody could sign in after restoring it. Choose a backup downloaded from ChefBot's Settings, Backups.");
 
-        return backups.List().Any(file => file.Name == name)
-            ? throw new ConflictException("That backup is already in the list. Open it there to see what it holds or restore it.")
-            : name;
+        Rule.NoConflict(
+            backups.List().Any(file => file.Name == name),
+            "That backup is already in the list. Open it there to see what it holds or restore it.");
+        return name;
     }
 
     /// <summary>A backup's name, once it is known to be a real backup file and not an attempt to reach another file.</summary>
-    public string ExistingBackup(string name) =>
-        ValidBackupName.IsMatch(name ?? string.Empty) && backups.List().Any(file => file.Name == name)
-            ? name!
-            : throw new NotFoundException("There is no backup with that name.");
+    public string ExistingBackup(string name)
+    {
+        Rule.Found(
+            ValidBackupName.IsMatch(name ?? string.Empty) && backups.List().Any(file => file.Name == name),
+            "There is no backup with that name.");
+        return name!;
+    }
 
-    private static string Archived(Recipe recipe) => recipe.IsArchived ? " (archived)" : string.Empty;
+    private static string Archived(Recipe? recipe) => recipe is { IsArchived: true } ? " (archived)" : string.Empty;
 
     /// <summary>Whether two page addresses are the same page, ignoring case and a leading www. in the host, and a trailing slash.</summary>
     private static bool SamePage(string? first, string? second) =>

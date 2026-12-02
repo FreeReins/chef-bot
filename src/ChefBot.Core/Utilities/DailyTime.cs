@@ -7,10 +7,13 @@ namespace ChefBot.Core.Utilities;
 internal static class DailyTime
 {
     /// <exception cref="RuleViolationException">The text isn't a time of day.</exception>
-    public static TimeOnly Parse(string? text) =>
-        TimeOnly.TryParseExact(text?.Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
-            ? time
-            : throw new RuleViolationException("Times must be written as HH:mm, for example 07:30.");
+    public static TimeOnly Parse(string? text)
+    {
+        Rule.Require(
+            TimeOnly.TryParseExact(text?.Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time),
+            "Times must be written as HH:mm, for example 07:30.");
+        return time;
+    }
 
     public static string Format(TimeOnly time) => time.ToString("HH:mm", CultureInfo.InvariantCulture);
 

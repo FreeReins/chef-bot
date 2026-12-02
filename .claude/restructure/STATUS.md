@@ -47,7 +47,24 @@ surprises, deviations from MAP.md, or "resume from …" if a session stopped ear
   - Owner approved MAP.md, and decided several managers per subsystem are fine.
   - Decided: our own source-generated mapper as a **standalone NuGet package** (its own MIT repo beside chef-bot,
     README, CI, coverage, Buy Me a Coffee funding), reused by ChefBot now and Invy later. Name chosen in 0a.
-- [ ] 2. Trim boilerplate: `Rule` guards, commit-with-events → [sessions/2-trim.md](sessions/2-trim.md)
+- [x] 2. Trim boilerplate: `Rule` guards, commit-with-events → [sessions/2-trim.md](sessions/2-trim.md)
+  - Lines in ChefBot.Core (`find src/ChefBot.Core -name '*.cs' -not -path '*/obj/*' | xargs cat | wc -l`):
+    **27,426 → 27,235** (without migrations 20,330 → 20,139); `ValidationEngine*.cs` 1,269 → 1,044. 584 → 592 tests.
+  - Deviation: `Rule` lives in **`Utilities/Rule.cs`** (`ChefBot.Core.Utilities`), not `Engines/`: DailyTime,
+    IngredientCatalog and PlannerOptions throw too, and Utilities may not depend on Engines. Session 3 moves it to
+    ChefBot.Utilities, where it must be `public` (subsystems and ResourceAccess use it); session 4 does not move it.
+  - `Rule` has `Require`, `Allowed`, `NoConflict`, `OrNotFound`/`OrRuleViolation` (class + struct) as briefed, plus
+    `Found(bool, message)` (NotFound from a condition) and `Violation(message)`, a factory for `throw Rule.Violation(…)`
+    in `catch` blocks (MaintenanceManager, IngredientCatalog, JsonValues, MealieBackupFormat).
+  - `ArchitectureTests.Exceptions_are_thrown_through_Rule` scans `src/ChefBot.Core` only. ChefBot.Api still throws
+    its own (SystemEndpoints, CertificateStore, Mcp/RecipeTools): it can't see the internal `Rule`. Session 3 can
+    switch them once Rule is public in ChefBot.Utilities, and widen the test to `src/`.
+  - Watch for: messages are evaluated before the check, so a message can't read what only exists when the check
+    fails (`{taken?.Name}`, `{other?.Title}`, `Archived(Recipe?)` now take null). Relational flips on nullables
+    aren't negations (`expiresOn < purchasedOn` became `expiresOn is null || expiresOn >= purchasedOn`).
+  - `MessageAccessExtensions.CommitAsync(ct, params events)` replaced 45 publish-then-commit runs. The bare
+    `PublishAsync` calls left are conditional (in `if`/`foreach`) or inside helpers that don't commit.
+  - FileSizeTests: PlanningEngine cap 425 → 423 (still over 400).
 - [ ] 3. Foundation projects: Contracts, Utilities, ResourceAccess → [sessions/3-foundation.md](sessions/3-foundation.md)
 - [ ] 4. Untangle shared code in place; ChefBot.Engines → [sessions/4-untangle.md](sessions/4-untangle.md)
 - [ ] 5. Accounts + Operations projects → [sessions/5-accounts-operations.md](sessions/5-accounts-operations.md)

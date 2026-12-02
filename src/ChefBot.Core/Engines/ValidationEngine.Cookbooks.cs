@@ -1,6 +1,7 @@
 using ChefBot.Core.Managers.Contracts;
 using ChefBot.Core.Managers.Contracts.Messages;
 using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using ChefBot.Core.Utilities;
 
 namespace ChefBot.Core.Engines;
 
@@ -19,8 +20,8 @@ internal sealed partial class ValidationEngine
     /// <summary>A cookbook that exists.</summary>
     /// <exception cref="NotFoundException">There is no such cookbook.</exception>
     public async Task<Cookbook> CookbookAsync(Guid id, CancellationToken cancellationToken) =>
-        await cookbooks.FindAsync(id, cancellationToken)
-        ?? throw new NotFoundException("That cookbook no longer exists. Reload the page and choose another.");
+        (await cookbooks.FindAsync(id, cancellationToken))
+            .OrNotFound("That cookbook no longer exists. Reload the page and choose another.");
 
     /// <summary>
     /// Checks a cookbook's name and description, and returns them tidied: the name has words and no other cookbook
@@ -32,28 +33,18 @@ internal sealed partial class ValidationEngine
     public async Task<(string Name, string? Description)> CookbookDraftAsync(CookbookDraft? draft, Guid? renaming, CancellationToken cancellationToken)
     {
         var name = string.Join(' ', (draft?.Name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-        if (name.Length == 0)
-        {
-            throw new RuleViolationException("Give the cookbook a name.");
-        }
+        Rule.Require(name.Length != 0, "Give the cookbook a name.");
 
-        if (name.Length > MaxCookbookName)
-        {
-            throw new RuleViolationException($"Keep cookbook names to {MaxCookbookName} characters or fewer.");
-        }
+        Rule.Require(name.Length <= MaxCookbookName, $"Keep cookbook names to {MaxCookbookName} characters or fewer.");
 
         var description = draft?.Description?.Trim();
-        if (description?.Length > MaxCookbookDescription)
-        {
-            throw new RuleViolationException($"Keep the cookbook's description to {MaxCookbookDescription} characters or fewer.");
-        }
+        Rule.Require(
+            description is not { Length: > MaxCookbookDescription },
+            $"Keep the cookbook's description to {MaxCookbookDescription} characters or fewer.");
 
         var taken = (await cookbooks.ListAsync(cancellationToken))
             .FirstOrDefault(other => other.Id != renaming && string.Equals(other.Name, name, StringComparison.OrdinalIgnoreCase));
-        if (taken is not null)
-        {
-            throw new RuleViolationException($"There's already a cookbook called {taken.Name}. Pick another name.");
-        }
+        Rule.Require(taken is null, $"There's already a cookbook called {taken?.Name}. Pick another name.");
 
         return (name, string.IsNullOrEmpty(description) ? null : description);
     }
@@ -64,33 +55,25 @@ internal sealed partial class ValidationEngine
     {
         var known = (await cookbooks.ListAsync(cancellationToken)).Select(cookbook => cookbook.Id).ToHashSet();
         var wanted = ids.Distinct().ToList();
-        return wanted.All(known.Contains)
-            ? wanted
-            : throw new NotFoundException("One of those cookbooks no longer exists. Reload the page and choose again.");
+        Rule.Found(wanted.All(known.Contains), "One of those cookbooks no longer exists. Reload the page and choose again.");
+        return wanted;
     }
 
     /// <summary>The recipes to put in a cookbook: each one once, and each one that can be planned.</summary>
     public async Task<List<Recipe>> RecipesForCookbookAsync(IReadOnlyList<Guid>? ids, CancellationToken cancellationToken)
     {
         var wanted = (ids ?? []).Distinct().ToList();
-        if (wanted.Count == 0)
-        {
-            throw new RuleViolationException("Choose at least one recipe to add to the cookbook.");
-        }
+        Rule.Require(wanted.Count != 0, "Choose at least one recipe to add to the cookbook.");
 
-        if (wanted.Count > MaxCookbookRecipesAtOnce)
-        {
-            throw new RuleViolationException($"Add up to {MaxCookbookRecipesAtOnce} recipes at a time.");
-        }
+        Rule.Require(wanted.Count <= MaxCookbookRecipesAtOnce, $"Add up to {MaxCookbookRecipesAtOnce} recipes at a time.");
 
         var found = new List<Recipe>();
         foreach (var id in wanted)
         {
             var recipe = await recipes.FindAsync(id, cancellationToken);
-            if (recipe is null || recipe.IsArchived)
-            {
-                throw new NotFoundException("One of those recipes is no longer in the library. Reload the page and choose again.");
-            }
+            Rule.Found(
+                recipe is not null && !recipe.IsArchived,
+                "One of those recipes is no longer in the library. Reload the page and choose again.");
 
             found.Add(recipe);
         }
@@ -113,9 +96,8 @@ internal sealed partial class ValidationEngine
         }
 
         var known = (await cookbooks.ListAsync(cancellationToken)).Select(cookbook => cookbook.Id.ToString()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (!named.All(value => known.Contains(value.Trim())))
-        {
-            throw new NotFoundException("A cookbook rule names a cookbook that no longer exists. Reload the page and choose another.");
-        }
+        Rule.Found(
+            named.All(value => known.Contains(value.Trim())),
+            "A cookbook rule names a cookbook that no longer exists. Reload the page and choose another.");
     }
 }

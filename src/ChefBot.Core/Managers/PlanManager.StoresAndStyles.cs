@@ -1,6 +1,7 @@
 using ChefBot.Core.Engines;
 using ChefBot.Core.Managers.Contracts.Messages;
 using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using ChefBot.Core.ResourceAccess.Contracts.Services;
 
 namespace ChefBot.Core.Managers;
 
@@ -17,8 +18,7 @@ internal sealed partial class PlanManager
         var stores = details.ToStores(await settings.ListStoresAsync(cancellationToken));
 
         await settings.SaveStoresAsync(stores, cancellationToken);
-        await messages.PublishAsync(new GroceryStoresChanged()); // the open plans follow in the background
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new GroceryStoresChanged()); // the open plans follow in the background
         return DescribeStores(stores);
     }
 

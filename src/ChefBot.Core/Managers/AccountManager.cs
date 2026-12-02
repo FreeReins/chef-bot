@@ -34,8 +34,7 @@ internal sealed partial class AccountManager(
         await validation.SetupIsOpenAsync(cancellationToken);
         var user = await BuildUserAsync(account, isAdmin: true, cancellationToken);
         await accounts.SaveUserAsync(user, cancellationToken);
-        await messages.PublishAsync(new KitchenOpened(user.Id, user.DisplayName, clock.Today(), clock.GetUtcNow()));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new KitchenOpened(user.Id, user.DisplayName, clock.Today(), clock.GetUtcNow()));
         return user.ToAccountSession();
     }
 
@@ -109,8 +108,7 @@ internal sealed partial class AccountManager(
         var user = await BuildUserAsync(new NewAccount(request.Username, request.DisplayName, request.Password), isAdmin: false, cancellationToken);
         await accounts.SaveUserAsync(user, cancellationToken);
         await accounts.RemoveLinkAsync(invite.Id, cancellationToken);
-        await messages.PublishAsync(new MemberJoined(user.Id, user.DisplayName, clock.Today(), clock.GetUtcNow()));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new MemberJoined(user.Id, user.DisplayName, clock.Today(), clock.GetUtcNow()));
         return user.ToAccountSession();
     }
 
@@ -132,10 +130,7 @@ internal sealed partial class AccountManager(
     public async Task<AccountSession> ChangePasswordAsync(Guid userId, ChangePasswordRequest request, CancellationToken cancellationToken)
     {
         var user = await validation.UserAsync(userId, cancellationToken);
-        if (!passwords.Verify(user.PasswordHash, request.CurrentPassword ?? string.Empty))
-        {
-            throw new RuleViolationException("The current password isn't right.");
-        }
+        Rule.Require(passwords.Verify(user.PasswordHash, request.CurrentPassword ?? string.Empty), "The current password isn't right.");
 
         security.SetPassword(user, passwords.Hash(ValidationEngine.Password(request.NewPassword)));
         await accounts.SaveUserAsync(user, cancellationToken);
@@ -244,8 +239,7 @@ internal sealed partial class AccountManager(
         rules.LockoutMinutes = request.LockoutMinutes;
         rules.RequireHttps = request.RequireHttps;
         await settings.SaveSecurityAsync(rules, cancellationToken);
-        await messages.PublishAsync(new SecuritySettingsChanged(rules.RequireHttps));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new SecuritySettingsChanged(rules.RequireHttps));
         return rules.ToResponse();
     }
 
@@ -292,9 +286,8 @@ internal sealed partial class AccountManager(
             ? null
             : await accounts.FindLinkByTokenHashAsync(security.HashToken(token), cancellationToken);
 
-        return security.IsUsable(link, purpose, clock.GetUtcNow())
-            ? link!
-            : throw new NotFoundException("This link can't be used any more. Ask for a new one.");
+        Rule.Found(security.IsUsable(link, purpose, clock.GetUtcNow()), "This link can't be used any more. Ask for a new one.");
+        return link!;
     }
 
     private async Task<UserAccount> BuildUserAsync(NewAccount account, bool isAdmin, CancellationToken cancellationToken)

@@ -1,6 +1,7 @@
 using ChefBot.Core.Engines.Transformation;
 using ChefBot.Core.Managers.Contracts.Messages;
 using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using ChefBot.Core.ResourceAccess.Contracts.Services;
 
 namespace ChefBot.Core.Managers;
 
@@ -23,8 +24,7 @@ internal sealed partial class RecipeManager
         var (name, description) = await validation.CookbookDraftAsync(draft, renaming: null, cancellationToken);
         var cookbook = new Cookbook { Name = name, Description = description, UpdatedAt = clock.GetUtcNow() };
         await cookbooks.SaveAsync(cookbook, cancellationToken);
-        await messages.PublishAsync(new CookbooksChanged());
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new CookbooksChanged());
         return cookbook.ToResponse(0);
     }
 
@@ -34,8 +34,7 @@ internal sealed partial class RecipeManager
         (cookbook.Name, cookbook.Description) = await validation.CookbookDraftAsync(draft, renaming: id, cancellationToken);
         cookbook.UpdatedAt = clock.GetUtcNow();
         await cookbooks.SaveAsync(cookbook, cancellationToken);
-        await messages.PublishAsync(new CookbooksChanged());
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new CookbooksChanged());
         return await CookbookResponseAsync(cookbook, cancellationToken);
     }
 
@@ -55,9 +54,10 @@ internal sealed partial class RecipeManager
         }
 
         await cookbooks.RemoveAsync(id, cancellationToken);
-        await messages.PublishAsync(new CookbookRemoved(id)); // plan style rules stop naming it, in the background
-        await messages.PublishAsync(new CookbooksChanged());
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(
+            cancellationToken,
+            new CookbookRemoved(id), // plan style rules stop naming it, in the background
+            new CookbooksChanged());
     }
 
     public async Task<CookbookResponse> AddToCookbookAsync(Guid id, CookbookRecipesRequest request, CancellationToken cancellationToken)
@@ -74,8 +74,7 @@ internal sealed partial class RecipeManager
 
         if (added > 0)
         {
-            await messages.PublishAsync(new CookbooksChanged());
-            await messages.CommitAsync(cancellationToken);
+            await messages.CommitAsync(cancellationToken, new CookbooksChanged());
         }
 
         return await CookbookResponseAsync(cookbook, cancellationToken);
@@ -88,8 +87,7 @@ internal sealed partial class RecipeManager
         if (recipe.CookbookIds.RemoveAll(cookbookId => cookbookId == id) > 0)
         {
             await recipes.SaveAsync(recipe, cancellationToken);
-            await messages.PublishAsync(new CookbooksChanged());
-            await messages.CommitAsync(cancellationToken);
+            await messages.CommitAsync(cancellationToken, new CookbooksChanged());
         }
 
         return await CookbookResponseAsync(cookbook, cancellationToken);

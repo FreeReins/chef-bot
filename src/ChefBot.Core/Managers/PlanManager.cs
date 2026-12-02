@@ -1,7 +1,6 @@
 using ChefBot.Core.Engines;
 using ChefBot.Core.Engines.Contracts.Messages;
 using ChefBot.Core.Engines.Transformation;
-using ChefBot.Core.Managers.Contracts;
 using ChefBot.Core.Managers.Contracts.Messages;
 using ChefBot.Core.Managers.Contracts.Services;
 using ChefBot.Core.ResourceAccess.Contracts.Messages;
@@ -57,14 +56,13 @@ internal sealed partial class PlanManager(
         using var _ = await writeLock.AcquireAsync(cancellationToken);
         var plan = await validation.PlanAsync(planId, cancellationToken);
         await plans.RemoveAsync(plan.Id, cancellationToken);
-        await messages.PublishAsync(new PlanCleared(plan.Id));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new PlanCleared(plan.Id));
     }
 
     public async Task<PlanResponse> GetCurrentAsync(CancellationToken cancellationToken)
     {
-        var plan = await plans.FindCurrentAsync(clock.Today(), cancellationToken)
-            ?? throw new NotFoundException("There is no plan for this week or a later one yet. Stage one to get started.");
+        var plan = (await plans.FindCurrentAsync(clock.Today(), cancellationToken))
+            .OrNotFound("There is no plan for this week or a later one yet. Stage one to get started.");
         return plan.ToResponse([]);
     }
 
@@ -80,8 +78,7 @@ internal sealed partial class PlanManager(
         var plan = await validation.PlanAsync(planId, cancellationToken);
         plan.Status = PlanStatus.Confirmed;
         await plans.SaveAsync(plan, cancellationToken);
-        await messages.PublishAsync(new PlanConfirmed(plan.Id));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new PlanConfirmed(plan.Id));
         return plan.ToResponse([]);
     }
 
@@ -238,8 +235,7 @@ internal sealed partial class PlanManager(
         }
 
         await ReconcileAsync(draft.Plan, stock, cancellationToken);
-        await messages.PublishAsync(new PlanStaged(draft.Plan.Id, trigger));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new PlanStaged(draft.Plan.Id, trigger));
 
         return draft.Plan.ToResponse(draft.Warnings);
     }

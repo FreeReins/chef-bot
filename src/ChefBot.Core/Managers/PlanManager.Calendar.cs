@@ -1,5 +1,4 @@
 using ChefBot.Core.Engines;
-using ChefBot.Core.Managers.Contracts;
 using ChefBot.Core.Managers.Contracts.Messages;
 using ChefBot.Core.ResourceAccess.Contracts.Messages;
 using ChefBot.Core.Utilities;
@@ -29,10 +28,9 @@ internal sealed partial class PlanManager
 
     public async Task<string> GetCalendarAsync(string token, Uri site, CancellationToken cancellationToken)
     {
-        if (!CalendarEngine.Matches(await settings.GetCalendarFeedAsync(cancellationToken), token))
-        {
-            throw new NotFoundException("There is no calendar at that address. Copy the address again from ChefBot's settings.");
-        }
+        Rule.Found(
+            CalendarEngine.Matches(await settings.GetCalendarFeedAsync(cancellationToken), token),
+            "There is no calendar at that address. Copy the address again from ChefBot's settings.");
 
         var weeks = await plans.ListOpenAsync(clock.Today().AddDays(-7), cancellationToken);
         var times = await settings.GetCalendarTimesAsync(cancellationToken);

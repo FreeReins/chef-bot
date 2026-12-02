@@ -1,6 +1,6 @@
-using ChefBot.Core.Managers.Contracts;
 using ChefBot.Core.Managers.Contracts.Messages;
 using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using ChefBot.Core.Utilities;
 
 namespace ChefBot.Core.Engines;
 
@@ -12,33 +12,26 @@ internal sealed partial class ValidationEngine
     /// <summary>The stars and notes of a review, with the notes trimmed and blank notes made null.</summary>
     public static (int Stars, string? Notes) Review(RecipeReviewRequest request)
     {
-        if (request.Stars is < 1 or > 5)
-        {
-            throw new RuleViolationException("Choose from 1 to 5 stars.");
-        }
+        Rule.Require(request.Stars is not (< 1 or > 5), "Choose from 1 to 5 stars.");
 
         var notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
-        if (notes?.Length > MaxReviewNotesLength)
-        {
-            throw new RuleViolationException(
-                $"Review notes can be up to {MaxReviewNotesLength} characters. Shorten them and save again.");
-        }
+        Rule.Require(
+            notes is not { Length: > MaxReviewNotesLength },
+            $"Review notes can be up to {MaxReviewNotesLength} characters. Shorten them and save again.");
 
         return (request.Stars, notes);
     }
 
     /// <summary>The review, when it is one of that recipe's.</summary>
-    public static RecipeReview ReviewOf(RecipeReview? review, Recipe recipe) =>
-        review is not null && review.RecipeId == recipe.Id
-            ? review
-            : throw new NotFoundException($"That review of {recipe.Name} no longer exists.");
+    public static RecipeReview ReviewOf(RecipeReview? review, Recipe recipe)
+    {
+        Rule.Found(review is not null && review.RecipeId == recipe.Id, $"That review of {recipe.Name} no longer exists.");
+        return review;
+    }
 
     /// <summary>Checks that a person may change a review: it is their own, or they may change anyone's.</summary>
     public static void MayChange(RecipeReview review, Guid userId, bool mayChangeAnyone = false)
     {
-        if (review.UserId != userId && !mayChangeAnyone)
-        {
-            throw new NotAllowedException("You can only change your own reviews.");
-        }
+        Rule.Allowed(review.UserId == userId || mayChangeAnyone, "You can only change your own reviews.");
     }
 }

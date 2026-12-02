@@ -29,7 +29,7 @@ internal sealed partial class TransformationEngine(
     /// <exception cref="RuleViolationException">No reader handles it, which only happens if none reads any site.</exception>
     public IRecipePageReader PageReader(Uri url) =>
         PageReaders.FirstOrDefault(reader => reader.Handles(url))
-        ?? throw new RuleViolationException($"ChefBot can't read recipes from {url.Host}. Type the recipe in instead.");
+            .OrRuleViolation($"ChefBot can't read recipes from {url.Host}. Type the recipe in instead.");
 
     /// <summary>
     /// Reads the recipe on a downloaded page with the reader chosen for its address. The recipe's source is the
@@ -45,7 +45,7 @@ internal sealed partial class TransformationEngine(
     {
         var document = new HtmlParser().ParseDocument(page.Html);
         var recipe = reader.Read(url, document, words ?? new ClassifierWords())
-            ?? throw new RuleViolationException(
+            .OrRuleViolation(
                 "ChefBot couldn't find a recipe on that page. Check the link goes to one recipe, not a list of them, or type the recipe in instead.");
 
         var images = (recipe.ImageUrls ?? [])
@@ -68,11 +68,9 @@ internal sealed partial class TransformationEngine(
     public RecipeFile ReadFile(string fileName, string text, ClassifierWords? words = null)
     {
         var extension = Extension(fileName);
-        if (Formats.OfType<IRecipeArchiveFormat>().Any(f => f.ArchiveExtension == extension))
-        {
-            throw new RuleViolationException(
-                $"A {extension} file has to be uploaded as it is, not as text. Import it from the Recipes tab.");
-        }
+        Rule.Require(
+            !Formats.OfType<IRecipeArchiveFormat>().Any(f => f.ArchiveExtension == extension),
+            $"A {extension} file has to be uploaded as it is, not as text. Import it from the Recipes tab.");
 
         var candidates = Formats.Where(f => f.Extensions.Contains(extension)).ToList();
         var format = candidates.FirstOrDefault(f => f.CanRead(text)) ?? candidates.LastOrDefault()

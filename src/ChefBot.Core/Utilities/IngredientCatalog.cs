@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
-using ChefBot.Core.Managers.Contracts;
 using ChefBot.Core.Managers.Contracts.Messages;
 
 namespace ChefBot.Core.Utilities;
@@ -69,7 +68,7 @@ internal sealed partial class IngredientCatalog
         }
         catch (JsonException exception)
         {
-            throw new RuleViolationException($"The ingredient catalog has a mistake in it: {exception.Message}");
+            throw Rule.Violation($"The ingredient catalog has a mistake in it: {exception.Message}");
         }
     }
 

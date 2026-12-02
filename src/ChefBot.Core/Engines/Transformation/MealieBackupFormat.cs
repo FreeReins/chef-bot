@@ -6,6 +6,7 @@ using ChefBot.Core.Engines.Contracts.Messages;
 using ChefBot.Core.Engines.Contracts.Services;
 using ChefBot.Core.Managers.Contracts;
 using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using ChefBot.Core.Utilities;
 using static ChefBot.Core.Engines.Transformation.JsonValues;
 
 namespace ChefBot.Core.Engines.Transformation;
@@ -44,15 +45,15 @@ internal sealed class MealieBackupFormat : IRecipeArchiveFormat
         }
         catch (InvalidDataException)
         {
-            throw new RuleViolationException("That file isn't a .zip file. Make a new backup in Mealie and import the .zip it gives you.");
+            throw Rule.Violation("That file isn't a .zip file. Make a new backup in Mealie and import the .zip it gives you.");
         }
 
         using (zip)
         {
             var database = zip.GetEntry("database.json")
-                ?? throw new RuleViolationException("That .zip has no database.json in it, so it isn't a Mealie backup. Make a new backup in Mealie and import the .zip it gives you.");
+                .OrRuleViolation("That .zip has no database.json in it, so it isn't a Mealie backup. Make a new backup in Mealie and import the .zip it gives you.");
             var json = Contents(database, MaxDatabaseBytes)
-                ?? throw new RuleViolationException("That Mealie backup is too large to import.");
+                .OrRuleViolation("That Mealie backup is too large to import.");
 
             var photos = new Dictionary<Guid, byte[]>();
             foreach (var entry in zip.Entries)
@@ -74,10 +75,7 @@ internal sealed class MealieBackupFormat : IRecipeArchiveFormat
         var tables = document.RootElement;
 
         var recipes = Rows(tables, "recipes").ToList();
-        if (recipes.Count == 0)
-        {
-            throw new RuleViolationException("That Mealie backup has no recipes in it. Make a new backup in Mealie and try again.");
-        }
+        Rule.Require(recipes.Count != 0, "That Mealie backup has no recipes in it. Make a new backup in Mealie and try again.");
 
         var foods = Names(tables, "ingredient_foods");
         var units = Rows(tables, "ingredient_units").GroupBy(row => Id(row)).ToDictionary(group => group.Key, group => Unit(group.First()));

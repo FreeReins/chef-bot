@@ -1,6 +1,6 @@
 using ChefBot.Core.Engines;
-using ChefBot.Core.Managers.Contracts;
 using ChefBot.Core.Managers.Contracts.Messages;
+using ChefBot.Core.Utilities;
 
 namespace ChefBot.Core.Managers;
 
@@ -28,7 +28,7 @@ internal sealed partial class AccountManager
     public async Task RevokeApiTokenAsync(Guid userId, Guid id, CancellationToken cancellationToken)
     {
         var token = (await accounts.ListApiTokensAsync(userId, cancellationToken)).FirstOrDefault(token => token.Id == id)
-            ?? throw new NotFoundException("That token no longer exists.");
+            .OrNotFound("That token no longer exists.");
         await accounts.RemoveApiTokenAsync(token.Id, cancellationToken);
         await messages.CommitAsync(cancellationToken);
     }

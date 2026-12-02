@@ -1,6 +1,7 @@
 using ChefBot.Core.Engines;
 using ChefBot.Core.Managers.Contracts.Messages;
 using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using ChefBot.Core.ResourceAccess.Contracts.Services;
 using ChefBot.Core.Utilities;
 
 namespace ChefBot.Core.Managers;
@@ -28,8 +29,7 @@ internal sealed partial class RecipeManager
             CreatedAt = clock.GetUtcNow(),
         };
         await reviews.AddAsync(review, cancellationToken);
-        await messages.PublishAsync(new RecipeReviewed(recipe.Id, user.Id, review.Id));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new RecipeReviewed(recipe.Id, user.Id, review.Id));
         return await ReviewsAsync(recipe.Id, cancellationToken);
     }
 
@@ -45,8 +45,7 @@ internal sealed partial class RecipeManager
         review.Notes = notes;
         review.UpdatedAt = clock.GetUtcNow();
         await reviews.UpdateAsync(review, cancellationToken);
-        await messages.PublishAsync(new RecipeReviewed(recipe.Id, review.UserId, review.Id));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new RecipeReviewed(recipe.Id, review.UserId, review.Id));
         return await ReviewsAsync(recipe.Id, cancellationToken);
     }
 
@@ -58,8 +57,7 @@ internal sealed partial class RecipeManager
         ValidationEngine.MayChange(review, userId, mayRemoveAnyone);
 
         await reviews.RemoveAsync(review.Id, cancellationToken);
-        await messages.PublishAsync(new RecipeReviewRemoved(recipe.Id, review.Id));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new RecipeReviewRemoved(recipe.Id, review.Id));
         return await ReviewsAsync(recipe.Id, cancellationToken);
     }
 

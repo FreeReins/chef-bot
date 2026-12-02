@@ -1,6 +1,7 @@
 using ChefBot.Core.Engines;
 using ChefBot.Core.Managers.Contracts.Messages;
 using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using ChefBot.Core.ResourceAccess.Contracts.Services;
 using ChefBot.Core.Utilities;
 
 namespace ChefBot.Core.Managers;
@@ -27,9 +28,7 @@ internal sealed partial class PlanManager
 
         await StockAsync(item, details, cancellationToken);
         await plans.SaveAsync(plan, cancellationToken);
-        await messages.PublishAsync(new ShoppingItemBought(plan.Id, item.Id));
-        await messages.PublishAsync(new PlanChanged(plan.Id));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new ShoppingItemBought(plan.Id, item.Id), new PlanChanged(plan.Id));
         return plan.ToResponse([]);
     }
 
@@ -46,9 +45,8 @@ internal sealed partial class PlanManager
 
         var boughtByHand = await StockManualItemsAsync(request, cancellationToken);
         await AnnounceHaulAsync(plan.Id, toBuy.Count + boughtByHand, request);
-        await messages.PublishAsync(new PlanChanged(plan.Id));
         await plans.SaveAsync(plan, cancellationToken);
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new PlanChanged(plan.Id));
         if (boughtByHand > 0)
         {
             await ReconcileAfterBuyingAsync(plan, cancellationToken);
@@ -68,8 +66,7 @@ internal sealed partial class PlanManager
 
         await settings.SaveStoresAsync(stores, cancellationToken);
         await ReconcileAsync(plan, await SnapshotAsync(cancellationToken), cancellationToken, stores);
-        await messages.PublishAsync(new GroceryStoresChanged()); // the other open plans follow in the background
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new GroceryStoresChanged()); // the other open plans follow in the background
         return plan.ToResponse([]);
     }
 
@@ -96,8 +93,7 @@ internal sealed partial class PlanManager
             await ReconcileAsync(changed, await SnapshotAsync(cancellationToken), cancellationToken);
         }
 
-        await messages.PublishAsync(new PantryChanged());
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new PantryChanged());
     }
 
     /// <summary>

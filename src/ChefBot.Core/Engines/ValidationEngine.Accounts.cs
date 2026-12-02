@@ -1,4 +1,3 @@
-using ChefBot.Core.Managers.Contracts;
 using ChefBot.Core.Managers.Contracts.Messages;
 using ChefBot.Core.Utilities;
 
@@ -9,73 +8,66 @@ internal sealed partial class ValidationEngine
 {
     public async Task SetupIsOpenAsync(CancellationToken cancellationToken)
     {
-        if (await accounts.AnyUsersAsync(cancellationToken))
-        {
-            throw new ConflictException("ChefBot is already set up. Sign in, or ask an admin for an invite link.");
-        }
+        Rule.NoConflict(
+            await accounts.AnyUsersAsync(cancellationToken),
+            "ChefBot is already set up. Sign in, or ask an admin for an invite link.");
     }
 
     /// <summary>Checks the details for a new account and returns its normalized username.</summary>
     public async Task<string> NewAccountAsync(NewAccount account, CancellationToken cancellationToken)
     {
         var username = Usernames.Normalize(account.Username);
-        if (!ValidUsername.IsMatch(username))
-        {
-            throw new RuleViolationException("A username needs 3 to 32 characters: letters, numbers, dots, dashes or underscores.");
-        }
+        Rule.Require(
+            ValidUsername.IsMatch(username),
+            "A username needs 3 to 32 characters: letters, numbers, dots, dashes or underscores.");
 
         Password(account.Password);
-        if (await accounts.FindUserByUsernameAsync(username, cancellationToken) is not null)
-        {
-            throw new ConflictException($"The username {username} is already taken.");
-        }
+        Rule.NoConflict(
+            await accounts.FindUserByUsernameAsync(username, cancellationToken) is not null,
+            $"The username {username} is already taken.");
 
         return username;
     }
 
-    public static string Password(string? password) =>
-        (password ?? string.Empty).Length >= MinimumPasswordLength
-            ? password!
-            : throw new RuleViolationException($"A password needs at least {MinimumPasswordLength} characters.");
+    public static string Password(string? password)
+    {
+        Rule.Require(
+            (password ?? string.Empty).Length >= MinimumPasswordLength,
+            $"A password needs at least {MinimumPasswordLength} characters.");
+        return password!;
+    }
 
     /// <summary>A trimmed API token name: not blank, and at most <see cref="ApiTokenNameLength"/> characters.</summary>
     public static string ApiTokenName(string? name)
     {
         var trimmed = (name ?? string.Empty).Trim();
-        if (trimmed.Length == 0)
-        {
-            throw new RuleViolationException("Give the token a name, such as the assistant it is for.");
-        }
+        Rule.Require(trimmed.Length != 0, "Give the token a name, such as the assistant it is for.");
 
-        return trimmed.Length <= ApiTokenNameLength
-            ? trimmed
-            : throw new RuleViolationException($"A token's name can have at most {ApiTokenNameLength} characters.");
+        Rule.Require(trimmed.Length <= ApiTokenNameLength, $"A token's name can have at most {ApiTokenNameLength} characters.");
+        return trimmed;
     }
 
     /// <summary>How many days a new API token lasts: null for until it is revoked, otherwise 1 to <see cref="SecurityEngine.MaxApiTokenDays"/>.</summary>
-    public static int? ApiTokenDays(int? days) => days is null or (>= 1 and <= SecurityEngine.MaxApiTokenDays)
-        ? days
-        : throw new RuleViolationException($"A token can last 1 to {SecurityEngine.MaxApiTokenDays} days, or until you revoke it. Pick one of those.");
+    public static int? ApiTokenDays(int? days)
+    {
+        Rule.Require(
+            days is null or (>= 1 and <= SecurityEngine.MaxApiTokenDays),
+            $"A token can last 1 to {SecurityEngine.MaxApiTokenDays} days, or until you revoke it. Pick one of those.");
+        return days;
+    }
 
     /// <summary>A trimmed inbox note: not blank, and at most <see cref="InboxNoteLength"/> characters.</summary>
     public static string InboxNote(string? text)
     {
         var trimmed = (text ?? string.Empty).Trim();
-        if (trimmed.Length == 0)
-        {
-            throw new RuleViolationException("An inbox message needs some text.");
-        }
+        Rule.Require(trimmed.Length != 0, "An inbox message needs some text.");
 
-        return trimmed.Length <= InboxNoteLength
-            ? trimmed
-            : throw new RuleViolationException($"An inbox message can have at most {InboxNoteLength} characters.");
+        Rule.Require(trimmed.Length <= InboxNoteLength, $"An inbox message can have at most {InboxNoteLength} characters.");
+        return trimmed;
     }
 
     public static void CanRemove(Guid id, Guid actingUserId)
     {
-        if (id == actingUserId)
-        {
-            throw new RuleViolationException("You can't remove your own account.");
-        }
+        Rule.Require(id != actingUserId, "You can't remove your own account.");
     }
 }
