@@ -15,45 +15,26 @@ internal sealed partial class ValidationEngine
     public static IReadOnlyList<GroceryStoreDetails> GroceryStores(IReadOnlyList<GroceryStoreDetails>? stores)
     {
         var list = stores ?? [];
-        if (list.Count > MaxStores)
-        {
-            throw new RuleViolationException($"Keep to {MaxStores} stores or fewer.");
-        }
+        Rule.Require(list.Count <= MaxStores, $"Keep to {MaxStores} stores or fewer.");
 
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var store in list)
         {
             var name = store.Name?.Trim() ?? string.Empty;
-            if (name.Length == 0)
-            {
-                throw new RuleViolationException("Every store needs a name.");
-            }
+            Rule.Require(name.Length != 0, "Every store needs a name.");
 
-            if (name.Length > MaxStoreName)
-            {
-                throw new RuleViolationException($"Keep store names to {MaxStoreName} characters or fewer.");
-            }
+            Rule.Require(name.Length <= MaxStoreName, $"Keep store names to {MaxStoreName} characters or fewer.");
 
-            if (!names.Add(name))
-            {
-                throw new RuleViolationException($"There are two stores called {name}. Give each store its own name.");
-            }
+            Rule.Require(names.Add(name), $"There are two stores called {name}. Give each store its own name.");
 
-            if ((store.Months ?? []).Any(month => month is < 1 or > 12))
-            {
-                throw new RuleViolationException($"{name} has a month that isn't between 1 and 12.");
-            }
+            Rule.Require((store.Months ?? []).All(month => month is >= 1 and <= 12), $"{name} has a month that isn't between 1 and 12.");
 
-            if (store.SeasonalProduce && (store.Months ?? []).Count == 0)
-            {
-                throw new RuleViolationException($"Choose the months {name} is open, or stop sending in-season produce there.");
-            }
+            Rule.Require(
+                !store.SeasonalProduce || (store.Months ?? []).Count != 0,
+                $"Choose the months {name} is open, or stop sending in-season produce there.");
         }
 
-        if (list.Count(store => store.IsMain) > 1)
-        {
-            throw new RuleViolationException("Only one store can be the main store. Choose one and untick the others.");
-        }
+        Rule.Require(list.Count(store => store.IsMain) <= 1, "Only one store can be the main store. Choose one and untick the others.");
 
         return list;
     }
@@ -66,50 +47,37 @@ internal sealed partial class ValidationEngine
     public static IReadOnlyList<ShoppingTargetDraft> ShoppingTargets(IReadOnlyList<ShoppingTargetDraft>? targets, IReadOnlyList<ShoppingTarget> current)
     {
         var list = targets ?? [];
-        if (list.Count > MaxShoppingTargets)
-        {
-            throw new RuleViolationException($"Keep to {MaxShoppingTargets} to-do apps or fewer.");
-        }
+        Rule.Require(list.Count <= MaxShoppingTargets, $"Keep to {MaxShoppingTargets} to-do apps or fewer.");
 
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var target in list)
         {
             var name = target.Name?.Trim() ?? string.Empty;
-            if (name.Length == 0)
-            {
-                throw new RuleViolationException("Every to-do app needs a name, such as Kitchen list.");
-            }
+            Rule.Require(name.Length != 0, "Every to-do app needs a name, such as Kitchen list.");
 
-            if (name.Length > MaxStoreName)
-            {
-                throw new RuleViolationException($"Keep to-do app names to {MaxStoreName} characters or fewer.");
-            }
+            Rule.Require(name.Length <= MaxStoreName, $"Keep to-do app names to {MaxStoreName} characters or fewer.");
 
-            if (!names.Add(name))
-            {
-                throw new RuleViolationException($"There are two to-do apps called {name}. Give each its own name.");
-            }
+            Rule.Require(names.Add(name), $"There are two to-do apps called {name}. Give each its own name.");
 
-            if (!Enum.IsDefined(target.Kind))
-            {
-                throw new RuleViolationException($"Choose what kind of app {name} is: Home Assistant, Todoist or a webhook.");
-            }
+            Rule.Require(Enum.IsDefined(target.Kind), $"Choose what kind of app {name} is: Home Assistant, Todoist or a webhook.");
 
             var url = target.Url?.Trim() ?? string.Empty;
             var hasToken = target.Token is { } token
                 ? token.Trim().Length > 0
                 : current.Any(saved => saved.Id == target.Id && saved.Token.Length > 0);
-            switch (target.Kind)
-            {
-                case ShoppingTargetKind.HomeAssistant when !WebAddress.IsHttp(url):
-                    throw new RuleViolationException($"Enter the address {name} is reached at, such as http://homeassistant.local:8123.");
-                case ShoppingTargetKind.HomeAssistant when !(target.List?.Trim() ?? string.Empty).StartsWith("todo.", StringComparison.Ordinal):
-                    throw new RuleViolationException($"Enter the to-do list for {name} as Home Assistant names it, such as todo.shopping_list.");
-                case ShoppingTargetKind.HomeAssistant or ShoppingTargetKind.Todoist when !hasToken:
-                    throw new RuleViolationException($"Enter an access token for {name}. {TokenHelp(target.Kind)}");
-                case ShoppingTargetKind.Webhook when !WebAddress.IsHttp(url):
-                    throw new RuleViolationException($"Enter the webhook address for {name}: a full http or https address.");
-            }
+            var homeAssistant = target.Kind == ShoppingTargetKind.HomeAssistant;
+            Rule.Require(
+                !homeAssistant || WebAddress.IsHttp(url),
+                $"Enter the address {name} is reached at, such as http://homeassistant.local:8123.");
+            Rule.Require(
+                !homeAssistant || (target.List?.Trim() ?? string.Empty).StartsWith("todo.", StringComparison.Ordinal),
+                $"Enter the to-do list for {name} as Home Assistant names it, such as todo.shopping_list.");
+            Rule.Require(
+                target.Kind is not (ShoppingTargetKind.HomeAssistant or ShoppingTargetKind.Todoist) || hasToken,
+                $"Enter an access token for {name}. {TokenHelp(target.Kind)}");
+            Rule.Require(
+                target.Kind != ShoppingTargetKind.Webhook || WebAddress.IsHttp(url),
+                $"Enter the webhook address for {name}: a full http or https address.");
         }
 
         return list;
@@ -119,7 +87,7 @@ internal sealed partial class ValidationEngine
     /// <exception cref="NotFoundException">There is no saved to-do app with that id.</exception>
     public static ShoppingTarget ShoppingTarget(IReadOnlyList<ShoppingTarget> targets, Guid id) =>
         targets.FirstOrDefault(target => target.Id == id)
-        ?? throw new NotFoundException("That to-do app isn't set up any more. Reload the page and choose another.");
+            .OrNotFound("That to-do app isn't set up any more. Reload the page and choose another.");
 
     private static string TokenHelp(ShoppingTargetKind kind) => kind == ShoppingTargetKind.HomeAssistant
         ? "Make a long-lived access token on your Home Assistant profile page, under Security."
@@ -130,5 +98,5 @@ internal sealed partial class ValidationEngine
         string.IsNullOrWhiteSpace(name)
             ? null
             : stores.FirstOrDefault(store => string.Equals(store.Name, name.Trim(), StringComparison.OrdinalIgnoreCase))
-              ?? throw new NotFoundException($"There is no store called {name.Trim()}. Add it on the Settings tab first.");
+              .OrNotFound($"There is no store called {name.Trim()}. Add it on the Settings tab first.");
 }

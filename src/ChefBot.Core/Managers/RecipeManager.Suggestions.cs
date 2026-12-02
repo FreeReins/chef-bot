@@ -2,6 +2,7 @@ using ChefBot.Core.Engines;
 using ChefBot.Core.Engines.Transformation;
 using ChefBot.Core.Managers.Contracts.Messages;
 using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using ChefBot.Core.ResourceAccess.Contracts.Services;
 
 namespace ChefBot.Core.Managers;
 
@@ -38,9 +39,7 @@ internal sealed partial class RecipeManager
         suggestion.BasedOn = RecipeCompleteness.Fingerprint(recipe);
         await recipes.SaveAsync(recipe, cancellationToken);
         await suggestions.SaveAsync(suggestion, cancellationToken);
-        await messages.PublishAsync(new RecipeChanged(recipe.Id));
-        await messages.PublishAsync(new RecipeSuggestionsChanged(recipe.Id));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new RecipeChanged(recipe.Id), new RecipeSuggestionsChanged(recipe.Id));
         return await ResponseAsync(recipe, cancellationToken);
     }
 
@@ -54,8 +53,7 @@ internal sealed partial class RecipeManager
 
         suggestion.Status = RecipeSuggestionStatus.Dismissed;
         await suggestions.SaveAsync(suggestion, cancellationToken);
-        await messages.PublishAsync(new RecipeSuggestionsChanged(recipe.Id));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new RecipeSuggestionsChanged(recipe.Id));
     }
 
     public async Task<DetailsSweepStatusResponse> GetDetailsSweepAsync(CancellationToken cancellationToken)

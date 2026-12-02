@@ -1,6 +1,7 @@
 using ChefBot.Core.Engines;
 using ChefBot.Core.Managers.Contracts.Messages;
 using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using ChefBot.Core.ResourceAccess.Contracts.Services;
 using ChefBot.Core.Utilities;
 
 namespace ChefBot.Core.Managers;
@@ -19,8 +20,7 @@ internal sealed partial class PlanManager
         var item = shopping.AddToList(list, catalog.Identify(request.Name), request.Quantity, Units.Normalize(request.Unit), clock.Today());
 
         await shoppingList.SaveAsync(item, cancellationToken);
-        await messages.PublishAsync(new ManualShoppingChanged());
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new ManualShoppingChanged());
         return await ListManualItemsAsync(cancellationToken);
     }
 
@@ -29,8 +29,7 @@ internal sealed partial class PlanManager
         using var _ = await writeLock.AcquireAsync(cancellationToken);
         var item = await validation.ManualShoppingItemAsync(itemId, cancellationToken);
         await shoppingList.RemoveAsync(item.Id, cancellationToken);
-        await messages.PublishAsync(new ManualShoppingChanged());
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new ManualShoppingChanged());
         return await ListManualItemsAsync(cancellationToken);
     }
 
@@ -40,8 +39,7 @@ internal sealed partial class PlanManager
         using var _ = await writeLock.AcquireAsync(cancellationToken);
         var item = await validation.ManualShoppingItemAsync(itemId, cancellationToken);
         await StockAsync(item, details, cancellationToken);
-        await messages.PublishAsync(new ManualShoppingChanged());
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new ManualShoppingChanged());
         await ReconcileAfterBuyingAsync(changed: null, cancellationToken);
         return await ListManualItemsAsync(cancellationToken);
     }
@@ -52,8 +50,7 @@ internal sealed partial class PlanManager
         using var _ = await writeLock.AcquireAsync(cancellationToken);
         var bought = await StockManualItemsAsync(request, cancellationToken);
         await AnnounceHaulAsync(null, bought, request);
-        await messages.PublishAsync(new ManualShoppingChanged());
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new ManualShoppingChanged());
         if (bought > 0)
         {
             await ReconcileAfterBuyingAsync(changed: null, cancellationToken);
@@ -71,9 +68,10 @@ internal sealed partial class PlanManager
         ShoppingEngine.SendTo(stores, item, ValidationEngine.StoreNamed(stores, request.Store));
 
         await settings.SaveStoresAsync(stores, cancellationToken);
-        await messages.PublishAsync(new GroceryStoresChanged()); // the open plans follow in the background
-        await messages.PublishAsync(new ManualShoppingChanged());
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(
+            cancellationToken,
+            new GroceryStoresChanged(), // the open plans follow in the background
+            new ManualShoppingChanged());
         return DescribeManualItems(await shoppingList.ListAsync(cancellationToken), stores);
     }
 

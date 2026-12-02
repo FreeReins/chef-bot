@@ -1,6 +1,7 @@
 using ChefBot.Core.Managers.Contracts;
 using ChefBot.Core.Managers.Contracts.Messages;
 using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using ChefBot.Core.ResourceAccess.Contracts.Services;
 
 namespace ChefBot.Core.Managers;
 
@@ -38,8 +39,7 @@ internal sealed partial class RecipeManager
 
         if (changed)
         {
-            await messages.PublishAsync(new HistoryRecorded());
-            await messages.CommitAsync(cancellationToken);
+            await messages.CommitAsync(cancellationToken, new HistoryRecorded());
         }
     }
 

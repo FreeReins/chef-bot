@@ -1,5 +1,4 @@
 using ChefBot.Core.Engines.Contracts.Messages;
-using ChefBot.Core.Managers.Contracts;
 using ChefBot.Core.Managers.Contracts.Messages;
 using ChefBot.Core.ResourceAccess.Contracts.Messages;
 using ChefBot.Core.Utilities;
@@ -115,13 +114,12 @@ internal sealed partial class PlanningEngine(IngredientCatalog catalog, PlannerO
             return;
         }
 
-        if (run.Pool(RecipeCourse.Main).Count == 0)
-        {
-            throw new RuleViolationException("There are no main-course recipes to plan. Add some on the Recipes tab, or import a recipe file there.");
-        }
+        Rule.Require(
+            run.Pool(RecipeCourse.Main).Count != 0,
+            "There are no main-course recipes to plan. Add some on the Recipes tab, or import a recipe file there.");
 
         var picks = Fill(run, MealSlot.Dinner, RecipeCourse.Main, days, KeptRecipes(kept), day => day)
-            ?? throw new RuleViolationException($"There aren't enough recipes to plan {days.Count + kept.Count} different dinners.");
+            .OrRuleViolation($"There aren't enough recipes to plan {days.Count + kept.Count} different dinners.");
 
         foreach (var day in days)
         {

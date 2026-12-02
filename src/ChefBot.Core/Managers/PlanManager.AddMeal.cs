@@ -1,6 +1,7 @@
 using ChefBot.Core.Engines;
 using ChefBot.Core.Managers.Contracts.Messages;
 using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using ChefBot.Core.ResourceAccess.Contracts.Services;
 
 namespace ChefBot.Core.Managers;
 
@@ -36,8 +37,7 @@ internal sealed partial class PlanManager
         }
 
         await plans.SaveAsync(plan, cancellationToken);
-        await messages.PublishAsync(new MealAdded(plan.Id, meal.Id));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new MealAdded(plan.Id, meal.Id));
         return plan.ToResponse(notes);
     }
 

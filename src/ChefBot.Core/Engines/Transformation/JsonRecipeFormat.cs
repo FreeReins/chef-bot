@@ -2,6 +2,7 @@ using ChefBot.Core.Engines.Contracts.Messages;
 using ChefBot.Core.Engines.Contracts.Services;
 using ChefBot.Core.Managers.Contracts;
 using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using ChefBot.Core.Utilities;
 using static ChefBot.Core.Engines.Transformation.JsonValues;
 
 namespace ChefBot.Core.Engines.Transformation;
@@ -25,10 +26,7 @@ internal sealed class JsonRecipeFormat(SchemaRecipe schema) : IRecipeFileFormat
     {
         using var document = Parse(text, "JSON recipe");
         var entries = SchemaRecipe.Entries(document.RootElement).ToList();
-        if (entries.Count == 0)
-        {
-            throw new RuleViolationException("No recipes were found in that file. Each recipe needs a name and a list of ingredients.");
-        }
+        Rule.Require(entries.Count != 0, "No recipes were found in that file. Each recipe needs a name and a list of ingredients.");
 
         var recipes = entries.Select(entry => schema.Read(entry, words)).OfType<RecipeText>().ToList();
         return new RecipeFile(recipes, entries.Count - recipes.Count);

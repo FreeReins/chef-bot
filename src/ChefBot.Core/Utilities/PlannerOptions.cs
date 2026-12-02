@@ -1,4 +1,3 @@
-using ChefBot.Core.Managers.Contracts;
 
 namespace ChefBot.Core.Utilities;
 
@@ -17,9 +16,6 @@ internal sealed class PlannerOptions
     /// <summary>Fails fast on settings the planner can't work with.</summary>
     public void Validate()
     {
-        if (DefaultServings <= 0)
-        {
-            throw new RuleViolationException("Planner DefaultServings must be positive.");
-        }
+        Rule.Require(DefaultServings > 0, "Planner DefaultServings must be positive.");
     }
 }

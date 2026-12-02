@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ChefBot.Core.Managers.Contracts;
+using ChefBot.Core.Utilities;
 
 namespace ChefBot.Core.Engines.Transformation;
 
@@ -17,7 +18,7 @@ internal static partial class JsonValues
         }
         catch (JsonException)
         {
-            throw new RuleViolationException($"That file isn't a {kind} file. Export your recipes as JSON and try again.");
+            throw Rule.Violation($"That file isn't a {kind} file. Export your recipes as JSON and try again.");
         }
     }
 

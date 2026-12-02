@@ -1,6 +1,5 @@
 using ChefBot.Core.Engines;
 using ChefBot.Core.Engines.Contracts.Messages;
-using ChefBot.Core.Managers.Contracts;
 using ChefBot.Core.Managers.Contracts.Messages;
 using ChefBot.Core.ResourceAccess.Contracts.Messages;
 using ChefBot.Core.Utilities;
@@ -43,10 +42,7 @@ internal sealed partial class PlanManager
             catalog.Get(item.CatalogName)?.Area ?? StoreArea.Other, item.ExtraAmounts, item.OrInstead())));
 
         var items = ShoppingEngine.ToDoItems(toBuy);
-        if (items.Count == 0)
-        {
-            throw new RuleViolationException("Nothing is left to buy, so nothing was sent.");
-        }
+        Rule.Require(items.Count != 0, "Nothing is left to buy, so nothing was sent.");
 
         var delivery = await toDoLists.SendAsync(target, items, cancellationToken);
         return new SendShoppingListResult(delivery.Sent, items.Count, delivery.Problem);

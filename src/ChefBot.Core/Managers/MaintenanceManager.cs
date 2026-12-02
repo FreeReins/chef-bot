@@ -67,8 +67,7 @@ internal sealed partial class MaintenanceManager(
     {
         var fresh = ValidationEngine.Advanced(request);
         await settings.SaveAdvancedAsync(fresh, cancellationToken);
-        await messages.PublishAsync(new PlanningSettingsChanged());
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new PlanningSettingsChanged());
         fresh.IsSaved = true;
         return fresh.ToResponse();
     }
@@ -143,8 +142,7 @@ internal sealed partial class MaintenanceManager(
 
     public async Task<BackupsResponse> RunBackupAsync(CancellationToken cancellationToken)
     {
-        await messages.PublishAsync(new RunBackup(clock.GetUtcNow()));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new RunBackup(clock.GetUtcNow()));
         return await DescribeBackupsAsync(cancellationToken);
     }
 
@@ -189,7 +187,7 @@ internal sealed partial class MaintenanceManager(
         }
         catch (Exception exception) when (exception is InvalidDataException or JsonException)
         {
-            throw new RuleViolationException("This backup couldn't be read. It may be damaged: download it to check, or delete it.");
+            throw Rule.Violation("This backup couldn't be read. It may be damaged: download it to check, or delete it.");
         }
     }
 
@@ -202,7 +200,7 @@ internal sealed partial class MaintenanceManager(
         }
         catch (Exception exception) when (exception is InvalidDataException or JsonException)
         {
-            throw new RuleViolationException(
+            throw Rule.Violation(
                 "That file isn't a ChefBot backup, or it is damaged. Choose a chefbot-backup file downloaded from Settings, Backups.");
         }
 
@@ -327,7 +325,7 @@ internal sealed partial class MaintenanceManager(
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             current.LastResult = $"The backup on {now:yyyy-MM-dd HH:mm} failed: {exception.Message}";
-            throw new RuleViolationException($"The backup couldn't be written: {exception.Message}");
+            throw Rule.Violation($"The backup couldn't be written: {exception.Message}");
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -339,8 +337,7 @@ internal sealed partial class MaintenanceManager(
         finally
         {
             await settings.SaveBackupsAsync(current, cancellationToken);
-            await messages.PublishAsync(new BackupFinished(succeeded));
-            await messages.CommitAsync(cancellationToken);
+            await messages.CommitAsync(cancellationToken, new BackupFinished(succeeded));
         }
     }
 

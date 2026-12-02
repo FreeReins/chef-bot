@@ -1,4 +1,3 @@
-using ChefBot.Core.Managers.Contracts;
 using ChefBot.Core.Managers.Contracts.Messages;
 using ChefBot.Core.ResourceAccess.Contracts.Messages;
 using ChefBot.Core.Utilities;
@@ -10,32 +9,24 @@ internal sealed partial class ValidationEngine
 {
     public static void SignInRules(SecurityRequest request)
     {
-        if (request.MaxFailedSignIns is < 0 or > 100)
-        {
-            throw new RuleViolationException("Failed attempts must be between 0 and 100. Zero turns lockout off.");
-        }
+        Rule.Require(request.MaxFailedSignIns is not (< 0 or > 100), "Failed attempts must be between 0 and 100. Zero turns lockout off.");
 
-        if (request.LockoutMinutes is < 1 or > 1440)
-        {
-            throw new RuleViolationException("The lockout must last between 1 minute and 24 hours.");
-        }
+        Rule.Require(request.LockoutMinutes is not (< 1 or > 1440), "The lockout must last between 1 minute and 24 hours.");
     }
 
     /// <summary>The webhook address to save: empty, or a full http or https address.</summary>
     public static string Webhook(string? url)
     {
         var trimmed = url?.Trim() ?? string.Empty;
-        return trimmed.Length == 0 || WebAddress.IsHttp(trimmed)
-            ? trimmed
-            : throw new RuleViolationException("The webhook must be a full http or https address.");
+        Rule.Require(trimmed.Length == 0 || WebAddress.IsHttp(trimmed), "The webhook must be a full http or https address.");
+        return trimmed;
     }
 
     public static void BackupLimits(int keepCount, int keepDays)
     {
-        if (keepCount is < 0 or > 1000 || keepDays is < 0 or > 3650)
-        {
-            throw new RuleViolationException("Keep between 0 and 1000 backups, for between 0 and 3650 days. Zero means no limit.");
-        }
+        Rule.Require(
+            keepCount is not (< 0 or > 1000) && keepDays is not (< 0 or > 3650),
+            "Keep between 0 and 1000 backups, for between 0 and 3650 days. Zero means no limit.");
     }
 
     /// <summary>A time of day in its saved form, HH:mm.</summary>
@@ -44,20 +35,13 @@ internal sealed partial class ValidationEngine
     /// <summary>The planning settings to save: people, the weekly schedule and leftovers.</summary>
     public static PlannerSettings Planning(PlannerSettingsRequest request)
     {
-        if (request.People is < 1 or > 20)
-        {
-            throw new RuleViolationException("Plan for between 1 and 20 people.");
-        }
+        Rule.Require(request.People is not (< 1 or > 20), "Plan for between 1 and 20 people.");
 
-        if (!Enum.IsDefined(request.ScheduleDay))
-        {
-            throw new RuleViolationException("Choose a day of the week for the weekly plan.");
-        }
+        Rule.Require(Enum.IsDefined(request.ScheduleDay), "Choose a day of the week for the weekly plan.");
 
-        if (request.MaxLeftoverDays is < 0 or > 7)
-        {
-            throw new RuleViolationException("Leftovers can keep for between 0 and 7 days. Zero plans no leftover lunches.");
-        }
+        Rule.Require(
+            request.MaxLeftoverDays is not (< 0 or > 7),
+            "Leftovers can keep for between 0 and 7 days. Zero plans no leftover lunches.");
 
         return new PlannerSettings
         {
@@ -72,15 +56,11 @@ internal sealed partial class ValidationEngine
     /// <summary>The calendar feed's meal times to save.</summary>
     public static CalendarSettings CalendarTimes(CalendarTimesRequest request)
     {
-        if (request.MealMinutes is < 5 or > 240)
-        {
-            throw new RuleViolationException("A meal's calendar event can last between 5 and 240 minutes.");
-        }
+        Rule.Require(request.MealMinutes is not (< 5 or > 240), "A meal's calendar event can last between 5 and 240 minutes.");
 
-        if (request.SlowCookerHours is < 0 or > 12)
-        {
-            throw new RuleViolationException("The slow cooker reminder can go off between 0 and 12 hours before dinner. Zero turns it off.");
-        }
+        Rule.Require(
+            request.SlowCookerHours is not (< 0 or > 12),
+            "The slow cooker reminder can go off between 0 and 12 hours before dinner. Zero turns it off.");
 
         return new CalendarSettings
         {
@@ -96,20 +76,17 @@ internal sealed partial class ValidationEngine
     public static AdvancedSettings Advanced(AdvancedSettingsRequest request)
     {
         var defaults = new AdvancedSettings();
-        if (request.AvoidRepeatDays is < 0 or > 365)
-        {
-            throw new RuleViolationException("Recipes can be kept from repeating for between 0 and 365 days. Zero allows repeats.");
-        }
+        Rule.Require(
+            request.AvoidRepeatDays is not (< 0 or > 365),
+            "Recipes can be kept from repeating for between 0 and 365 days. Zero allows repeats.");
 
-        if (request.ExpiringSoonDays is < 0 or > 30)
-        {
-            throw new RuleViolationException("Expiring food can be planned first from between 0 and 30 days before it expires.");
-        }
+        Rule.Require(
+            request.ExpiringSoonDays is not (< 0 or > 30),
+            "Expiring food can be planned first from between 0 and 30 days before it expires.");
 
-        if (request.PerishableWithinDays is < 1 or > 365)
-        {
-            throw new RuleViolationException("Ingredients worth sharing between meals must keep for between 1 and 365 days.");
-        }
+        Rule.Require(
+            request.PerishableWithinDays is not (< 1 or > 365),
+            "Ingredients worth sharing between meals must keep for between 1 and 365 days.");
 
         var words = request.Words;
         return new AdvancedSettings
@@ -143,10 +120,9 @@ internal sealed partial class ValidationEngine
             .Where(word => word.Length > 0)
             .Distinct(StringComparer.Ordinal)
             .ToList();
-        if (cleaned.Count > 100 || cleaned.Any(word => word.Length > 50))
-        {
-            throw new RuleViolationException($"Keep the {course} words to 100 or fewer, each under 50 letters.");
-        }
+        Rule.Require(
+            cleaned.Count <= 100 && !cleaned.Any(word => word.Length > 50),
+            $"Keep the {course} words to 100 or fewer, each under 50 letters.");
 
         return cleaned;
     }

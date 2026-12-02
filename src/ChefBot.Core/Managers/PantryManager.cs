@@ -37,8 +37,7 @@ internal sealed class PantryManager(
 
         var item = transformation.ToPantryItem(request.Name, request.Quantity, request.Unit, purchasedOn, request.ExpiresOn);
         await pantry.SaveAsync(item, cancellationToken);
-        await messages.PublishAsync(new PantryChanged());
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new PantryChanged());
         return item.ToResponse(clock.Today(), await ExpiringSoonDaysAsync(cancellationToken), catalog);
     }
 
@@ -50,8 +49,7 @@ internal sealed class PantryManager(
         item.Quantity = request.Quantity ?? item.Quantity;
         item.ExpiresOn = request.ExpiresOn ?? item.ExpiresOn;
         await pantry.SaveAsync(item, cancellationToken);
-        await messages.PublishAsync(new PantryChanged());
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new PantryChanged());
         return item.ToResponse(clock.Today(), await ExpiringSoonDaysAsync(cancellationToken), catalog);
     }
 
@@ -59,8 +57,7 @@ internal sealed class PantryManager(
     {
         var item = await validation.PantryItemAsync(id, cancellationToken);
         await pantry.RemoveAsync(item.Id, cancellationToken);
-        await messages.PublishAsync(new PantryChanged());
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new PantryChanged());
     }
 
     private async Task<int> ExpiringSoonDaysAsync(CancellationToken cancellationToken) =>

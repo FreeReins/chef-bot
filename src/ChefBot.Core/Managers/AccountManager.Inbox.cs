@@ -1,6 +1,7 @@
 using ChefBot.Core.Engines;
 using ChefBot.Core.Managers.Contracts.Messages;
 using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using ChefBot.Core.ResourceAccess.Contracts.Services;
 
 namespace ChefBot.Core.Managers;
 
@@ -21,24 +22,21 @@ internal sealed partial class AccountManager
         var text = ValidationEngine.InboxNote(request.Text);
         await validation.UserAsync(userId, cancellationToken);
         await AddAsync(userId, text, InboxSource.Page, sourceId: null, cancellationToken);
-        await messages.PublishAsync(new InboxChanged(userId));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new InboxChanged(userId));
         return await GetInboxAsync(userId, cancellationToken);
     }
 
     public async Task<InboxResponse> MarkInboxReadAsync(Guid userId, CancellationToken cancellationToken)
     {
         await inbox.MarkReadAsync(userId, clock.GetUtcNow(), cancellationToken);
-        await messages.PublishAsync(new InboxChanged(userId));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new InboxChanged(userId));
         return await GetInboxAsync(userId, cancellationToken);
     }
 
     public async Task<InboxResponse> ClearInboxAsync(Guid userId, CancellationToken cancellationToken)
     {
         await inbox.ClearAsync(userId, cancellationToken);
-        await messages.PublishAsync(new InboxChanged(userId));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new InboxChanged(userId));
         return new InboxResponse([], 0);
     }
 
@@ -63,8 +61,7 @@ internal sealed partial class AccountManager
 
         if (added)
         {
-            await messages.PublishAsync(new InboxChanged(null));
-            await messages.CommitAsync(cancellationToken);
+            await messages.CommitAsync(cancellationToken, new InboxChanged(null));
         }
     }
 

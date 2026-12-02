@@ -116,8 +116,7 @@ internal sealed partial class RecipeManager(
         transformation.ApplyText(text, recipe, clock.GetUtcNow());
         recipe.CookbookIds = draft.CookbookIds is null ? [] : await validation.CookbookIdsAsync(draft.CookbookIds, cancellationToken);
         await recipes.SaveAsync(recipe, cancellationToken);
-        await messages.PublishAsync(Added([recipe.Id]));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, Added([recipe.Id]));
         return recipe.ToResponse([], null, cookbookNames: await CookbookNamesAsync(cancellationToken));
     }
 
@@ -130,8 +129,7 @@ internal sealed partial class RecipeManager(
         transformation.ApplyText(text, recipe, clock.GetUtcNow());
         recipe.CookbookIds = draft.CookbookIds is null ? recipe.CookbookIds : await validation.CookbookIdsAsync(draft.CookbookIds, cancellationToken);
         await recipes.SaveAsync(recipe, cancellationToken);
-        await messages.PublishAsync(new RecipeChanged(recipe.Id));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new RecipeChanged(recipe.Id));
         return await ResponseAsync(recipe, cancellationToken);
     }
 
@@ -151,8 +149,8 @@ internal sealed partial class RecipeManager(
 
     public async Task<RecipeImageContent> GetImageAsync(Guid id, Guid imageId, CancellationToken cancellationToken)
     {
-        var file = await recipes.GetImageFileAsync(id, imageId, cancellationToken)
-            ?? throw new NotFoundException($"There is no stored photo with id {imageId} on that recipe.");
+        var file = (await recipes.GetImageFileAsync(id, imageId, cancellationToken))
+            .OrNotFound($"There is no stored photo with id {imageId} on that recipe.");
         return new RecipeImageContent(file.ContentType, file.Data);
     }
 
@@ -165,8 +163,7 @@ internal sealed partial class RecipeManager(
         var image = TransformationEngine.AddUploadedImage(recipe, contentType, clock.GetUtcNow());
         await recipes.SaveAsync(recipe, cancellationToken);
         await recipes.SaveImageFileAsync(new RecipeImageFile(image.Id, contentType, request.Data!), cancellationToken);
-        await messages.PublishAsync(new RecipeChanged(recipe.Id));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new RecipeChanged(recipe.Id));
         return await ResponseAsync(recipe, cancellationToken);
     }
 
@@ -177,8 +174,7 @@ internal sealed partial class RecipeManager(
 
         TransformationEngine.RemoveImage(recipe, imageId, clock.GetUtcNow());
         await recipes.SaveAsync(recipe, cancellationToken);
-        await messages.PublishAsync(new RecipeChanged(recipe.Id));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new RecipeChanged(recipe.Id));
         return await ResponseAsync(recipe, cancellationToken);
     }
 
@@ -206,8 +202,7 @@ internal sealed partial class RecipeManager(
         }
 
         await recipes.SaveAsync(recipe, cancellationToken);
-        await messages.PublishAsync(new RecipeChanged(recipe.Id));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new RecipeChanged(recipe.Id));
         return problems;
     }
 
@@ -267,8 +262,7 @@ internal sealed partial class RecipeManager(
         transformation.ApplyText(text, recipe, clock.GetUtcNow());
         await recipes.SaveAsync(recipe, cancellationToken);
         await RequestImagesAsync(recipe);
-        await messages.PublishAsync(Added([recipe.Id]));
-        await messages.CommitAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, Added([recipe.Id]));
         return new WebImportResponse(recipe.ToResponse([], null, cookbookNames: await CookbookNamesAsync(cancellationToken)), reader.Name);
     }
 
@@ -387,8 +381,7 @@ internal sealed partial class RecipeManager(
     private async Task<Recipe> ActiveAsync(Guid id, CancellationToken cancellationToken)
     {
         var recipe = await validation.RecipeAsync(id, cancellationToken);
-        return recipe.IsArchived
-            ? throw new NotFoundException("That recipe has been archived, so it is no longer in the library.")
-            : recipe;
+        Rule.Found(!recipe.IsArchived, "That recipe has been archived, so it is no longer in the library.");
+        return recipe;
     }
 }

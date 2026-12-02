@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
 using ChefBot.Core.Managers.Contracts.Services;
 using ChefBot.Core.ResourceAccess.Contracts.Services;
 
@@ -111,5 +112,34 @@ public class ArchitectureTests
             .ToList();
 
         await Assert.That(string.Join(",", unimplemented)).IsEqualTo(string.Empty);
+    }
+
+    [Test]
+    public async Task Exceptions_are_thrown_through_Rule()
+    {
+        var root = FindRoot();
+        var core = Path.Combine(root, "src", "ChefBot.Core");
+        var thrown = new Regex(@"throw new (RuleViolation|NotFound|Conflict|NotAllowed)Exception\b");
+        var outside = Directory.EnumerateFiles(core, "*.cs", SearchOption.AllDirectories)
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Where(path => Path.GetFileName(path) != "Rule.cs")
+            .Where(path => thrown.IsMatch(File.ReadAllText(path)))
+            .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
+            .ToList();
+
+        await Assert.That(outside).IsEmpty().Because("guard with Rule.Require, Rule.Found, .OrNotFound() and the rest, or throw Rule.Violation(...) from a catch");
+    }
+
+    private static string FindRoot()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "ChefBot.slnx")))
+            {
+                return dir.FullName;
+            }
+        }
+
+        throw new InvalidOperationException("ChefBot.slnx wasn't found above the test folder.");
     }
 }
