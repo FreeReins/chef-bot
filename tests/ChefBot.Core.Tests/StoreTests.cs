@@ -1,7 +1,7 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
-using ChefBot.Core.Engines.Contracts.Messages;
+using ChefBot.Core.Planning.Engines;
+using ChefBot.Core.Planning.Engines.Contracts;
 using ChefBot.ResourceAccess;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;

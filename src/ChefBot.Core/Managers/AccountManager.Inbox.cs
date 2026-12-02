@@ -1,5 +1,5 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
+using ChefBot.Core.Operations.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
 
@@ -19,7 +19,7 @@ internal sealed partial class AccountManager
 
     public async Task<InboxResponse> AddInboxNoteAsync(Guid userId, InboxNoteRequest request, CancellationToken cancellationToken)
     {
-        var text = ValidationEngine.InboxNote(request.Text);
+        var text = OperationsValidationEngine.InboxNote(request.Text);
         await validation.UserAsync(userId, cancellationToken);
         await AddAsync(userId, text, InboxSource.Page, sourceId: null, cancellationToken);
         await messages.CommitAsync(cancellationToken, new InboxChanged(userId));

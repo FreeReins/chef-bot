@@ -14,11 +14,8 @@ public class FileSizeTests
     /// <summary>Files allowed over the limit, each capped at its length when it was listed.</summary>
     private static readonly Dictionary<string, int> Allowed = new()
     {
-        // One algorithm: choosing the week's meals reads best in one place.
-        ["src/ChefBot.Core/Engines/PlanningEngine.cs"] = 423,
-
         // Page layout for one document; not yet split.
-        ["src/ChefBot.Core/Engines/Transformation/RecipePdfWriter.cs"] = 426,
+        ["src/ChefBot.Core/Recipes/Engines/Transformation/RecipePdfWriter.cs"] = 426,
 
         // Screens with their markup and styles; their logic could move to src/lib/.
         ["src/ChefBot.Web/src/tabs/RecipeCook.svelte"] = 454,

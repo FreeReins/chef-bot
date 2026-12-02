@@ -1,7 +1,8 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
-using ChefBot.Core.Engines.Contracts.Messages;
+using ChefBot.Core.Planning.Engines;
+using ChefBot.Core.Planning.Engines.Contracts;
+using ChefBot.Core.Planning.Mapping;
 using ChefBot.ResourceAccess;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
@@ -201,7 +202,7 @@ public class PlanStyleTests
         var tuesday = TestData.Dinners(plan)[1];
         var tuesdayDate = tuesday.Date!.Value;
 
-        var swapped = PlanningEngine.Move(plan, sunday, tuesdayDate);
+        var swapped = MealPlacement.Move(plan, sunday, tuesdayDate);
 
         await Assert.That(swapped).IsEqualTo(tuesday);
         await Assert.That(sunday.Date).IsEqualTo(tuesdayDate);
@@ -214,7 +215,7 @@ public class PlanStyleTests
         var path = Path.Combine(AppContext.BaseDirectory, "config", "plan-styles.json");
         var styles = KnownPlanStyleAccess.FromJson(File.ReadAllText(path));
 
-        var checkedStyles = ValidationEngine.PlanStyles(styles.Select(style => Managers.Mapping.ToResponse(style, saved: false)).ToList());
+        var checkedStyles = PlanValidationEngine.PlanStyles(styles.Select(style => PlanMapping.ToResponse(style, saved: false)).ToList());
 
         await Assert.That(checkedStyles.Count).IsEqualTo(styles.Count);
         await Assert.That(styles.Count >= 5).IsTrue();
@@ -230,7 +231,7 @@ public class PlanStyleTests
         PlanStyleDetails Valid(string name, params PlanRuleDetails[] rules) =>
             new(null, name, null, false, [DayOfWeek.Sunday], true, 0, 0, 0, 0, rules);
 
-        var defaulted = ValidationEngine.PlanStyles([Valid("A"), Valid("B")]);
+        var defaulted = PlanValidationEngine.PlanStyles([Valid("A"), Valid("B")]);
 
         await Assert.That(defaulted[0].IsDefault).IsTrue();
         await Assert.That(Refused([Valid("A"), Valid("a")])).IsTrue();
@@ -246,7 +247,7 @@ public class PlanStyleTests
     {
         try
         {
-            ValidationEngine.PlanStyles(styles);
+            PlanValidationEngine.PlanStyles(styles);
             return false;
         }
         catch (RuleViolationException)

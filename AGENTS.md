@@ -29,11 +29,11 @@ For a new stored table, a new manager operation or endpoint, a new web screen, o
 ## Rules the code doesn't make obvious
 
 - `ChefBot.Core` is layered and calls only go down: endpoints and handlers call one manager
-  (`src/ChefBot.Contracts/Services/I*Manager`); managers call engines and accessors; only `ValidationEngine` among
-  engines calls accessors. No manager calls a manager, no engine calls an engine. `ArchitectureTests` enforces it.
-- `ChefBot.Contracts`, `ChefBot.Utilities` and `ChefBot.ResourceAccess/Contracts/` are `public`; everything else is
-  `internal` apart from each project's `*Registration`. Records in `src/ChefBot.Contracts/Messages/` are the HTTP
-  JSON: keep their shapes stable, give public types an XML summary.
+  (`src/ChefBot.Contracts/Services/I*Manager`); managers call engines and accessors; only the `*ValidationEngine`s
+  among engines call accessors. No manager calls a manager, no engine calls an engine. `ArchitectureTests` enforces it.
+- `ChefBot.Contracts`, `ChefBot.Utilities`, `ChefBot.Engines` and `ChefBot.ResourceAccess/Contracts/` are `public`;
+  everything else is `internal` apart from each project's `*Registration`. Records in `src/ChefBot.Contracts/Messages/`
+  are the HTTP JSON: keep their shapes stable, give public types an XML summary.
 - Accessors take and return the contracts in `src/ChefBot.ResourceAccess/Contracts/Messages/`, never EF entities. Managers
   commit once through `IMessageAccess.CommitAsync`.
 - Managers react to each other only through messages: `IMessageAccess.PublishAsync`, handled in

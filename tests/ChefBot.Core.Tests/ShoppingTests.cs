@@ -1,6 +1,6 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
-using ChefBot.Core.Engines.Contracts.Messages;
+using ChefBot.Core.Planning.Engines;
+using ChefBot.Core.Planning.Engines.Contracts;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Tests;
@@ -297,7 +297,7 @@ public class ShoppingTests
         plan.Meals.Add(new PlannedMeal
         {
             Slot = MealSlot.Lunch, Date = TestData.Sunday, Title = "Salad", Portions = 2,
-            CustomIngredients = TestData.Transformation.ToMealIngredients(["lemon"]),
+            CustomIngredients = TestData.Ingredients.ToMealIngredients(["lemon"]),
         });
 
         var draft = TestData.Shopping.BuildList(plan, PantrySnapshot.Empty, []);

@@ -1,6 +1,6 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
+using ChefBot.Core.Planning.Engines;
 
 namespace ChefBot.Core.Tests;
 
@@ -147,10 +147,10 @@ public class AddMealTests
     {
         var plan = TestData.PlanWeek(NextSunday).Plan;
         var dinner = TestData.Dinners(plan).First();
-        PlanningEngine.ChoosePortions(dinner, 7);
+        MealPlacement.ChoosePortions(dinner, 7);
 
-        PlanningEngine.Resize(plan, 3);
-        PlanningEngine.PlaceLeftovers(plan, maxLeftoverDays: 3);
+        MealPlacement.Resize(plan, 3);
+        MealPlacement.PlaceLeftovers(plan, maxLeftoverDays: 3);
 
         await Assert.That(dinner.Portions).IsEqualTo(7);
         await Assert.That(plan.Meals.Any(meal => meal.LeftoverOfMealId == dinner.Id)).IsFalse();

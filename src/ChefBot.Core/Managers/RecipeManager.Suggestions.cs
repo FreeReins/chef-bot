@@ -1,6 +1,8 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
-using ChefBot.Core.Engines.Transformation;
+using ChefBot.Core.Recipes.Engines;
+using ChefBot.Core.Recipes.Engines.Transformation;
+using ChefBot.Core.Recipes.Mapping;
+using ChefBot.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
 
@@ -12,7 +14,7 @@ internal sealed partial class RecipeManager
     public async Task<RecipeSuggestionResponse> SuggestDetailsAsync(Guid id, CancellationToken cancellationToken)
     {
         var recipe = await ActiveAsync(id, cancellationToken);
-        var model = ValidationEngine.AiModelFor(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
+        var model = AiModels.AiModelFor(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
 
         var suggestion = await SuggestAsync(recipe, model, cancellationToken);
         await messages.CommitAsync(cancellationToken);
@@ -22,18 +24,18 @@ internal sealed partial class RecipeManager
     public async Task<RecipeSuggestionResponse> GetSuggestionAsync(Guid id, CancellationToken cancellationToken)
     {
         var recipe = await ActiveAsync(id, cancellationToken);
-        var suggestion = ValidationEngine.Suggestion(await suggestions.FindAsync(recipe.Id, cancellationToken));
+        var suggestion = RecipeValidationEngine.Suggestion(await suggestions.FindAsync(recipe.Id, cancellationToken));
         return suggestion.ToResponse(stale: suggestion.BasedOn != RecipeCompleteness.Fingerprint(recipe));
     }
 
     public async Task<RecipeResponse> ApplySuggestionAsync(Guid id, ApplySuggestionRequest request, CancellationToken cancellationToken)
     {
         var recipe = await ActiveAsync(id, cancellationToken);
-        var suggestion = ValidationEngine.Suggestion(await suggestions.FindAsync(recipe.Id, cancellationToken));
-        var chosen = ValidationEngine.ChangesToApply(suggestion, RecipeCompleteness.Fingerprint(recipe), request.ChangeIds);
+        var suggestion = RecipeValidationEngine.Suggestion(await suggestions.FindAsync(recipe.Id, cancellationToken));
+        var chosen = RecipeValidationEngine.ChangesToApply(suggestion, RecipeCompleteness.Fingerprint(recipe), request.ChangeIds);
 
         var text = RecipeCompleteness.Apply(RecipeCompleteness.TextOf(recipe), chosen);
-        ValidationEngine.Recipe(text);
+        RecipeValidationEngine.Recipe(text);
         transformation.ApplyText(text, recipe, clock.GetUtcNow());
         suggestion.Status = RecipeSuggestionStatus.Applied;
         suggestion.BasedOn = RecipeCompleteness.Fingerprint(recipe);
@@ -58,7 +60,7 @@ internal sealed partial class RecipeManager
 
     public async Task<DetailsSweepStatusResponse> GetDetailsSweepAsync(CancellationToken cancellationToken)
     {
-        var model = ValidationEngine.AiModelOrNull(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
+        var model = AiModels.AiModelOrNull(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
         var library = await recipes.ListActiveAsync(cancellationToken);
         var saved = (await suggestions.ListAllAsync(cancellationToken)).ToDictionary(suggestion => suggestion.RecipeId);
         var waiting = library.Count(recipe => saved.TryGetValue(recipe.Id, out var suggestion)
@@ -68,7 +70,7 @@ internal sealed partial class RecipeManager
 
     public async Task<DetailsSweepResponse> StartDetailsSweepAsync(CancellationToken cancellationToken)
     {
-        var model = ValidationEngine.AiModelFor(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
+        var model = AiModels.AiModelFor(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
         var library = await recipes.ListActiveAsync(cancellationToken);
         var saved = (await suggestions.ListAllAsync(cancellationToken)).ToDictionary(suggestion => suggestion.RecipeId);
 
@@ -91,7 +93,7 @@ internal sealed partial class RecipeManager
             return false;
         }
 
-        var model = ValidationEngine.AiModelFor(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
+        var model = AiModels.AiModelFor(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
         await SuggestAsync(recipe, model, cancellationToken);
         await messages.CommitAsync(cancellationToken);
         return true;

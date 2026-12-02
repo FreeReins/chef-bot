@@ -1,5 +1,5 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
+using ChefBot.Core.Planning.Engines;
 using ChefBot.Utilities;
 
 namespace ChefBot.Core.Managers;
@@ -36,7 +36,7 @@ internal sealed partial class PlanManager
     {
         var state = await plannerSettings.GetScheduleAsync(cancellationToken);
         var schedule = await plannerSettings.GetPlannerAsync(cancellationToken);
-        if (PlanningEngine.ScheduledWeekDue(schedule, clock.GetLocalNow(), state.LastStagedWeek) is not DateOnly week)
+        if (WeeklySchedule.ScheduledWeekDue(schedule, clock.GetLocalNow(), state.LastStagedWeek) is not DateOnly week)
         {
             return;
         }
@@ -60,7 +60,7 @@ internal sealed partial class PlanManager
     private async Task ScheduleWeeklyCheckAsync(CancellationToken cancellationToken)
     {
         var state = await plannerSettings.GetScheduleAsync(cancellationToken);
-        var next = PlanningEngine.NextScheduledStaging(await plannerSettings.GetPlannerAsync(cancellationToken), clock.GetLocalNow());
+        var next = WeeklySchedule.NextScheduledStaging(await plannerSettings.GetPlannerAsync(cancellationToken), clock.GetLocalNow());
         state.WeeklyDueAt = next is { } at ? DailyTime.Seconds(at.ToUniversalTime()) : null;
         await plannerSettings.SaveScheduleAsync(state, cancellationToken);
         if (state.WeeklyDueAt is { } due)

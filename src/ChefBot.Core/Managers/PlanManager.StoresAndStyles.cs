@@ -1,5 +1,6 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
+using ChefBot.Core.Planning.Engines;
+using ChefBot.Core.Planning.Mapping;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
 
@@ -13,7 +14,7 @@ internal sealed partial class PlanManager
 
     public async Task<GroceryStoresResponse> SaveStoresAsync(SaveGroceryStoresRequest request, CancellationToken cancellationToken)
     {
-        var details = ValidationEngine.GroceryStores(request.Stores);
+        var details = ShoppingValidationEngine.GroceryStores(request.Stores);
         using var _ = await writeLock.AcquireAsync(cancellationToken);
         var stores = details.ToStores(await shoppingSettings.ListStoresAsync(cancellationToken));
 
@@ -27,8 +28,8 @@ internal sealed partial class PlanManager
 
     public async Task<PlanStylesResponse> SaveStylesAsync(SavePlanStylesRequest request, CancellationToken cancellationToken)
     {
-        var details = ValidationEngine.PlanStyles(request.Styles);
-        await validation.CookbookRulesAsync(details, cancellationToken);
+        var details = PlanValidationEngine.PlanStyles(request.Styles);
+        await planValidation.CookbookRulesAsync(details, cancellationToken);
         using var _ = await writeLock.AcquireAsync(cancellationToken);
         var styles = details.ToStyles(await planStyleSettings.ListPlanStylesAsync(cancellationToken));
 
@@ -67,7 +68,7 @@ internal sealed partial class PlanManager
     private async Task<PlanStyle> StyleAsync(Guid? id, CancellationToken cancellationToken)
     {
         var saved = await planStyleSettings.ListPlanStylesAsync(cancellationToken);
-        return ValidationEngine.StyleWithId(saved, knownStyles.All(), id) ?? DefaultStyle(saved);
+        return PlanValidationEngine.StyleWithId(saved, knownStyles.All(), id) ?? DefaultStyle(saved);
     }
 
     /// <summary>The saved style with this name, as when a plan is made again; the default style when it has gone.</summary>

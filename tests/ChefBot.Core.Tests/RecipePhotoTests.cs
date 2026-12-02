@@ -1,6 +1,6 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines.Transformation;
+using ChefBot.Core.Recipes.Engines.Transformation;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Tests;
@@ -110,7 +110,7 @@ public class RecipePhotoTests
     [Test]
     public async Task An_unknown_course_falls_back_to_the_household_words()
     {
-        var text = TransformationEngine.ReadPhotoAnswer(
+        var text = RecipePhotoPrompt.ReadPhotoAnswer(
             """{"found":true,"name":"Overnight oats","course":"Brunch","ingredients":["1 cup oats"],"tags":["breakfast"],"servings":"2"}""",
             new ClassifierWords())!;
 

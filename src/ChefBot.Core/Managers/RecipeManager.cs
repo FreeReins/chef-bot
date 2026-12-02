@@ -1,8 +1,10 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
 using ChefBot.Contracts.Services;
-using ChefBot.Core.Engines;
-using ChefBot.Core.Engines.Transformation;
+using ChefBot.Core.Recipes.Engines;
+using ChefBot.Core.Recipes.Engines.Transformation;
+using ChefBot.Core.Recipes.Mapping;
+using ChefBot.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
 using ChefBot.Utilities;
@@ -31,6 +33,7 @@ internal sealed partial class RecipeManager(
     HistoryEngine storyteller,
     AchievementEngine achievements,
     ValidationEngine validation,
+    RecipeValidationEngine recipeValidation,
     TimeProvider clock) : IRecipeManager
 {
     /// <summary>The page size used when a search asks for none.</summary>
@@ -111,11 +114,11 @@ internal sealed partial class RecipeManager(
     public async Task<RecipeResponse> CreateAsync(RecipeDraft draft, CancellationToken cancellationToken)
     {
         var text = draft.ToText();
-        ValidationEngine.Recipe(text);
+        RecipeValidationEngine.Recipe(text);
 
         var recipe = new Recipe();
         transformation.ApplyText(text, recipe, clock.GetUtcNow());
-        recipe.CookbookIds = draft.CookbookIds is null ? [] : await validation.CookbookIdsAsync(draft.CookbookIds, cancellationToken);
+        recipe.CookbookIds = draft.CookbookIds is null ? [] : await recipeValidation.CookbookIdsAsync(draft.CookbookIds, cancellationToken);
         await recipes.SaveAsync(recipe, cancellationToken);
         await messages.CommitAsync(cancellationToken, Added([recipe.Id]));
         return recipe.ToResponse([], null, cookbookNames: await CookbookNamesAsync(cancellationToken));
@@ -125,10 +128,10 @@ internal sealed partial class RecipeManager(
     {
         var recipe = await validation.RecipeAsync(id, cancellationToken);
         var text = draft.ToText();
-        ValidationEngine.Recipe(text);
+        RecipeValidationEngine.Recipe(text);
 
         transformation.ApplyText(text, recipe, clock.GetUtcNow());
-        recipe.CookbookIds = draft.CookbookIds is null ? recipe.CookbookIds : await validation.CookbookIdsAsync(draft.CookbookIds, cancellationToken);
+        recipe.CookbookIds = draft.CookbookIds is null ? recipe.CookbookIds : await recipeValidation.CookbookIdsAsync(draft.CookbookIds, cancellationToken);
         await recipes.SaveAsync(recipe, cancellationToken);
         await messages.CommitAsync(cancellationToken, new RecipeChanged(recipe.Id));
         return await ResponseAsync(recipe, cancellationToken);
@@ -158,8 +161,8 @@ internal sealed partial class RecipeManager(
     public async Task<RecipeResponse> AddImageAsync(Guid id, AddRecipeImageRequest request, CancellationToken cancellationToken)
     {
         var recipe = await validation.RecipeAsync(id, cancellationToken);
-        ValidationEngine.RoomForImage(recipe);
-        var contentType = ValidationEngine.Image(request.Data);
+        RecipeValidationEngine.RoomForImage(recipe);
+        var contentType = RecipeValidationEngine.Image(request.Data);
 
         var image = TransformationEngine.AddUploadedImage(recipe, contentType, clock.GetUtcNow());
         await recipes.SaveAsync(recipe, cancellationToken);
@@ -171,7 +174,7 @@ internal sealed partial class RecipeManager(
     public async Task<RecipeResponse> RemoveImageAsync(Guid id, Guid imageId, CancellationToken cancellationToken)
     {
         var recipe = await validation.RecipeAsync(id, cancellationToken);
-        ValidationEngine.ImageOn(recipe, imageId);
+        RecipeValidationEngine.ImageOn(recipe, imageId);
 
         TransformationEngine.RemoveImage(recipe, imageId, clock.GetUtcNow());
         await recipes.SaveAsync(recipe, cancellationToken);
@@ -192,8 +195,8 @@ internal sealed partial class RecipeManager(
         {
             try
             {
-                var data = await images.DownloadAsync(image.SourceUrl!, ValidationEngine.MaxImageBytes, cancellationToken);
-                image.ContentType = ValidationEngine.Image(data);
+                var data = await images.DownloadAsync(image.SourceUrl!, RecipeValidationEngine.MaxImageBytes, cancellationToken);
+                image.ContentType = RecipeValidationEngine.Image(data);
                 await recipes.SaveImageFileAsync(new RecipeImageFile(image.Id, image.ContentType, data), cancellationToken);
             }
             catch (Exception exception) when (exception is RecipeSourceException or RuleViolationException)
@@ -248,16 +251,16 @@ internal sealed partial class RecipeManager(
 
     public async Task<WebImportResponse> ImportFromWebAsync(WebRecipeRequest request, CancellationToken cancellationToken)
     {
-        var url = ValidationEngine.RecipePageAddress(request.Url);
+        var url = RecipeValidationEngine.RecipePageAddress(request.Url);
         var cookbookIds = await ImportCookbookAsync(request.CookbookId, cancellationToken);
         var library = await recipes.ListAllPlainAsync(cancellationToken);
-        ValidationEngine.PageNotInLibrary(TransformationEngine.SourceAddress(url), library);
+        RecipeValidationEngine.PageNotInLibrary(TransformationEngine.SourceAddress(url), library);
 
         var reader = transformation.PageReader(url);
         var page = await web.FetchAsync(reader.PageToFetch(url), cancellationToken);
         var text = transformation.ReadPage(reader, url, page, await WordsAsync(cancellationToken));
-        ValidationEngine.Recipe(text);
-        ValidationEngine.NameNotInLibrary(text, library);
+        RecipeValidationEngine.Recipe(text);
+        RecipeValidationEngine.NameNotInLibrary(text, library);
 
         var recipe = new Recipe { CookbookIds = cookbookIds };
         transformation.ApplyText(text, recipe, clock.GetUtcNow());
@@ -313,7 +316,7 @@ internal sealed partial class RecipeManager(
         var added = new List<Guid>();
         foreach (var text in fresh)
         {
-            ValidationEngine.Recipe(text);
+            RecipeValidationEngine.Recipe(text);
             var recipe = new Recipe { CookbookIds = [.. cookbookIds] };
             transformation.ApplyText(text, recipe, clock.GetUtcNow());
             var photo = photos.TryGetValue(recipe.Name, out var data) ? PhotoFile(recipe, data) : null;
@@ -346,8 +349,8 @@ internal sealed partial class RecipeManager(
         string contentType;
         try
         {
-            ValidationEngine.RoomForImage(recipe);
-            contentType = ValidationEngine.Image(data);
+            RecipeValidationEngine.RoomForImage(recipe);
+            contentType = RecipeValidationEngine.Image(data);
         }
         catch (RuleViolationException)
         {

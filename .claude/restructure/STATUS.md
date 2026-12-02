@@ -106,7 +106,46 @@ surprises, deviations from MAP.md, or "resume from …" if a session stopped ear
     (architecture, data-model, request-lifecycle, messaging-and-scheduling, planner), which still say
     `Managers/Contracts/`, `ResourceAccess/...`, `Utilities/`.
   - `using` blocks touched by the sed were re-sorted (System first, then ordinal).
-- [ ] 4. Untangle shared code in place; ChefBot.Engines → [sessions/4-untangle.md](sessions/4-untangle.md)
+- [x] 4. Untangle shared code in place; ChefBot.Engines → [sessions/4-untangle.md](sessions/4-untangle.md)
+  - 594 tests, 0 warnings. ChefBot.Core 10,279 → 10,206 lines (no migrations there now); ChefBot.Engines 145.
+  - **ChefBot.Engines** (`src/ChefBot.Engines`, in the slnx; Core references it with `PrivateAssets="all"`, the tests
+    directly). Its types are **public** (deviation: the subsystem projects are other assemblies and these are classes,
+    not interfaces): `ValidationEngine` (`UserAsync`, `RecipeAsync`, and static **`TimeOfDay`**: Plan and Operations
+    both use it, so deviation from MAP §4), static `AiModels`, `MealRequirements`, `Contracts/Messages/RequiredIngredient`,
+    and **`PantryFreshness`** (MAP said delete; it holds extension methods `IsExpired`/`DaysLeft`/`FreshnessOn` used by
+    ShoppingMapping, PantrySnapshot and NotificationEngine). `EnginesRegistration.AddEngines()` registers ValidationEngine.
+  - Core folders: `Planning/`, `Recipes/`, `Accounts/`, `Operations/`, each `Engines/` (+ flat `Engines/Contracts/`, no
+    Messages/Services split) and `Mapping/`. Namespaces `ChefBot.Core.<Subsystem>.Engines[.Contracts|.Transformation]`,
+    `ChefBot.Core.<Subsystem>.Mapping`. `ChefBot.Core.Engines` and `Managers/Mapping*.cs` are gone. `ParsedIngredient`
+    (not in MAP) went to Recipes/Engines/Contracts.
+  - Validation: `AccountValidationEngine(accounts)`, `OperationsValidationEngine(backups)`,
+    `PlanValidationEngine(plans, cookbooks)`, `ShoppingValidationEngine(pantry, shoppingList)`,
+    `RecipeValidationEngine(recipes, cookbooks)`, and **static** `JournalValidationEngine` (no accessors, not registered).
+    Members as MAP §4, plus `Review` and `CookbookDraftAsync` (not in MAP) → Journal / Recipe. Manager parameters:
+    `validation` (shared), `accountValidation`, `operationsValidation`, `planValidation`, `shoppingValidation`,
+    `recipeValidation`. PlanManager takes shared + plan + shopping; RecipeManager shared + recipe; AccountManager shared +
+    account; MaintenanceManager operations only; PantryManager shopping only. Only body change: PlanValidationEngine's
+    `Planning`/`CalendarTimes` call `ValidationEngine.TimeOfDay(...)`.
+  - Mapping: `AccountMapping`, `OperationsMapping`, `PlanMapping`, `ShoppingMapping`, `RecipeMapping`, `JournalMapping`
+    (has `ToRating`). Each manager file imports only its own subsystem's mapping namespace, so session 5–7 splits
+    should need no mapper moves to ChefBot.Engines/Mapping (none was needed now). AccountManager.Inbox uses no mapper.
+    Watch for: IDE0005/`dotnet format` will *not* drop an unused mapping `using`, since every mapper has a
+    `ToResponse` overload. Check by removing it and building.
+  - Transformation: `IngredientEngine(catalog)` in Planning/Engines (`ToPantryItem` ×2, `ToMealIngredients`; manager
+    parameter `ingredientEngine`, since PlanManager has `ingredients` locals; `TestData.Ingredients`). `RecipePhotoPrompt`
+    now has `RecipePhotoQuestion`/`ReadPhotoAnswer`. Operations `AiModelCheck.AiTestQuestion()`. `TransformationEngine`
+    is 332 lines without partials, so no `RecipeExport` split was needed.
+  - PlanningEngine (396 lines, instance: choosing the week) + static **`MealPlacement`** (Meals partial + `Move`, and
+    `ForRecipe` now public, used by both) + static **`WeeklySchedule`** (Schedule partial). Off the FileSizeTests list.
+    `NotificationEngine` is one file (299 lines).
+  - ArchitectureTests: `Engines` assembly in `AllowedReferences`/`Everything()`/the `Rule` scan; `In("Engines")` is
+    ChefBot.Engines plus any Core namespace with an `Engines` segment; `IsEngine` likewise;
+    `Only_validation_engines_read_through_accessors` (any `*ValidationEngine`, and at least one).
+  - AGENTS.md: rule says `*ValidationEngine`s, and ChefBot.Engines is public. **For session 8:** FileSizeTests' failure
+    message and CONTRIBUTING.md ("Where things go", `ValidationEngine.Recipes.cs` example) still advise
+    `<Type>.<Area>.cs` partials.
+  - Helper used for usings: insert then sort (System first, then ordinal), then `dotnet format style ChefBot.slnx
+    --diagnostics IDE0005 --severity warn` to prune (~20 s).
 - [ ] 5. Accounts + Operations projects → [sessions/5-accounts-operations.md](sessions/5-accounts-operations.md)
 - [ ] 6. Recipes project → [sessions/6-recipes.md](sessions/6-recipes.md)
 - [ ] 7. Planning project → [sessions/7-planning.md](sessions/7-planning.md)

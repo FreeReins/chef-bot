@@ -1,5 +1,6 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
+using ChefBot.Core.Planning.Engines;
+using ChefBot.Core.Planning.Mapping;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
 using ChefBot.Utilities;
@@ -14,7 +15,7 @@ internal sealed partial class PlanManager
 
     public async Task<IReadOnlyList<ManualShoppingItemResponse>> AddManualItemAsync(NewShoppingItem request, CancellationToken cancellationToken)
     {
-        ValidationEngine.ShoppingRequest(request);
+        ShoppingValidationEngine.ShoppingRequest(request);
         using var _ = await writeLock.AcquireAsync(cancellationToken);
         var list = await shoppingList.ListAsync(cancellationToken);
         var item = shopping.AddToList(list, catalog.Identify(request.Name), request.Quantity, Units.Normalize(request.Unit), clock.Today());
@@ -27,7 +28,7 @@ internal sealed partial class PlanManager
     public async Task<IReadOnlyList<ManualShoppingItemResponse>> RemoveManualItemAsync(Guid itemId, CancellationToken cancellationToken)
     {
         using var _ = await writeLock.AcquireAsync(cancellationToken);
-        var item = await validation.ManualShoppingItemAsync(itemId, cancellationToken);
+        var item = await shoppingValidation.ManualShoppingItemAsync(itemId, cancellationToken);
         await shoppingList.RemoveAsync(item.Id, cancellationToken);
         await messages.CommitAsync(cancellationToken, new ManualShoppingChanged());
         return await ListManualItemsAsync(cancellationToken);
@@ -37,7 +38,7 @@ internal sealed partial class PlanManager
         Guid itemId, PurchaseDetails details, CancellationToken cancellationToken)
     {
         using var _ = await writeLock.AcquireAsync(cancellationToken);
-        var item = await validation.ManualShoppingItemAsync(itemId, cancellationToken);
+        var item = await shoppingValidation.ManualShoppingItemAsync(itemId, cancellationToken);
         await StockAsync(item, details, cancellationToken);
         await messages.CommitAsync(cancellationToken, new ManualShoppingChanged());
         await ReconcileAfterBuyingAsync(changed: null, cancellationToken);
@@ -63,9 +64,9 @@ internal sealed partial class PlanManager
         Guid itemId, ShoppingStoreRequest request, CancellationToken cancellationToken)
     {
         using var _ = await writeLock.AcquireAsync(cancellationToken);
-        var item = await validation.ManualShoppingItemAsync(itemId, cancellationToken);
+        var item = await shoppingValidation.ManualShoppingItemAsync(itemId, cancellationToken);
         var stores = await shoppingSettings.ListStoresAsync(cancellationToken);
-        ShoppingEngine.SendTo(stores, item, ValidationEngine.StoreNamed(stores, request.Store));
+        ShoppingEngine.SendTo(stores, item, ShoppingValidationEngine.StoreNamed(stores, request.Store));
 
         await shoppingSettings.SaveStoresAsync(stores, cancellationToken);
         await messages.CommitAsync(

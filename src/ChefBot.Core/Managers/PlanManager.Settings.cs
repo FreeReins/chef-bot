@@ -1,5 +1,6 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
+using ChefBot.Core.Planning.Engines;
+using ChefBot.Core.Planning.Mapping;
 using ChefBot.Utilities;
 
 namespace ChefBot.Core.Managers;
@@ -10,12 +11,12 @@ internal sealed partial class PlanManager
     public async Task<PlannerSettingsResponse> GetPlannerSettingsAsync(CancellationToken cancellationToken)
     {
         var current = await plannerSettings.GetPlannerAsync(cancellationToken);
-        return current.ToResponse(PlanningEngine.NextScheduledStaging(current, clock.GetLocalNow()));
+        return current.ToResponse(WeeklySchedule.NextScheduledStaging(current, clock.GetLocalNow()));
     }
 
     public async Task<PlannerSettingsResponse> SavePlannerSettingsAsync(PlannerSettingsRequest request, CancellationToken cancellationToken)
     {
-        var fresh = ValidationEngine.Planning(request);
+        var fresh = PlanValidationEngine.Planning(request);
         using var _ = await writeLock.AcquireAsync(cancellationToken);
         var before = await plannerSettings.GetPlannerAsync(cancellationToken);
         await plannerSettings.SavePlannerAsync(fresh, cancellationToken);
@@ -29,7 +30,7 @@ internal sealed partial class PlanManager
             {
                 if (plan.Status == PlanStatus.Staged)
                 {
-                    PlanningEngine.Resize(plan, fresh.People);
+                    MealPlacement.Resize(plan, fresh.People);
                     await ReconcileAsync(plan, stock, cancellationToken, stores);
                 }
             }
@@ -38,7 +39,7 @@ internal sealed partial class PlanManager
         await ScheduleWeeklyCheckAsync(cancellationToken);
         await messages.CommitAsync(cancellationToken);
         fresh.IsSaved = true;
-        return fresh.ToResponse(PlanningEngine.NextScheduledStaging(fresh, clock.GetLocalNow()));
+        return fresh.ToResponse(WeeklySchedule.NextScheduledStaging(fresh, clock.GetLocalNow()));
     }
 
     public async Task<CalendarTimesResponse> GetCalendarTimesAsync(CancellationToken cancellationToken) =>
@@ -46,7 +47,7 @@ internal sealed partial class PlanManager
 
     public async Task<CalendarTimesResponse> SaveCalendarTimesAsync(CalendarTimesRequest request, CancellationToken cancellationToken)
     {
-        var times = ValidationEngine.CalendarTimes(request);
+        var times = PlanValidationEngine.CalendarTimes(request);
         await plannerSettings.SaveCalendarTimesAsync(times, cancellationToken);
         await messages.CommitAsync(cancellationToken);
         times.IsSaved = true;

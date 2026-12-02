@@ -2,8 +2,8 @@ using System.IO.Compression;
 using System.Text;
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
-using ChefBot.Core.Engines.Transformation;
+using ChefBot.Core.Recipes.Engines;
+using ChefBot.Core.Recipes.Engines.Transformation;
 
 namespace ChefBot.Core.Tests;
 
@@ -58,7 +58,7 @@ public class MealieArchiveTests
         ($"data/recipes/{ChiliId}/images/original.webp", Webp),
         ($"data/recipes/{ChiliId}/images/tiny-original.webp", SmallWebp),
         ($"data/recipes/{BundtId}/images/original.webp", Webp),
-        ($"data/recipes/{SoupId}/images/original.webp", new byte[ValidationEngine.MaxImageBytes + 1]),
+        ($"data/recipes/{SoupId}/images/original.webp", new byte[RecipeValidationEngine.MaxImageBytes + 1]),
         ("data/users/fb06536d-223f-4502-b1cb-0ea209c81b4a/profile.webp", SmallWebp));
 
     [Test]

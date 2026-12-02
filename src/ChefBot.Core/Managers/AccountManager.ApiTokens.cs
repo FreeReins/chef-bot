@@ -1,5 +1,6 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Engines;
+using ChefBot.Core.Accounts.Engines;
+using ChefBot.Core.Accounts.Mapping;
 using ChefBot.Utilities;
 
 namespace ChefBot.Core.Managers;
@@ -15,8 +16,8 @@ internal sealed partial class AccountManager
 
     public async Task<IssuedApiToken> CreateApiTokenAsync(Guid userId, CreateApiTokenRequest request, CancellationToken cancellationToken)
     {
-        var name = ValidationEngine.ApiTokenName(request.Name);
-        var days = ValidationEngine.ApiTokenDays(request.ExpiresInDays);
+        var name = AccountValidationEngine.ApiTokenName(request.Name);
+        var days = AccountValidationEngine.ApiTokenDays(request.ExpiresInDays);
         var user = await validation.UserAsync(userId, cancellationToken);
         var issued = security.IssueApiToken(user.Id, name, days, request.ReadOnly, clock.GetUtcNow());
         await accounts.SaveApiTokenAsync(issued.Token, cancellationToken);
