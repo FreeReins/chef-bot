@@ -23,8 +23,9 @@ doesn't change it. Backups from before it read it as false.
 ## The boundary
 
 Entities never leave `ResourceAccess/`. Accessors map them to plain contracts in
-`ResourceAccess/Contracts/Messages/` (`EntityMapping.<Name>.cs`) and hand out copies, never tracked entities. Managers
-map those to the public records in `Managers/Contracts/Messages/` (`Mapping.cs`).
+`ResourceAccess/Contracts/Messages/` and hand out copies, never tracked entities. The
+[Castaway](https://www.nuget.org/packages/Castaway) mapper writes that mapping at build time from `[MapsTo]` on each
+entity; the few that need more (`MealPlan`, `Recipe`) are hand-written beside them. Managers map those to the public records in `Managers/Contracts/Messages/` (`Mapping.cs`).
 
 ## Creating the schema
 

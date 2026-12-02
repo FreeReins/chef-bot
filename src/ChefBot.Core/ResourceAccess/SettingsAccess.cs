@@ -31,77 +31,35 @@ internal sealed partial class SettingsAccess(ChefBotDbContext db, SecretBox secr
 
     public async Task<NotificationSettings> GetNotificationsAsync(CancellationToken cancellationToken) =>
         await RowAsync<NotificationSettingsEntity>(cancellationToken) is { } row
-            ? new NotificationSettings
-            {
-                WebhookUrl = row.WebhookUrl,
-                PlanReady = row.PlanReady,
-                SlowCooker = row.SlowCooker,
-                MealsToday = row.MealsToday,
-                ExpiringFood = row.ExpiringFood,
-                Shopping = row.Shopping,
-                Achievements = row.Achievements,
-                RemindersDueAt = row.RemindersDueAt,
-                DailyTime = row.DailyTime,
-                LastDailyRunOn = row.LastDailyRunOn,
-            }
+            ? row.ToContract()
             : new NotificationSettings();
 
     public Task SaveNotificationsAsync(NotificationSettings settings, CancellationToken cancellationToken) =>
-        SaveRowAsync(new NotificationSettingsEntity
-        {
-            WebhookUrl = settings.WebhookUrl,
-            PlanReady = settings.PlanReady,
-            SlowCooker = settings.SlowCooker,
-            MealsToday = settings.MealsToday,
-            ExpiringFood = settings.ExpiringFood,
-            Shopping = settings.Shopping,
-            Achievements = settings.Achievements,
-            RemindersDueAt = settings.RemindersDueAt,
-            DailyTime = settings.DailyTime,
-            LastDailyRunOn = settings.LastDailyRunOn,
-        }, cancellationToken);
+        SaveRowAsync(settings.ToEntity(), cancellationToken);
 
     public async Task<BackupSettings> GetBackupsAsync(CancellationToken cancellationToken) =>
         await RowAsync<BackupSettingsEntity>(cancellationToken) is { } row
-            ? new BackupSettings
-            {
-                Enabled = row.Enabled,
-                Time = row.Time,
-                KeepCount = row.KeepCount,
-                KeepDays = row.KeepDays,
-                LastRunOn = row.LastRunOn,
-                LastResult = row.LastResult,
-                DueAt = row.DueAt,
-            }
+            ? row.ToContract()
             : new BackupSettings();
 
     public Task SaveBackupsAsync(BackupSettings settings, CancellationToken cancellationToken) =>
-        SaveRowAsync(new BackupSettingsEntity
-        {
-            Enabled = settings.Enabled,
-            Time = settings.Time,
-            KeepCount = settings.KeepCount,
-            KeepDays = settings.KeepDays,
-            LastRunOn = settings.LastRunOn,
-            LastResult = settings.LastResult,
-            DueAt = settings.DueAt,
-        }, cancellationToken);
+        SaveRowAsync(settings.ToEntity(), cancellationToken);
 
     public async Task<ScheduleState> GetScheduleAsync(CancellationToken cancellationToken) =>
         await RowAsync<ScheduleStateEntity>(cancellationToken) is { } row
-            ? new ScheduleState { LastStagedWeek = row.LastStagedWeek, WeeklyDueAt = row.WeeklyDueAt }
+            ? row.ToContract()
             : new ScheduleState();
 
     public Task SaveScheduleAsync(ScheduleState state, CancellationToken cancellationToken) =>
-        SaveRowAsync(new ScheduleStateEntity { LastStagedWeek = state.LastStagedWeek, WeeklyDueAt = state.WeeklyDueAt }, cancellationToken);
+        SaveRowAsync(state.ToEntity(), cancellationToken);
 
     public async Task<CalendarFeed> GetCalendarFeedAsync(CancellationToken cancellationToken) =>
         await RowAsync<CalendarFeedEntity>(cancellationToken) is { } row
-            ? new CalendarFeed { Token = row.Token, CreatedAt = row.CreatedAt }
+            ? row.ToContract()
             : new CalendarFeed();
 
     public Task SaveCalendarFeedAsync(CalendarFeed feed, CancellationToken cancellationToken) =>
-        SaveRowAsync(new CalendarFeedEntity { Token = feed.Token, CreatedAt = feed.CreatedAt }, cancellationToken);
+        SaveRowAsync(feed.ToEntity(), cancellationToken);
 
     public async Task<PlannerSettings> GetPlannerAsync(CancellationToken cancellationToken) =>
         await RowAsync<PlannerSettingsEntity>(cancellationToken) is { } row

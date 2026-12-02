@@ -2,8 +2,11 @@ using ChefBot.Core.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.ResourceAccess.Persistence;
 
-/// <content>Copies RecipeFavouriteEntity to and from RecipeFavourite.</content>
-internal static partial class EntityMapping
+/// <summary>
+/// Copies RecipeFavouriteEntity to and from RecipeFavourite. Hand-written because the contract carries the person's
+/// current display name, which comes from another table and is never stored.
+/// </summary>
+internal static class RecipeFavouriteEntityMapping
 {
     public static RecipeFavourite ToContract(this RecipeFavouriteEntity entity, string userName) => new()
     {

@@ -1,5 +1,9 @@
+using Castaway;
+using ChefBot.Core.ResourceAccess.Contracts.Messages;
+
 namespace ChefBot.Core.ResourceAccess.Persistence;
 
+[MapsTo(typeof(Cookbook))]
 internal sealed class CookbookEntity
 {
     public Guid Id { get; set; }

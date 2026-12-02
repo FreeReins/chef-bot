@@ -1,8 +1,13 @@
+using Castaway;
+using ChefBot.Core.ResourceAccess.Contracts.Messages;
+
 namespace ChefBot.Core.ResourceAccess.Persistence;
 
 // Settings: one row, with Id 1.
+[MapsTo(typeof(BackupSettings))]
 internal sealed class BackupSettingsEntity
 {
+    [MapIgnore]
     public int Id { get; set; } = 1;
 
     public bool Enabled { get; set; }

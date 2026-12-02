@@ -1,12 +1,13 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using Castaway;
 using Microsoft.EntityFrameworkCore;
+
+// The generated mapping methods keep the names the accessors already call.
+[assembly: MapperDefaults(ToMethod = "ToContract", FromMethod = "ToEntity")]
 
 namespace ChefBot.Core.ResourceAccess.Persistence;
 
 /// <summary>Copies between the stored entities and the data contracts, in both directions.</summary>
-internal static partial class EntityMapping
+internal static class EntityMapping
 {
     /// <summary>
     /// Brings a tracked row in line with a freshly mapped one: copies its columns, then does the same for each
@@ -47,18 +48,4 @@ internal static partial class EntityMapping
         }
     }
 
-    private static List<ShoppingAmount> ReadAmounts(string? json) =>
-        string.IsNullOrWhiteSpace(json) ? [] : JsonSerializer.Deserialize(json, AmountJson.Default.ListShoppingAmount) ?? [];
-
-    private static string WriteAmounts(List<ShoppingAmount> amounts) => JsonSerializer.Serialize(amounts, AmountJson.Default.ListShoppingAmount);
-
-    /// <summary>The JSON shape of a shopping line's extra amounts, as stored in its row, made at build time.</summary>
-    [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
-    [JsonSerializable(typeof(List<ShoppingAmount>))]
-    private sealed partial class AmountJson : JsonSerializerContext;
-
-    /// <summary>The JSON shape of a plan style's rules, as stored in its row, made at build time.</summary>
-    [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
-    [JsonSerializable(typeof(List<PlanRule>))]
-    private sealed partial class RuleJson : JsonSerializerContext;
 }

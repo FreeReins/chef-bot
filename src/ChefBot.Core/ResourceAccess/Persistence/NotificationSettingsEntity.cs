@@ -1,8 +1,13 @@
+using Castaway;
+using ChefBot.Core.ResourceAccess.Contracts.Messages;
+
 namespace ChefBot.Core.ResourceAccess.Persistence;
 
 // Settings: one row, with Id 1.
+[MapsTo(typeof(NotificationSettings))]
 internal sealed class NotificationSettingsEntity
 {
+    [MapIgnore]
     public int Id { get; set; } = 1;
 
     public string WebhookUrl { get; set; } = string.Empty;

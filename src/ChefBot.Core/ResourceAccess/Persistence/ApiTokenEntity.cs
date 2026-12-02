@@ -1,5 +1,9 @@
+using Castaway;
+using ChefBot.Core.ResourceAccess.Contracts.Messages;
+
 namespace ChefBot.Core.ResourceAccess.Persistence;
 
+[MapsTo(typeof(ApiToken))]
 internal sealed class ApiTokenEntity
 {
     public Guid Id { get; set; }

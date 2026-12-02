@@ -1,5 +1,9 @@
+using Castaway;
+using ChefBot.Core.ResourceAccess.Contracts.Messages;
+
 namespace ChefBot.Core.ResourceAccess.Persistence;
 
+[MapsTo(typeof(GroceryStore))]
 internal sealed class GroceryStoreEntity
 {
     public Guid Id { get; set; }
