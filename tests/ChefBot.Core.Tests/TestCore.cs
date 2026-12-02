@@ -1,9 +1,9 @@
+using ChefBot.Contracts;
+using ChefBot.Contracts.Messages;
 using ChefBot.Core.Engines;
 using ChefBot.Core.Managers;
-using ChefBot.Core.Managers.Contracts;
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Contracts.Services;
-using ChefBot.Core.Utilities;
+using ChefBot.ResourceAccess.Contracts.Services;
+using ChefBot.Utilities;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ChefBot.Core.Tests;
@@ -133,7 +133,14 @@ internal sealed class TestCore
         services.AddSingleton<INotificationAccess>(Webhook);
         services.AddSingleton<IFavouriteAccess>(Favourites);
         services.AddSingleton<IReviewAccess>(Reviews);
-        services.AddSingleton<ISettingsAccess>(Settings);
+        services.AddSingleton<ISecuritySettingsAccess>(Settings);
+        services.AddSingleton<INotificationSettingsAccess>(Settings);
+        services.AddSingleton<IBackupSettingsAccess>(Settings);
+        services.AddSingleton<IAiSettingsAccess>(Settings);
+        services.AddSingleton<IAdvancedSettingsAccess>(Settings);
+        services.AddSingleton<IPlannerSettingsAccess>(Settings);
+        services.AddSingleton<IPlanStyleAccess>(Settings);
+        services.AddSingleton<IShoppingSettingsAccess>(Settings);
         services.AddSingleton<IImageSourceAccess>(Images);
         services.AddSingleton<IWebPageAccess>(Web);
         services.AddSingleton<IToDoListAccess>(ToDoLists);

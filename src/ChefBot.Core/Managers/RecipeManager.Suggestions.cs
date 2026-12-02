@@ -1,8 +1,8 @@
+using ChefBot.Contracts.Messages;
 using ChefBot.Core.Engines;
 using ChefBot.Core.Engines.Transformation;
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Contracts.Services;
+using ChefBot.ResourceAccess.Contracts.Messages;
+using ChefBot.ResourceAccess.Contracts.Services;
 
 namespace ChefBot.Core.Managers;
 
@@ -12,7 +12,7 @@ internal sealed partial class RecipeManager
     public async Task<RecipeSuggestionResponse> SuggestDetailsAsync(Guid id, CancellationToken cancellationToken)
     {
         var recipe = await ActiveAsync(id, cancellationToken);
-        var model = ValidationEngine.AiModelFor(AiTask.RecipeDetails, await settings.GetAiAsync(cancellationToken));
+        var model = ValidationEngine.AiModelFor(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
 
         var suggestion = await SuggestAsync(recipe, model, cancellationToken);
         await messages.CommitAsync(cancellationToken);
@@ -58,7 +58,7 @@ internal sealed partial class RecipeManager
 
     public async Task<DetailsSweepStatusResponse> GetDetailsSweepAsync(CancellationToken cancellationToken)
     {
-        var model = ValidationEngine.AiModelOrNull(AiTask.RecipeDetails, await settings.GetAiAsync(cancellationToken));
+        var model = ValidationEngine.AiModelOrNull(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
         var library = await recipes.ListActiveAsync(cancellationToken);
         var saved = (await suggestions.ListAllAsync(cancellationToken)).ToDictionary(suggestion => suggestion.RecipeId);
         var waiting = library.Count(recipe => saved.TryGetValue(recipe.Id, out var suggestion)
@@ -68,7 +68,7 @@ internal sealed partial class RecipeManager
 
     public async Task<DetailsSweepResponse> StartDetailsSweepAsync(CancellationToken cancellationToken)
     {
-        var model = ValidationEngine.AiModelFor(AiTask.RecipeDetails, await settings.GetAiAsync(cancellationToken));
+        var model = ValidationEngine.AiModelFor(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
         var library = await recipes.ListActiveAsync(cancellationToken);
         var saved = (await suggestions.ListAllAsync(cancellationToken)).ToDictionary(suggestion => suggestion.RecipeId);
 
@@ -91,7 +91,7 @@ internal sealed partial class RecipeManager
             return false;
         }
 
-        var model = ValidationEngine.AiModelFor(AiTask.RecipeDetails, await settings.GetAiAsync(cancellationToken));
+        var model = ValidationEngine.AiModelFor(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
         await SuggestAsync(recipe, model, cancellationToken);
         await messages.CommitAsync(cancellationToken);
         return true;

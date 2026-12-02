@@ -1,6 +1,6 @@
+using ChefBot.Contracts.Messages;
 using ChefBot.Core.Engines;
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.Utilities;
+using ChefBot.Utilities;
 
 namespace ChefBot.Core.Managers;
 
@@ -9,7 +9,7 @@ internal sealed partial class PlanManager
 {
     public async Task<PlannerSettingsResponse> GetPlannerSettingsAsync(CancellationToken cancellationToken)
     {
-        var current = await settings.GetPlannerAsync(cancellationToken);
+        var current = await plannerSettings.GetPlannerAsync(cancellationToken);
         return current.ToResponse(PlanningEngine.NextScheduledStaging(current, clock.GetLocalNow()));
     }
 
@@ -17,14 +17,14 @@ internal sealed partial class PlanManager
     {
         var fresh = ValidationEngine.Planning(request);
         using var _ = await writeLock.AcquireAsync(cancellationToken);
-        var before = await settings.GetPlannerAsync(cancellationToken);
-        await settings.SavePlannerAsync(fresh, cancellationToken);
+        var before = await plannerSettings.GetPlannerAsync(cancellationToken);
+        await plannerSettings.SavePlannerAsync(fresh, cancellationToken);
 
         // Weeks still being reviewed follow the new count and leftovers; confirmed weeks are being shopped for as they are.
         if (fresh.People != before.People || fresh.MaxLeftoverDays != before.MaxLeftoverDays)
         {
             var stock = await SnapshotAsync(cancellationToken);
-            var stores = await settings.ListStoresAsync(cancellationToken);
+            var stores = await shoppingSettings.ListStoresAsync(cancellationToken);
             foreach (var plan in await plans.ListOpenAsync(clock.Today(), cancellationToken))
             {
                 if (plan.Status == PlanStatus.Staged)
@@ -42,12 +42,12 @@ internal sealed partial class PlanManager
     }
 
     public async Task<CalendarTimesResponse> GetCalendarTimesAsync(CancellationToken cancellationToken) =>
-        (await settings.GetCalendarTimesAsync(cancellationToken)).ToResponse();
+        (await plannerSettings.GetCalendarTimesAsync(cancellationToken)).ToResponse();
 
     public async Task<CalendarTimesResponse> SaveCalendarTimesAsync(CalendarTimesRequest request, CancellationToken cancellationToken)
     {
         var times = ValidationEngine.CalendarTimes(request);
-        await settings.SaveCalendarTimesAsync(times, cancellationToken);
+        await plannerSettings.SaveCalendarTimesAsync(times, cancellationToken);
         await messages.CommitAsync(cancellationToken);
         times.IsSaved = true;
         return times.ToResponse();

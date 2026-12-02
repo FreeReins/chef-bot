@@ -2,8 +2,8 @@ using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using AngleSharp.Dom;
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using ChefBot.Contracts.Messages;
+using ChefBot.ResourceAccess.Contracts.Messages;
 using static ChefBot.Core.Engines.Transformation.JsonValues;
 
 namespace ChefBot.Core.Engines.Transformation;

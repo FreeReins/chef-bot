@@ -13,6 +13,7 @@
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" />
     <PackageReference Include="WolverineFx" />
     <PackageReference Include="WolverineFx.Http" />
+    <ProjectReference Include="../ChefBot.Contracts/ChefBot.Contracts.csproj" />
     <ProjectReference Include="../ChefBot.Core/ChefBot.Core.csproj" />
   </ItemGroup>
   <!--

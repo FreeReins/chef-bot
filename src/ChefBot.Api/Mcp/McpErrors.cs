@@ -1,4 +1,4 @@
-using ChefBot.Core.Managers.Contracts;
+using ChefBot.Contracts;
 using ModelContextProtocol;
 
 namespace ChefBot.Api.Mcp;

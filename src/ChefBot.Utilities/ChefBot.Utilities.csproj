@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Small public helpers every layer uses: the ingredient catalog, units, text normalising, Rule guards, planner
+    options, the plan write lock and password hashing.
+  -->
+  <ItemGroup>
+    <!-- Microsoft.AspNetCore.Identity's password hasher (IdentityPasswordHasher). -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../ChefBot.Contracts/ChefBot.Contracts.csproj" />
+  </ItemGroup>
+</Project>

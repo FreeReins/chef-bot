@@ -1,4 +1,4 @@
-using ChefBot.Core.ResourceAccess.Persistence;
+using ChefBot.ResourceAccess.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace ChefBot.Core.Tests;
@@ -14,8 +14,8 @@ public class MigrationTests
     {
         using var db = Context();
         await Assert.That(db.Database.HasPendingModelChanges()).IsFalse()
-            .Because("an entity changed without a migration: run `dotnet ef migrations add <Name> --project src/ChefBot.Core "
-                + "--output-dir ResourceAccess/Persistence/Migrations` (AGENTS.md)");
+            .Because("an entity changed without a migration: run `dotnet ef migrations add <Name> --project src/ChefBot.ResourceAccess "
+                + "--output-dir Persistence/Migrations` (AGENTS.md)");
     }
 
     [Test]

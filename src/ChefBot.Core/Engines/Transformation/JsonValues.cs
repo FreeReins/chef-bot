@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using ChefBot.Core.Managers.Contracts;
-using ChefBot.Core.Utilities;
+using ChefBot.Contracts;
+using ChefBot.Utilities;
 
 namespace ChefBot.Core.Engines.Transformation;
 

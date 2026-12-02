@@ -1,8 +1,8 @@
+using ChefBot.Contracts.Messages;
 using ChefBot.Core.Engines;
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Contracts.Services;
-using ChefBot.Core.Utilities;
+using ChefBot.ResourceAccess.Contracts.Messages;
+using ChefBot.ResourceAccess.Contracts.Services;
+using ChefBot.Utilities;
 
 namespace ChefBot.Core.Managers;
 
@@ -10,7 +10,7 @@ namespace ChefBot.Core.Managers;
 internal sealed partial class PlanManager
 {
     public async Task<IReadOnlyList<ManualShoppingItemResponse>> ListManualItemsAsync(CancellationToken cancellationToken) =>
-        DescribeManualItems(await shoppingList.ListAsync(cancellationToken), await settings.ListStoresAsync(cancellationToken));
+        DescribeManualItems(await shoppingList.ListAsync(cancellationToken), await shoppingSettings.ListStoresAsync(cancellationToken));
 
     public async Task<IReadOnlyList<ManualShoppingItemResponse>> AddManualItemAsync(NewShoppingItem request, CancellationToken cancellationToken)
     {
@@ -64,10 +64,10 @@ internal sealed partial class PlanManager
     {
         using var _ = await writeLock.AcquireAsync(cancellationToken);
         var item = await validation.ManualShoppingItemAsync(itemId, cancellationToken);
-        var stores = await settings.ListStoresAsync(cancellationToken);
+        var stores = await shoppingSettings.ListStoresAsync(cancellationToken);
         ShoppingEngine.SendTo(stores, item, ValidationEngine.StoreNamed(stores, request.Store));
 
-        await settings.SaveStoresAsync(stores, cancellationToken);
+        await shoppingSettings.SaveStoresAsync(stores, cancellationToken);
         await messages.CommitAsync(
             cancellationToken,
             new GroceryStoresChanged(), // the open plans follow in the background
@@ -101,7 +101,7 @@ internal sealed partial class PlanManager
         IReadOnlyList<ManualShoppingItem> list = await shoppingList.ListAsync(cancellationToken);
         if (request.Store is not null)
         {
-            var stores = await settings.ListStoresAsync(cancellationToken);
+            var stores = await shoppingSettings.ListStoresAsync(cancellationToken);
             var month = clock.Today().Month;
             list = list.Where(item => AtStore(shopping.StoreFor(item, month, stores), request.Store)).ToList();
         }

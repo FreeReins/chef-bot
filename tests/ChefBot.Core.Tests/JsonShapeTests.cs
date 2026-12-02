@@ -4,11 +4,11 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using ChefBot.Contracts;
+using ChefBot.Contracts.Messages;
 using ChefBot.Core.Engines;
-using ChefBot.Core.Managers.Contracts;
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.ResourceAccess;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using ChefBot.ResourceAccess;
+using ChefBot.ResourceAccess.Contracts.Messages;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ChefBot.Core.Tests;
@@ -19,10 +19,13 @@ namespace ChefBot.Core.Tests;
 /// </summary>
 public class JsonShapeTests
 {
-    private static readonly Assembly Core = typeof(CoreRegistration).Assembly;
+    private static readonly Assembly Contracts = typeof(ContractJsonContext).Assembly;
+
+    /// <summary>The projects that may hold JSON contexts: the contracts, the utilities, the accessors and the core.</summary>
+    private static readonly Assembly[] Projects = [Contracts, typeof(Utilities.Units).Assembly, typeof(ResourceAccessRegistration).Assembly, typeof(CoreRegistration).Assembly];
 
     private static IEnumerable<Type> ContractTypes() =>
-        Core.GetExportedTypes().Where(type => type.Namespace == "ChefBot.Core.Managers.Contracts.Messages" && !(type.IsAbstract && type.IsSealed));
+        Contracts.GetExportedTypes().Where(type => type.Namespace == "ChefBot.Contracts.Messages" && !(type.IsAbstract && type.IsSealed));
 
     [Test]
     public async Task Every_request_response_command_and_event_has_a_build_time_shape()
@@ -47,9 +50,9 @@ public class JsonShapeTests
     [Test]
     public async Task Days_of_the_week_are_written_by_name()
     {
-        var rule = new Managers.Contracts.Messages.PlanRuleDetails(
-            Managers.Contracts.Messages.RuleLimit.AtLeast, 1, Managers.Contracts.Messages.MealSlot.Dinner,
-            Managers.Contracts.Messages.RecipeMatchKind.SlowCooker, Day: DayOfWeek.Tuesday);
+        var rule = new ChefBot.Contracts.Messages.PlanRuleDetails(
+            ChefBot.Contracts.Messages.RuleLimit.AtLeast, 1, ChefBot.Contracts.Messages.MealSlot.Dinner,
+            ChefBot.Contracts.Messages.RecipeMatchKind.SlowCooker, Day: DayOfWeek.Tuesday);
 
         var json = JsonSerializer.Serialize(rule, ContractJsonContext.Default.PlanRuleDetails);
 
@@ -124,9 +127,9 @@ public class JsonShapeTests
         await Assert.That(kinds).IsEquivalentTo(typeof(NotificationTypes).GetFields().Select(field => (string)field.GetValue(null)!));
     }
 
-    /// <summary>Every source-generated context in the core, including the private ones inside accessors.</summary>
+    /// <summary>Every source-generated context in ChefBot, including the private ones inside accessors.</summary>
     private static IEnumerable<JsonSerializerContext> Contexts() =>
-        Core.GetTypes()
+        Projects.SelectMany(project => project.GetTypes())
             .Where(type => type.IsSubclassOf(typeof(JsonSerializerContext)))
             .Select(type => (JsonSerializerContext)type.GetProperty("Default", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!);
 

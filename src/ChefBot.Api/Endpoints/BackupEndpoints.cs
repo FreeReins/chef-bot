@@ -1,5 +1,5 @@
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.Managers.Contracts.Services;
+using ChefBot.Contracts.Messages;
+using ChefBot.Contracts.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;

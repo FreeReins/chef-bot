@@ -1,10 +1,10 @@
+using ChefBot.Contracts;
+using ChefBot.Contracts.Messages;
+using ChefBot.Contracts.Services;
 using ChefBot.Core.Engines;
-using ChefBot.Core.Managers.Contracts;
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.Managers.Contracts.Services;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Contracts.Services;
-using ChefBot.Core.Utilities;
+using ChefBot.ResourceAccess.Contracts.Messages;
+using ChefBot.ResourceAccess.Contracts.Services;
+using ChefBot.Utilities;
 
 namespace ChefBot.Core.Managers;
 
@@ -12,7 +12,7 @@ namespace ChefBot.Core.Managers;
 internal sealed partial class AccountManager(
     IAccountAccess accounts,
     IInboxAccess inbox,
-    ISettingsAccess settings,
+    ISecuritySettingsAccess securitySettings,
     IFavouriteAccess favourites,
     IMessageAccess messages,
     ValidationEngine validation,
@@ -43,7 +43,7 @@ internal sealed partial class AccountManager(
         // Every refusal says the same and checks a password once, so neither the message nor the time it takes
         // shows whether the username exists or the account is locked.
         var password = request.Password ?? string.Empty;
-        var rules = await settings.GetSecurityAsync(cancellationToken);
+        var rules = await securitySettings.GetSecurityAsync(cancellationToken);
         var refused = new NotSignedInException(security.RefusedMessage(rules));
         var user = await accounts.FindUserByUsernameAsync(Usernames.Normalize(request.Username), cancellationToken);
         if (user is null)
@@ -229,27 +229,27 @@ internal sealed partial class AccountManager(
     }
 
     public async Task<SecurityResponse> GetSecurityAsync(CancellationToken cancellationToken) =>
-        (await settings.GetSecurityAsync(cancellationToken)).ToResponse();
+        (await securitySettings.GetSecurityAsync(cancellationToken)).ToResponse();
 
     public async Task<SecurityResponse> UpdateSecurityAsync(SecurityRequest request, CancellationToken cancellationToken)
     {
         ValidationEngine.SignInRules(request);
-        var rules = await settings.GetSecurityAsync(cancellationToken);
+        var rules = await securitySettings.GetSecurityAsync(cancellationToken);
         rules.MaxFailedSignIns = request.MaxFailedSignIns;
         rules.LockoutMinutes = request.LockoutMinutes;
         rules.RequireHttps = request.RequireHttps;
-        await settings.SaveSecurityAsync(rules, cancellationToken);
+        await securitySettings.SaveSecurityAsync(rules, cancellationToken);
         await messages.CommitAsync(cancellationToken, new SecuritySettingsChanged(rules.RequireHttps));
         return rules.ToResponse();
     }
 
     public async Task<SecurityResponse> UseDefaultHttpsRuleAsync(bool servesHttps, CancellationToken cancellationToken)
     {
-        var rules = await settings.GetSecurityAsync(cancellationToken);
+        var rules = await securitySettings.GetSecurityAsync(cancellationToken);
         if (servesHttps && !rules.IsSaved)
         {
             rules.RequireHttps = true;
-            await settings.SaveSecurityAsync(rules, cancellationToken);
+            await securitySettings.SaveSecurityAsync(rules, cancellationToken);
             await messages.CommitAsync(cancellationToken);
         }
 

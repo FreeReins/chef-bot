@@ -1,5 +1,5 @@
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Contracts.Services;
+using ChefBot.Contracts.Messages;
+using ChefBot.ResourceAccess.Contracts.Services;
 
 namespace ChefBot.Core.Managers;
 

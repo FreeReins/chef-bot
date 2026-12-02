@@ -1,7 +1,8 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
-using ChefBot.Core.Managers.Contracts.Services;
-using ChefBot.Core.ResourceAccess.Contracts.Services;
+using ChefBot.Contracts.Services;
+using ChefBot.ResourceAccess;
+using ChefBot.ResourceAccess.Contracts.Services;
 
 namespace ChefBot.Core.Tests;
 
@@ -12,19 +13,45 @@ namespace ChefBot.Core.Tests;
 /// </summary>
 public class ArchitectureTests
 {
+    private static readonly Assembly Contracts = typeof(IPlanManager).Assembly;
+
+    private static readonly Assembly Utilities = typeof(ChefBot.Utilities.UtilitiesRegistration).Assembly;
+
+    private static readonly Assembly ResourceAccess = typeof(ResourceAccessRegistration).Assembly;
+
     private static readonly Assembly Core = typeof(CoreRegistration).Assembly;
 
-    private static IEnumerable<Type> In(string area) =>
-        Core.GetTypes().Where(type => type.Namespace?.StartsWith($"ChefBot.Core.{area}", StringComparison.Ordinal) == true);
+    private static readonly Assembly Api = System.Reflection.Assembly.Load("ChefBot.Api");
+
+    /// <summary>The ChefBot projects each project may reference (MAP §1): references only point down.</summary>
+    private static readonly Dictionary<Assembly, string[]> AllowedReferences = new()
+    {
+        [Contracts] = [],
+        [Utilities] = ["ChefBot.Contracts"],
+        [ResourceAccess] = ["ChefBot.Contracts", "ChefBot.Utilities"],
+        [Core] = ["ChefBot.Contracts", "ChefBot.Utilities", "ChefBot.ResourceAccess"],
+        [Api] = ["ChefBot.Contracts", "ChefBot.Core"],
+    };
+
+    private static IEnumerable<Type> Everything() =>
+        new[] { Contracts, Utilities, ResourceAccess, Core }.SelectMany(assembly => assembly.GetTypes());
+
+    /// <summary>The types of one layer: Managers and Engines are folders of ChefBot.Core, the others are projects.</summary>
+    private static IEnumerable<Type> In(string area) => area switch
+    {
+        "ResourceAccess" => ResourceAccess.GetTypes(),
+        "Utilities" => Utilities.GetTypes(),
+        _ => Core.GetTypes().Where(type => type.Namespace?.StartsWith($"ChefBot.Core.{area}", StringComparison.Ordinal) == true),
+    };
 
     private static bool IsManager(Type type) =>
         type.Namespace == "ChefBot.Core.Managers" && type.Name.EndsWith("Manager", StringComparison.Ordinal)
-        || type.Namespace == "ChefBot.Core.Managers.Contracts.Services";
+        || type.Namespace == "ChefBot.Contracts.Services";
 
     private static bool IsEngine(Type type) => type.Namespace?.StartsWith("ChefBot.Core.Engines", StringComparison.Ordinal) == true
         && type.Name.EndsWith("Engine", StringComparison.Ordinal);
 
-    private static bool IsAccessor(Type type) => type.Namespace == "ChefBot.Core.ResourceAccess.Contracts.Services" && type.IsInterface;
+    private static bool IsAccessor(Type type) => type.Namespace == "ChefBot.ResourceAccess.Contracts.Services" && type.IsInterface;
 
     private static IEnumerable<(Type Owner, Type Dependency)> Dependencies(IEnumerable<Type> owners) =>
         owners
@@ -73,7 +100,7 @@ public class ArchitectureTests
     [Test]
     public async Task Only_managers_commit_and_publish_messages()
     {
-        var others = Dependencies(Core.GetTypes().Where(type => type.Namespace != "ChefBot.Core.Managers"))
+        var others = Dependencies(Everything().Where(type => type.Namespace != "ChefBot.Core.Managers"))
             .Where(pair => pair.Dependency == typeof(IMessageAccess))
             .ToList();
 
@@ -91,11 +118,19 @@ public class ArchitectureTests
     }
 
     [Test]
-    public async Task Only_the_contracts_and_the_registration_are_public()
+    public async Task Only_the_registration_is_public_in_the_core()
     {
-        var exposed = Core.GetExportedTypes()
-            .Where(type => type != typeof(CoreRegistration)
-                && type.Namespace?.StartsWith("ChefBot.Core.Managers.Contracts", StringComparison.Ordinal) != true)
+        var exposed = Core.GetExportedTypes().Where(type => type != typeof(CoreRegistration)).Select(type => type.FullName).ToList();
+
+        await Assert.That(string.Join(", ", exposed)).IsEqualTo(string.Empty);
+    }
+
+    [Test]
+    public async Task Only_the_accessor_contracts_and_the_registration_are_public_in_resource_access()
+    {
+        var exposed = ResourceAccess.GetExportedTypes()
+            .Where(type => type != typeof(ResourceAccessRegistration) && type != typeof(ResourceAccessOptions)
+                && type.Namespace?.StartsWith("ChefBot.ResourceAccess.Contracts", StringComparison.Ordinal) != true)
             .Select(type => type.FullName)
             .ToList();
 
@@ -103,10 +138,23 @@ public class ArchitectureTests
     }
 
     [Test]
+    public async Task Project_references_only_point_down()
+    {
+        var wrong = AllowedReferences
+            .SelectMany(pair => pair.Key.GetReferencedAssemblies()
+                .Select(reference => reference.Name!)
+                .Where(name => name.StartsWith("ChefBot.", StringComparison.Ordinal) && !pair.Value.Contains(name))
+                .Select(name => $"{pair.Key.GetName().Name} -> {name}"))
+            .ToList();
+
+        await Assert.That(string.Join("; ", wrong)).IsEqualTo(string.Empty);
+    }
+
+    [Test]
     public async Task Every_manager_interface_has_one_implementation()
     {
         var unimplemented = typeof(IPlanManager).Assembly.GetTypes()
-            .Where(type => type.IsInterface && type.Namespace == "ChefBot.Core.Managers.Contracts.Services")
+            .Where(type => type.IsInterface && type.Namespace == "ChefBot.Contracts.Services")
             .Where(service => In("Managers").Count(type => type.IsClass && service.IsAssignableFrom(type)) != 1)
             .Select(service => service.Name)
             .ToList();
@@ -118,9 +166,9 @@ public class ArchitectureTests
     public async Task Exceptions_are_thrown_through_Rule()
     {
         var root = FindRoot();
-        var core = Path.Combine(root, "src", "ChefBot.Core");
         var thrown = new Regex(@"throw new (RuleViolation|NotFound|Conflict|NotAllowed)Exception\b");
-        var outside = Directory.EnumerateFiles(core, "*.cs", SearchOption.AllDirectories)
+        var outside = new[] { "ChefBot.Utilities", "ChefBot.ResourceAccess", "ChefBot.Core" }
+            .SelectMany(project => Directory.EnumerateFiles(Path.Combine(root, "src", project), "*.cs", SearchOption.AllDirectories))
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Where(path => Path.GetFileName(path) != "Rule.cs")
             .Where(path => thrown.IsMatch(File.ReadAllText(path)))

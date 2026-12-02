@@ -1,4 +1,4 @@
-using ChefBot.Core.ResourceAccess;
+using ChefBot.ResourceAccess;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace ChefBot.Core.Tests;

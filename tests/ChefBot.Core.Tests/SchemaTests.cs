@@ -1,5 +1,5 @@
-using ChefBot.Core.ResourceAccess;
-using ChefBot.Core.ResourceAccess.Persistence;
+using ChefBot.ResourceAccess;
+using ChefBot.ResourceAccess.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace ChefBot.Core.Tests;
@@ -37,7 +37,7 @@ public class SchemaTests
     public async Task Every_table_is_backed_up_or_left_out_on_purpose()
     {
         using var db = Context();
-        var covered = BackupAccess.Tables.Select(table => table.EntityType).ToHashSet();
+        var covered = BackupTables.All.Select(table => table.EntityType).ToHashSet();
 
         // Children are written inside their parents, through the collections a table includes.
         var parents = new Queue<Type>(covered);
@@ -59,13 +59,13 @@ public class SchemaTests
             .ToList();
 
         await Assert.That(missing).IsEmpty()
-            .Because("a new table needs a line in BackupAccess.Tables, or an entry in NotBackedUp saying why not");
+            .Because("a new table needs a line in BackupTables.All, or an entry in NotBackedUp saying why not");
     }
 
     [Test]
     public async Task Backup_table_names_are_unique()
     {
-        var names = BackupAccess.Tables.Select(table => table.Name).ToList();
+        var names = BackupTables.All.Select(table => table.Name).ToList();
         await Assert.That(names.Distinct().Count()).IsEqualTo(names.Count);
     }
 }

@@ -29,7 +29,7 @@ entity; the few that need more (`MealPlan`, `Recipe`) are hand-written beside th
 
 ## Creating the schema
 
-The schema comes from EF Core migrations in `ResourceAccess/Persistence/Migrations/`, applied at startup before the
+The schema comes from EF Core migrations in `src/ChefBot.ResourceAccess/Persistence/Migrations/`, applied at startup before the
 message bus starts (`DatabaseUpgrade`). The first, `Baseline`, is the schema as it was when ChefBot switched from
 `EnsureCreated`. A database made by `EnsureCreated` (ChefBot's tables but no migration recorded in `__EFMigrationsHistory`, which may be missing or empty) is marked as
 being at `Baseline` and then gets only the migrations after it. A fresh database gets them all.
@@ -40,7 +40,7 @@ A change to an entity needs a new migration; `MigrationTests` fails until there 
 ## Backups
 
 A backup is the entities serialized as JSON and gzipped (`chefbot-backup-<time>.json.gz`). Every table is either
-listed in `BackupAccess.Tables` or explicitly left out (API tokens are left out). `SchemaTests` fails when a new
+listed in `BackupTables.All` or explicitly left out (API tokens are left out). `SchemaTests` fails when a new
 table is neither. Renaming an entity property changes the backup format, so old names must stay readable.
 
 ## Adding a table

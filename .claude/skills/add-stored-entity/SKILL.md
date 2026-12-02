@@ -8,21 +8,21 @@ description: "Add a new stored table to ChefBot: entity, contract, mapping, DbCo
 Edit these instead of reading them first; each step names the line to copy.
 `<Name>` is the type, `<Names>` the table and DbSet.
 
-1. `src/ChefBot.Core/ResourceAccess/Persistence/<Name>Entity.cs`: plain properties, `Guid Id`.
-2. `ResourceAccess/Contracts/Messages/<Name>.cs`: `internal sealed class`, `Id = Guid.CreateVersion7()`, XML summary.
+1. `src/ChefBot.ResourceAccess/Persistence/<Name>Entity.cs`: plain properties, `Guid Id`.
+2. `src/ChefBot.ResourceAccess/Contracts/Messages/<Name>.cs`: `public sealed class`, `Id = Guid.CreateVersion7()`, XML summary.
    A new enum gets `[JsonConverter(typeof(JsonStringEnumConverter<T>))]` so backups write it by name.
 3. `Persistence/ChefBotDbContext.cs`: a `DbSet` after the others, and `modelBuilder.Entity<...>` with `ToTable`
    and indexes before `StoreEnumsByName`. Enum columns are stored by name automatically.
 4. `[MapsTo(typeof(<Name>))]` on the entity (see `FoodMomentEntity.cs`): Castaway generates `ToContract` and
    `ToEntity` at build time. A column that isn't a plain copy gets `[MapWith]` with a pair in `MappingConverters`;
    an entity-only column gets `[MapIgnore]`. `EntityMappingTests` round-trips it.
-5. `ResourceAccess/BackupAccess.Tables.cs`: a line at the end of `Tables`
+5. `src/ChefBot.ResourceAccess/BackupTables.cs`: a line at the end of `All`
    (`new BackupTable<<Name>Entity>("<names>", BackupJson.Default.List<Name>Entity)`, with a comment
-   "Empty in backups made before ..."), and `[JsonSerializable(typeof(List<<Name>Entity>))]` on `BackupJson` in
-   `BackupAccess.cs`. Children reached through a parent's `Include` need neither.
-6. `Contracts/Services/I<Name>Access.cs` and `ResourceAccess/<Name>Access.cs`, shaped like `PantryAccess`.
+   "Empty in backups made before ..."), and `[JsonSerializable(typeof(List<<Name>Entity>))]` in
+   `BackupJson.cs`. Children reached through a parent's `Include` need neither.
+6. `Contracts/Services/I<Name>Access.cs` (`public`) and `<Name>Access.cs` (`internal`) in `src/ChefBot.ResourceAccess/`, shaped like `PantryAccess`.
    Removing rows added in the same request: `Load` the query, then remove from `db.<Names>.Local`.
-7. `CoreRegistration.cs`: `services.AddScoped<I<Name>Access, <Name>Access>();` with the other accessors.
+7. `ResourceAccessRegistration.cs`: `services.AddScoped<I<Name>Access, <Name>Access>();` with the other accessors.
 8. `tests/ChefBot.Core.Tests/Fake<Name>.cs` with a public `Rows` list, a property on `TestCore`, and
    `services.AddSingleton<I<Name>Access>(<Name>)` in `TestCore.Register`.
 
@@ -33,8 +33,8 @@ Edit these instead of reading them first; each step names the line to copy.
 
 ## Finish
 
-Add a migration: `dotnet tool restore`, then `dotnet ef migrations add Add<Name> --project src/ChefBot.Core
---output-dir ResourceAccess/Persistence/Migrations`. Change the new class from `public` to `internal`, and read its
+Add a migration: `dotnet tool restore`, then `dotnet ef migrations add Add<Name> --project src/ChefBot.ResourceAccess
+--output-dir Persistence/Migrations`. Change the new class from `public` to `internal`, and read its
 `Up`. Build and run the tests (AGENTS.md). Add the table to `docs/developers/data-model.md`. Existing installs get the
 table when they next start, so `docs/admin/upgrading.md` needs nothing.
 
@@ -43,5 +43,5 @@ table when they next start, so `docs/admin/upgrading.md` needs nothing.
 - SA1402/SA1649 build error: one type per file, named after the type.
 - `MigrationTests` fails: the model changed with no migration; add one (Finish).
 - `ArchitectureTests` names a migration: it is still `public`.
-- `SchemaTests` fails: the table is missing from `BackupAccess.Tables` (step 5). A table that must not be backed
+- `SchemaTests` fails: the table is missing from `BackupTables.All` (step 5). A table that must not be backed
   up goes in that test's `NotBackedUp` with the reason.

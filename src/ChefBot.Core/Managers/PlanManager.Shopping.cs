@@ -1,8 +1,8 @@
+using ChefBot.Contracts.Messages;
 using ChefBot.Core.Engines;
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Contracts.Services;
-using ChefBot.Core.Utilities;
+using ChefBot.ResourceAccess.Contracts.Messages;
+using ChefBot.ResourceAccess.Contracts.Services;
+using ChefBot.Utilities;
 
 namespace ChefBot.Core.Managers;
 
@@ -13,7 +13,7 @@ internal sealed partial class PlanManager
     {
         var plan = await validation.PlanAsync(planId, cancellationToken);
         var today = clock.Today();
-        var expiringSoonDays = (await settings.GetAdvancedAsync(cancellationToken)).ExpiringSoonDays;
+        var expiringSoonDays = (await advancedSettings.GetAdvancedAsync(cancellationToken)).ExpiringSoonDays;
         var overview = shopping.BuildOverview(plan, await pantry.ListAsync(cancellationToken), today, expiringSoonDays);
         return overview.ToResponse(today, expiringSoonDays, catalog);
     }
@@ -61,10 +61,10 @@ internal sealed partial class PlanManager
         var plan = await validation.PlanAsync(planId, cancellationToken);
         var item = ValidationEngine.ShoppingItem(plan, itemId);
         ValidationEngine.NotYetPurchased(item);
-        var stores = await settings.ListStoresAsync(cancellationToken);
+        var stores = await shoppingSettings.ListStoresAsync(cancellationToken);
         ShoppingEngine.SendTo(stores, item, ValidationEngine.StoreNamed(stores, request.Store));
 
-        await settings.SaveStoresAsync(stores, cancellationToken);
+        await shoppingSettings.SaveStoresAsync(stores, cancellationToken);
         await ReconcileAsync(plan, await SnapshotAsync(cancellationToken), cancellationToken, stores);
         await messages.CommitAsync(cancellationToken, new GroceryStoresChanged()); // the other open plans follow in the background
         return plan.ToResponse([]);

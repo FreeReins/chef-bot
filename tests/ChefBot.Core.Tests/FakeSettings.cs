@@ -1,9 +1,17 @@
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Contracts.Services;
+using ChefBot.ResourceAccess.Contracts.Messages;
+using ChefBot.ResourceAccess.Contracts.Services;
 
 namespace ChefBot.Core.Tests;
 
-internal sealed class FakeSettings : ISettingsAccess
+internal sealed class FakeSettings :
+    ISecuritySettingsAccess,
+    INotificationSettingsAccess,
+    IBackupSettingsAccess,
+    IAiSettingsAccess,
+    IAdvancedSettingsAccess,
+    IPlannerSettingsAccess,
+    IPlanStyleAccess,
+    IShoppingSettingsAccess
 {
     public SecuritySettings Security { get; set; } = new();
 

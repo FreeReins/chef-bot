@@ -1,4 +1,4 @@
-using ChefBot.Core.Managers.Contracts.Messages;
+using ChefBot.Contracts.Messages;
 using Wolverine;
 
 namespace ChefBot.Api.Messaging;

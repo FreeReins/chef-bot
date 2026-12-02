@@ -1,9 +1,9 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
-using ChefBot.Core.Managers.Contracts;
-using ChefBot.Core.ResourceAccess;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
+using ChefBot.Contracts;
+using ChefBot.ResourceAccess;
+using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Tests;
 

@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using ChefBot.Core.Engines.Contracts.Messages;
-using ChefBot.Core.Utilities;
+using ChefBot.Utilities;
 
 namespace ChefBot.Core.Engines.Transformation;
 

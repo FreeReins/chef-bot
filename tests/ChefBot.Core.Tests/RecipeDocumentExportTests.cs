@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using ChefBot.Contracts.Messages;
 using ChefBot.Core.Engines.Transformation;
-using ChefBot.Core.Managers.Contracts.Messages;
 
 namespace ChefBot.Core.Tests;
 

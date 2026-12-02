@@ -1,7 +1,7 @@
+using ChefBot.Contracts.Messages;
 using ChefBot.Core.Engines;
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Contracts.Messages;
-using ChefBot.Core.ResourceAccess.Contracts.Services;
+using ChefBot.ResourceAccess.Contracts.Messages;
+using ChefBot.ResourceAccess.Contracts.Services;
 
 namespace ChefBot.Core.Managers;
 
@@ -9,30 +9,30 @@ namespace ChefBot.Core.Managers;
 internal sealed partial class PlanManager
 {
     public async Task<GroceryStoresResponse> GetStoresAsync(CancellationToken cancellationToken) =>
-        DescribeStores(await settings.ListStoresAsync(cancellationToken));
+        DescribeStores(await shoppingSettings.ListStoresAsync(cancellationToken));
 
     public async Task<GroceryStoresResponse> SaveStoresAsync(SaveGroceryStoresRequest request, CancellationToken cancellationToken)
     {
         var details = ValidationEngine.GroceryStores(request.Stores);
         using var _ = await writeLock.AcquireAsync(cancellationToken);
-        var stores = details.ToStores(await settings.ListStoresAsync(cancellationToken));
+        var stores = details.ToStores(await shoppingSettings.ListStoresAsync(cancellationToken));
 
-        await settings.SaveStoresAsync(stores, cancellationToken);
+        await shoppingSettings.SaveStoresAsync(stores, cancellationToken);
         await messages.CommitAsync(cancellationToken, new GroceryStoresChanged()); // the open plans follow in the background
         return DescribeStores(stores);
     }
 
     public async Task<PlanStylesResponse> GetStylesAsync(CancellationToken cancellationToken) =>
-        await DescribeStylesAsync(await settings.ListPlanStylesAsync(cancellationToken), cancellationToken);
+        await DescribeStylesAsync(await planStyleSettings.ListPlanStylesAsync(cancellationToken), cancellationToken);
 
     public async Task<PlanStylesResponse> SaveStylesAsync(SavePlanStylesRequest request, CancellationToken cancellationToken)
     {
         var details = ValidationEngine.PlanStyles(request.Styles);
         await validation.CookbookRulesAsync(details, cancellationToken);
         using var _ = await writeLock.AcquireAsync(cancellationToken);
-        var styles = details.ToStyles(await settings.ListPlanStylesAsync(cancellationToken));
+        var styles = details.ToStyles(await planStyleSettings.ListPlanStylesAsync(cancellationToken));
 
-        await settings.SavePlanStylesAsync(styles, cancellationToken);
+        await planStyleSettings.SavePlanStylesAsync(styles, cancellationToken);
         await messages.CommitAsync(cancellationToken);
         return await DescribeStylesAsync(styles, cancellationToken);
     }
@@ -40,7 +40,7 @@ internal sealed partial class PlanManager
     public async Task<int> ForgetCookbookAsync(Guid cookbookId, CancellationToken cancellationToken)
     {
         using var _ = await writeLock.AcquireAsync(cancellationToken);
-        var styles = await settings.ListPlanStylesAsync(cancellationToken);
+        var styles = await planStyleSettings.ListPlanStylesAsync(cancellationToken);
         var id = cookbookId.ToString();
         var changed = 0;
         var dropped = 0;
@@ -56,7 +56,7 @@ internal sealed partial class PlanManager
 
         if (changed > 0)
         {
-            await settings.SavePlanStylesAsync(styles, cancellationToken);
+            await planStyleSettings.SavePlanStylesAsync(styles, cancellationToken);
             await messages.CommitAsync(cancellationToken);
         }
 
@@ -66,14 +66,14 @@ internal sealed partial class PlanManager
     /// <summary>The style with this id, or else the household's default: its default style, then the first starter style.</summary>
     private async Task<PlanStyle> StyleAsync(Guid? id, CancellationToken cancellationToken)
     {
-        var saved = await settings.ListPlanStylesAsync(cancellationToken);
+        var saved = await planStyleSettings.ListPlanStylesAsync(cancellationToken);
         return ValidationEngine.StyleWithId(saved, knownStyles.All(), id) ?? DefaultStyle(saved);
     }
 
     /// <summary>The saved style with this name, as when a plan is made again; the default style when it has gone.</summary>
     private async Task<PlanStyle> StyleNamedAsync(string name, CancellationToken cancellationToken)
     {
-        var saved = await settings.ListPlanStylesAsync(cancellationToken);
+        var saved = await planStyleSettings.ListPlanStylesAsync(cancellationToken);
         return saved.Concat(knownStyles.All()).FirstOrDefault(style => string.Equals(style.Name, name, StringComparison.OrdinalIgnoreCase))
             ?? DefaultStyle(saved);
     }

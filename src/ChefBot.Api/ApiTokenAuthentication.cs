@@ -1,5 +1,5 @@
 using System.Text.Encodings.Web;
-using ChefBot.Core.Managers.Contracts.Services;
+using ChefBot.Contracts.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 

@@ -1,7 +1,7 @@
+using ChefBot.Contracts.Messages;
 using ChefBot.Core.Engines;
 using ChefBot.Core.Engines.Transformation;
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.Utilities;
+using ChefBot.Utilities;
 
 namespace ChefBot.Core.Managers;
 
@@ -11,7 +11,7 @@ internal sealed partial class RecipeManager
     public async Task<RecipePhotoResponse> ReadRecipePhotoAsync(RecipePhotoRequest request, CancellationToken cancellationToken)
     {
         var photos = ValidationEngine.RecipePhotos(request.Photos);
-        var model = ValidationEngine.AiModelFor(AiTask.RecipeFromPhoto, await settings.GetAiAsync(cancellationToken));
+        var model = ValidationEngine.AiModelFor(AiTask.RecipeFromPhoto, await aiSettings.GetAiAsync(cancellationToken));
 
         var answer = await ai.AskAsync(model, TransformationEngine.RecipePhotoQuestion(photos), cancellationToken);
         var text = TransformationEngine.ReadPhotoAnswer(answer, await WordsAsync(cancellationToken))

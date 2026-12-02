@@ -1,9 +1,9 @@
 using System.Text;
 using ChefBot.Api.Https;
 using ChefBot.Api.Logging;
-using ChefBot.Core.Managers.Contracts;
-using ChefBot.Core.Managers.Contracts.Messages;
-using ChefBot.Core.Managers.Contracts.Services;
+using ChefBot.Contracts;
+using ChefBot.Contracts.Messages;
+using ChefBot.Contracts.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Wolverine.Http;

@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Security.Claims;
 using ChefBot.Api;
 using ChefBot.Api.Mcp;
-using ChefBot.Core.Managers.Contracts.Messages;
+using ChefBot.Contracts.Messages;
 using ModelContextProtocol.Server;
 
 namespace ChefBot.Core.Tests;
