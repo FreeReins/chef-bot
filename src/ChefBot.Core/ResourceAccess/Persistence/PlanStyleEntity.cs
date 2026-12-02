@@ -1,7 +1,10 @@
+using Castaway;
 using ChefBot.Core.Managers.Contracts.Messages;
+using ChefBot.Core.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.ResourceAccess.Persistence;
 
+[MapsTo(typeof(PlanStyle))]
 internal sealed class PlanStyleEntity
 {
     public Guid Id { get; set; }
@@ -29,5 +32,6 @@ internal sealed class PlanStyleEntity
     public FavouriteLean Favourites { get; set; } = FavouriteLean.ALittle;
 
     /// <summary>The style's rules as JSON. They are only ever read and saved with their style.</summary>
+    [MapWith(typeof(MappingConverters), nameof(MappingConverters.ReadRules), nameof(MappingConverters.WriteRules))]
     public string Rules { get; set; } = "[]";
 }

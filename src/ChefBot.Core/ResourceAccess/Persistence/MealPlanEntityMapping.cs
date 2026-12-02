@@ -2,8 +2,11 @@ using ChefBot.Core.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.ResourceAccess.Persistence;
 
-/// <content>Copies MealPlanEntity to and from MealPlan.</content>
-internal static partial class EntityMapping
+/// <summary>
+/// Copies MealPlanEntity to and from MealPlan. Hand-written because meals that follow the same recipe share one copy
+/// of it, and each meal and shopping row needs its parent's id; the leaf rows are mapped by their generated mappings.
+/// </summary>
+internal static class MealPlanEntityMapping
 {
     public static MealPlan ToContract(this MealPlanEntity entity)
     {
@@ -36,28 +39,9 @@ internal static partial class EntityMapping
                 IsOptional = meal.IsOptional,
                 LeftoverOfMealId = meal.LeftoverOfMealId,
                 Status = meal.Status,
-                CustomIngredients = meal.CustomIngredients.Select(i => new PlannedMealIngredient
-                {
-                    Id = i.Id,
-                    Key = i.Key,
-                    CatalogName = i.CatalogName,
-                    DisplayName = i.DisplayName,
-                }).ToList(),
+                CustomIngredients = meal.CustomIngredients.Select(i => i.ToContract()).ToList(),
             }).ToList(),
-            ShoppingItems = entity.ShoppingItems.Select(item => new ShoppingItem
-            {
-                Id = item.Id,
-                Key = item.Key,
-                CatalogName = item.CatalogName,
-                DisplayName = item.DisplayName,
-                Quantity = item.Quantity,
-                Unit = item.Unit,
-                ExtraAmounts = ReadAmounts(item.ExtraAmounts),
-                Store = item.Store,
-                IsOptional = item.IsOptional,
-                IsPurchased = item.IsPurchased,
-                PurchasedOn = item.PurchasedOn,
-            }).ToList(),
+            ShoppingItems = entity.ShoppingItems.Select(item => item.ToContract()).ToList(),
         };
     }
 
@@ -83,29 +67,20 @@ internal static partial class EntityMapping
             IsOptional = meal.IsOptional,
             LeftoverOfMealId = meal.LeftoverOfMealId,
             Status = meal.Status,
-            CustomIngredients = meal.CustomIngredients.Select(i => new PlannedMealIngredientEntity
-            {
-                Id = i.Id,
-                PlannedMealId = meal.Id,
-                Key = i.Key,
-                CatalogName = i.CatalogName,
-                DisplayName = i.DisplayName,
-            }).ToList(),
+            CustomIngredients = meal.CustomIngredients.Select(i => InMeal(i.ToEntity(), meal.Id)).ToList(),
         }).ToList(),
-        ShoppingItems = plan.ShoppingItems.Select(item => new ShoppingItemEntity
-        {
-            Id = item.Id,
-            MealPlanId = plan.Id,
-            Key = item.Key,
-            CatalogName = item.CatalogName,
-            DisplayName = item.DisplayName,
-            Quantity = item.Quantity,
-            Unit = item.Unit,
-            ExtraAmounts = WriteAmounts(item.ExtraAmounts),
-            Store = item.Store,
-            IsOptional = item.IsOptional,
-            IsPurchased = item.IsPurchased,
-            PurchasedOn = item.PurchasedOn,
-        }).ToList(),
+        ShoppingItems = plan.ShoppingItems.Select(item => InPlan(item.ToEntity(), plan.Id)).ToList(),
     };
+
+    private static PlannedMealIngredientEntity InMeal(PlannedMealIngredientEntity ingredient, Guid mealId)
+    {
+        ingredient.PlannedMealId = mealId;
+        return ingredient;
+    }
+
+    private static ShoppingItemEntity InPlan(ShoppingItemEntity item, Guid planId)
+    {
+        item.MealPlanId = planId;
+        return item;
+    }
 }

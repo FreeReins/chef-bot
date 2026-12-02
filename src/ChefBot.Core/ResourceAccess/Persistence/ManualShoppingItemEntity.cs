@@ -1,5 +1,9 @@
+using Castaway;
+using ChefBot.Core.ResourceAccess.Contracts.Messages;
+
 namespace ChefBot.Core.ResourceAccess.Persistence;
 
+[MapsTo(typeof(ManualShoppingItem))]
 internal sealed class ManualShoppingItemEntity
 {
     public Guid Id { get; set; }
@@ -15,6 +19,7 @@ internal sealed class ManualShoppingItemEntity
     public string Unit { get; set; } = string.Empty;
 
     /// <summary>Amounts that couldn't be added to <see cref="Quantity"/>, as a JSON list of quantity and unit.</summary>
+    [MapWith(typeof(MappingConverters), nameof(MappingConverters.ReadAmounts), nameof(MappingConverters.WriteAmounts))]
     public string ExtraAmounts { get; set; } = "[]";
 
     public DateOnly AddedOn { get; set; }

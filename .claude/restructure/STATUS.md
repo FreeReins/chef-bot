@@ -3,9 +3,45 @@
 One line per session. `/restructure` does the first unchecked one, top to bottom (phase 0a–0c come before 2). Add notes for the next session under it:
 surprises, deviations from MAP.md, or "resume from …" if a session stopped early.
 
-- [ ] 0a. Mapper package: new MIT repo `../<Name>`, generator + tests → [sessions/0a-mapper-package.md](sessions/0a-mapper-package.md)
-- [ ] 0b. Mapper package: pack, CI, coverage, NuGet release, README, funding → [sessions/0b-mapper-release.md](sessions/0b-mapper-release.md)
-- [ ] 0c. Use the mapper in ChefBot (after it's on nuget.org) → [sessions/0c-adopt-mapper.md](sessions/0c-adopt-mapper.md)
+- [x] 0a. Mapper package: new MIT repo `../<Name>`, generator + tests → [sessions/0a-mapper-package.md](sessions/0a-mapper-package.md)
+- [x] 0b. Mapper package: pack, CI, coverage, NuGet release, README, funding → [sessions/0b-mapper-release.md](sessions/0b-mapper-release.md)
+  - 0a and 0b done by the owner outside these sessions. The package is **Castaway** (`../Castaway`,
+    github.com/FreeReins/Castaway). Attributes: `[MapsTo]`, `[MapFrom]`, `[MapIgnore]`, `[MapWith]`,
+    `[assembly: MapperDefaults]`. They're `[Conditional]`, so they aren't in the built assembly: find generated
+    mappers by `[GeneratedCode("Castaway")]` on the class (`<Entity>Mapping`).
+- [x] 0c. Use the mapper in ChefBot (after it's on nuget.org) → [sessions/0c-adopt-mapper.md](sessions/0c-adopt-mapper.md)
+  - Castaway **1.0.0** (started on 0.2.0; 1.0.0 has no generator changes).
+  - `ResourceAccess/Persistence`: 1,733 → 1,349 lines without migrations (8,829 → 8,445 with). The 18
+    `EntityMapping.<Entity>.cs` files (772 lines) are gone. `EntityMapping.cs` (51 lines, `CopyInto`/`SyncChildren`) is a
+    plain static class, and also holds `[assembly: MapperDefaults(ToMethod = "ToContract", FromMethod = "ToEntity")]`.
+  - `[MapsTo]` (24): AccessLink, AchievementUnlock, AiModel, AiRoute, ApiToken, BackupSettings, CalendarFeed, Cookbook,
+    FoodMoment, GroceryStore, InboxEntry, ManualShoppingItem, NotificationSettings, PantryItem, PlanStyle,
+    PlannedMealIngredient, RecipeImage, RecipeIngredient, RecipeReview, RecipeSuggestion, ScheduleState,
+    ShoppingItem, ShoppingTarget, User. Child rows' foreign keys (`RecipeId`, `MealPlanId`, `PlannedMealId`) and
+    settings rows' fixed `Id` are `[MapIgnore]`.
+  - `MappingConverters` (partial only for its JSON contexts): JSON columns `ExtraAmounts`, `Rules`, `Changes`, and
+    AchievementUnlock's `Key` ↔ `Kind` (`RankKey` moved here from EntityMapping).
+  - Hand-written, each its own non-partial class (all listed in `EntityMappingTests.HandWritten`, which fails if an
+    entity is neither):
+    - `RecipeEntityMapping`: child rows need the recipe's id; reads them in `Position` order. Uses the generated child mappers.
+    - `MealPlanEntityMapping` (also covers PlannedMealEntity): meals with the same recipe share one copy; children
+      need the plan's/meal's id.
+    - `RecipeFavouriteEntityMapping`: the contract's `UserName` comes from another table. Can't be `[MapIgnore]` on the
+      contract, because session 3 moves contracts to a project without Castaway's attributes.
+    - Security/Planner/Calendar/AdvancedSettings: still inline in `SettingsAccess` (the contract's `IsSaved` isn't
+      stored; Advanced also groups its word lists into `ClassifierWords`). No round-trip test: they need a DbContext.
+      Session 3's settings split can move them.
+    - RecipeImageDataEntity: raw bytes, no contract.
+  - Deviation: SettingsAccess's Notification/Backup/Schedule/CalendarFeed bodies now call `ToContract()`/`ToEntity()`.
+  - Fixed the now-stale mapping steps in CONTRIBUTING.md, `add-stored-entity` SKILL.md and `docs/developers/data-model.md`.
+  - Castaway backlog (owner to file; `gh` isn't installed here): (1) ignore a target-only property from the attributed
+    side, e.g. `[MapsTo(typeof(T), Ignore = [..])]`, for contracts in another project (RecipeFavourite, the
+    `IsSaved` settings); (2) converters that see the parent, to set a child's foreign key (already on its roadmap);
+    (3) flattening (AdvancedSettings, already on its roadmap).
+  - Session 3: move the `Castaway` PackageReference, the assembly attribute and `MappingConverters` to
+    ChefBot.ResourceAccess. Only one project may use Castaway with shared internals unless the other defines
+    `CASTAWAY_NO_ATTRIBUTES`.
+  - `../Castaway/README.md` has a new uncommitted "Used by" section naming ChefBot, for the owner to commit.
 - [x] 1. Groundwork: this folder, MAP.md, `/restructure` skill, `scripts/check.sh`, `scout` agent (permission allowlist left to the owner)
   - Baseline: 578 tests, 0 warnings, 20,756 lines in ChefBot.Core.
   - Owner approved MAP.md, and decided several managers per subsystem are fine.

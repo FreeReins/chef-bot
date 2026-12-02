@@ -1,8 +1,10 @@
+using Castaway;
 using ChefBot.Core.Managers.Contracts.Messages;
 using ChefBot.Core.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.ResourceAccess.Persistence;
 
+[MapsTo(typeof(FoodMoment))]
 internal sealed class FoodMomentEntity
 {
     public Guid Id { get; set; }

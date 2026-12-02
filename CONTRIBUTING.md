@@ -125,7 +125,8 @@ Rules of thumb:
   and photos are downloaded through `PublicWeb.Handler`, which refuses private network addresses, so a link
   can't reach the database or the home network. Keep any new download of an address someone else chose on it.
 - Something new to store: add the entity in `ResourceAccess/Persistence/`, the data contract in
-  `ResourceAccess/Contracts/Messages/`, map them in a new `EntityMapping.<Name>.cs`, and add a line to
+  `ResourceAccess/Contracts/Messages/`, map them by putting `[MapsTo(typeof(<Contract>))]` on the entity (Castaway writes
+  the mapping at build time; see `EntityMappingTests`), and add a line to
   `BackupAccess.Tables` (in `BackupAccess.Tables.cs`) so backups include it. `SchemaTests` fails when a table is
   neither backed up nor listed as left out, or an enum column isn't stored by name.
 - No source file is over 400 lines; `FileSizeTests` checks, and lists the few files still allowed over. A class

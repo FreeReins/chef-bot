@@ -1,7 +1,10 @@
+using Castaway;
 using ChefBot.Core.Managers.Contracts.Messages;
+using ChefBot.Core.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.ResourceAccess.Persistence;
 
+[MapsTo(typeof(AiModel))]
 internal sealed class AiModelEntity
 {
     public Guid Id { get; set; }

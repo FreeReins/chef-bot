@@ -13,7 +13,9 @@ Edit these instead of reading them first; each step names the line to copy.
    A new enum gets `[JsonConverter(typeof(JsonStringEnumConverter<T>))]` so backups write it by name.
 3. `Persistence/ChefBotDbContext.cs`: a `DbSet` after the others, and `modelBuilder.Entity<...>` with `ToTable`
    and indexes before `StoreEnumsByName`. Enum columns are stored by name automatically.
-4. New `Persistence/EntityMapping.<Name>.cs`, copied from `EntityMapping.FoodMoment.cs`: `ToContract` and `ToEntity`.
+4. `[MapsTo(typeof(<Name>))]` on the entity (see `FoodMomentEntity.cs`): Castaway generates `ToContract` and
+   `ToEntity` at build time. A column that isn't a plain copy gets `[MapWith]` with a pair in `MappingConverters`;
+   an entity-only column gets `[MapIgnore]`. `EntityMappingTests` round-trips it.
 5. `ResourceAccess/BackupAccess.Tables.cs`: a line at the end of `Tables`
    (`new BackupTable<<Name>Entity>("<names>", BackupJson.Default.List<Name>Entity)`, with a comment
    "Empty in backups made before ..."), and `[JsonSerializable(typeof(List<<Name>Entity>))]` on `BackupJson` in
