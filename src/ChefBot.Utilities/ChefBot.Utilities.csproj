@@ -5,6 +5,7 @@
   -->
   <ItemGroup>
     <!-- Microsoft.AspNetCore.Identity's password hasher (IdentityPasswordHasher). -->
+    <PackageReference Include="WolverineFx" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../ChefBot.Contracts/ChefBot.Contracts.csproj" />
   </ItemGroup>
