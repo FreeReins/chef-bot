@@ -3,7 +3,7 @@ using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
 using ChefBot.Core.Planning.Engines;
 using ChefBot.Core.Planning.Engines.Contracts;
-using ChefBot.Core.Recipes.Engines.Transformation;
+using ChefBot.Recipes.Engines.Transformation;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Tests;
@@ -184,12 +184,12 @@ public class CookbookTests
         var imported = await recipes.CreateCookbookAsync(new CookbookDraft("Imported"), default);
         const string file = """{"@context": "https://schema.org", "@type": "Recipe", "name": "Banana Bread", "recipeIngredient": ["3 bananas"]}""";
 
-        var result = await recipes.ImportFileAsync(new ImportFileRequest("bread.json", file, imported.Id), default);
+        var result = await core.RecipeImportManager().ImportFileAsync(new ImportFileRequest("bread.json", file, imported.Id), default);
         var bread = core.Recipes.Rows.Single(row => row.Name == "Banana Bread");
 
         await Assert.That(result.Added).IsEqualTo(1);
         await Assert.That(bread.CookbookIds).IsEquivalentTo([imported.Id]);
-        await Assert.That(async () => await recipes.ImportFileAsync(new ImportFileRequest("bread.json", file, Guid.NewGuid()), default))
+        await Assert.That(async () => await core.RecipeImportManager().ImportFileAsync(new ImportFileRequest("bread.json", file, Guid.NewGuid()), default))
             .Throws<NotFoundException>();
     }
 

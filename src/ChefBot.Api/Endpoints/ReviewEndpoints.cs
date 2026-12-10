@@ -14,27 +14,27 @@ public static class ReviewEndpoints
 {
     /// <summary>A recipe's reviews, newest first, with its rating.</summary>
     [WolverineGet("/api/recipes/{id}/reviews")]
-    public static Task<RecipeReviewsResponse> List(Guid id, [FromServices] IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.ListReviewsAsync(id, cancellationToken);
+    public static Task<RecipeReviewsResponse> List(Guid id, [FromServices] IJournalManager journal, CancellationToken cancellationToken) =>
+        journal.ListReviewsAsync(id, cancellationToken);
 
     /// <summary>Adds the signed-in person's review, such as <c>{ "stars": 4, "notes": "Less salt next time." }</c>.</summary>
     [WolverinePost("/api/recipes/{id}/reviews")]
     public static Task<RecipeReviewsResponse> Add(
-        RecipeReviewRequest request, Guid id, ClaimsPrincipal principal, [FromServices] IRecipeManager recipes,
+        RecipeReviewRequest request, Guid id, ClaimsPrincipal principal, [FromServices] IJournalManager journal,
         CancellationToken cancellationToken) =>
-        recipes.AddReviewAsync(id, Sessions.RequireUserId(principal), request, cancellationToken);
+        journal.AddReviewAsync(id, Sessions.RequireUserId(principal), request, cancellationToken);
 
     /// <summary>Changes the stars and notes of one of the signed-in person's own reviews.</summary>
     [WolverinePut("/api/recipes/{id}/reviews/{reviewId}")]
     public static Task<RecipeReviewsResponse> Update(
-        RecipeReviewRequest request, Guid id, Guid reviewId, ClaimsPrincipal principal, [FromServices] IRecipeManager recipes,
+        RecipeReviewRequest request, Guid id, Guid reviewId, ClaimsPrincipal principal, [FromServices] IJournalManager journal,
         CancellationToken cancellationToken) =>
-        recipes.UpdateReviewAsync(id, reviewId, Sessions.RequireUserId(principal), request, cancellationToken);
+        journal.UpdateReviewAsync(id, reviewId, Sessions.RequireUserId(principal), request, cancellationToken);
 
     /// <summary>Deletes one of the signed-in person's own reviews. An admin can delete anyone's.</summary>
     [WolverineDelete("/api/recipes/{id}/reviews/{reviewId}")]
     public static Task<RecipeReviewsResponse> Remove(
-        Guid id, Guid reviewId, ClaimsPrincipal principal, [FromServices] IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.RemoveReviewAsync(
+        Guid id, Guid reviewId, ClaimsPrincipal principal, [FromServices] IJournalManager journal, CancellationToken cancellationToken) =>
+        journal.RemoveReviewAsync(
             id, reviewId, Sessions.RequireUserId(principal), principal.IsInRole(Sessions.AdminRole), cancellationToken);
 }

@@ -4,7 +4,8 @@ using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
 using ChefBot.Core.Managers;
 using ChefBot.Core.Planning.Engines;
-using ChefBot.Core.Recipes.Engines;
+using ChefBot.Recipes.Engines;
+using ChefBot.Recipes.Managers;
 using ChefBot.Engines;
 using ChefBot.Operations.Engines;
 using ChefBot.Operations.Managers;
@@ -88,6 +89,10 @@ internal sealed class TestCore
 
     public RecipeManager RecipeManager() => Make<RecipeManager>();
 
+    public RecipeImportManager RecipeImportManager() => Make<RecipeImportManager>();
+
+    public JournalManager JournalManager() => Make<JournalManager>();
+
     public AccountManager AccountManager() => Make<AccountManager>();
 
     public MaintenanceManager MaintenanceManager() => Make<MaintenanceManager>();
@@ -106,7 +111,7 @@ internal sealed class TestCore
             switch (Messages.Published[handled++])
             {
                 case IKitchenMoment moment:
-                    await RecipeManager().RecordHistoryAsync(moment, Guid.NewGuid(), default);
+                    await JournalManager().RecordHistoryAsync(moment, Guid.NewGuid(), default);
                     break;
                 case PantryChanged or GroceryStoresChanged or PlanningSettingsChanged:
                     await PlanManager().RefreshOpenPlansAsync(default);
@@ -189,6 +194,8 @@ internal sealed class TestCore
         services.AddTransient<PantryManager>();
         services.AddTransient<MaintenanceManager>();
         services.AddTransient<RecipeManager>();
+        services.AddTransient<RecipeImportManager>();
+        services.AddTransient<JournalManager>();
         services.AddTransient<AccountManager>();
         services.AddTransient<NotificationManager>();
 

@@ -47,9 +47,9 @@ public class RecipeFilterTests
     public async Task Favourites_can_be_anyones_or_one_persons()
     {
         var (core, jamie, chris) = Household();
-        var recipes = core.RecipeManager();
-        await recipes.AddFavouriteAsync(QuickFish.Id, jamie.Id, default);
-        await recipes.AddFavouriteAsync(SlowVeg.Id, chris.Id, default);
+        var journal = core.JournalManager();
+        await journal.AddFavouriteAsync(QuickFish.Id, jamie.Id, default);
+        await journal.AddFavouriteAsync(SlowVeg.Id, chris.Id, default);
 
         await Assert.That(await Found(core, All with { Favourites = true })).IsEqualTo("Quick Fish, Slow Veg Chili");
         await Assert.That(await Found(core, All with { FavouredBy = chris.Id })).IsEqualTo("Slow Veg Chili");
@@ -72,10 +72,10 @@ public class RecipeFilterTests
         var (core, jamie, chris) = Household();
         var recipes = core.RecipeManager();
         core.Clock.Now = new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero);
-        await recipes.AddFavouriteAsync(QuickFish.Id, chris.Id, default);
+        await core.JournalManager().AddFavouriteAsync(QuickFish.Id, chris.Id, default);
         core.Clock.Now = core.Clock.Now.AddMinutes(1);
-        await recipes.AddFavouriteAsync(QuickVeg.Id, jamie.Id, default);
-        await recipes.AddFavouriteAsync(SlowVeg.Id, chris.Id, default);
+        await core.JournalManager().AddFavouriteAsync(QuickVeg.Id, jamie.Id, default);
+        await core.JournalManager().AddFavouriteAsync(SlowVeg.Id, chris.Id, default);
 
         var filters = await recipes.GetFiltersAsync(default);
 

@@ -1,6 +1,6 @@
 using AngleSharp.Dom;
-using ChefBot.Core.Recipes.Engines.Contracts;
-using ChefBot.Core.Recipes.Engines.Transformation;
+using ChefBot.Recipes.Engines.Contracts;
+using ChefBot.Recipes.Engines.Transformation;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Tests;

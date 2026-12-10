@@ -9,10 +9,10 @@ namespace ChefBot.Api.Messaging;
 [StickyHandler(MessageQueues.Images)]
 public static class FetchRecipeImagesHandler
 {
-    public static async Task Handle(FetchRecipeImages command, IRecipeManager recipes, ILogger<FetchRecipeImages> logger, CancellationToken cancellationToken)
+    public static async Task Handle(FetchRecipeImages command, IRecipeImportManager imports, ILogger<FetchRecipeImages> logger, CancellationToken cancellationToken)
     {
         // A photo that can't be downloaded is expected now and then; the recipe works without it.
-        var problems = await recipes.FetchImagesAsync(command, cancellationToken);
+        var problems = await imports.FetchImagesAsync(command, cancellationToken);
         if (problems.Count > 0)
         {
             logger.LogWarning("Some recipe photos weren't downloaded: {Problems}", string.Join("; ", problems));

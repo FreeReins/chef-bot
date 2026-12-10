@@ -27,11 +27,11 @@ public class ReviewTests
 
         await Assert.That((await recipes.GetAsync(TestData.Stew.Id, default)).Rating).IsNull();
 
-        await recipes.AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(5), default);
+        await core.JournalManager().AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(5), default);
         core.Clock.Now = core.Clock.Now.AddDays(7);
-        await recipes.AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(4), default);
+        await core.JournalManager().AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(4), default);
         core.Clock.Now = core.Clock.Now.AddDays(7);
-        var reviews = await recipes.AddReviewAsync(TestData.Stew.Id, chris.Id, Stars(4, "Needed salt."), default);
+        var reviews = await core.JournalManager().AddReviewAsync(TestData.Stew.Id, chris.Id, Stars(4, "Needed salt."), default);
 
         await Assert.That(reviews.Rating).IsEqualTo(new RecipeRating(4.3m, 3));
         await Assert.That(string.Join(", ", reviews.Reviews.Select(review => $"{review.ReviewedBy} {review.Stars}"))).IsEqualTo("Chris 4, Jamie 4, Jamie 5");
@@ -41,7 +41,7 @@ public class ReviewTests
         var page = await recipes.SearchAsync(new RecipeSearchRequest(null, null, 1, 100), default);
         await Assert.That(page.Recipes.Single(recipe => recipe.Id == TestData.Stew.Id).Rating).IsEqualTo(new RecipeRating(4.3m, 3));
         await Assert.That(page.Recipes.Single(recipe => recipe.Id == TestData.Soup.Id).Rating).IsNull();
-        var favourite = await recipes.AddFavouriteAsync(TestData.Stew.Id, chris.Id, default);
+        var favourite = await core.JournalManager().AddFavouriteAsync(TestData.Stew.Id, chris.Id, default);
         await Assert.That(favourite.Rating).IsEqualTo(new RecipeRating(4.3m, 3));
     }
 
@@ -49,17 +49,17 @@ public class ReviewTests
     public async Task Stars_must_be_from_one_to_five_and_notes_are_tidied()
     {
         var (core, jamie, _) = Household();
-        var recipes = core.RecipeManager();
+        var journal = core.JournalManager();
 
-        await Assert.That(async () => await recipes.AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(0), default)).Throws<RuleViolationException>();
-        await Assert.That(async () => await recipes.AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(6), default)).Throws<RuleViolationException>();
-        await Assert.That(async () => await recipes.AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(3, new string('a', 2001)), default))
+        await Assert.That(async () => await journal.AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(0), default)).Throws<RuleViolationException>();
+        await Assert.That(async () => await journal.AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(6), default)).Throws<RuleViolationException>();
+        await Assert.That(async () => await journal.AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(3, new string('a', 2001)), default))
             .Throws<RuleViolationException>();
         await Assert.That(core.Reviews.Rows).IsEmpty();
 
-        var saved = await recipes.AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(3, "   "), default);
+        var saved = await journal.AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(3, "   "), default);
         await Assert.That(saved.Reviews.Single().Notes).IsNull();
-        saved = await recipes.AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(3, "  Good.  "), default);
+        saved = await journal.AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(3, "  Good.  "), default);
         await Assert.That(saved.Reviews.Select(review => review.Notes)).Contains("Good.");
     }
 
@@ -67,14 +67,14 @@ public class ReviewTests
     public async Task People_edit_only_their_own_reviews()
     {
         var (core, jamie, chris) = Household();
-        var recipes = core.RecipeManager();
-        var id = (await recipes.AddReviewAsync(TestData.Stew.Id, chris.Id, Stars(2), default)).Reviews.Single().Id;
+        var journal = core.JournalManager();
+        var id = (await journal.AddReviewAsync(TestData.Stew.Id, chris.Id, Stars(2), default)).Reviews.Single().Id;
         await Assert.That(core.Reviews.Rows.Single().Stars).IsEqualTo(2);
 
-        await Assert.That(async () => await recipes.UpdateReviewAsync(TestData.Stew.Id, id, jamie.Id, Stars(5), default))
+        await Assert.That(async () => await journal.UpdateReviewAsync(TestData.Stew.Id, id, jamie.Id, Stars(5), default))
             .Throws<NotAllowedException>();
 
-        var edited = await recipes.UpdateReviewAsync(TestData.Stew.Id, id, chris.Id, Stars(4, "Better the second night."), default);
+        var edited = await journal.UpdateReviewAsync(TestData.Stew.Id, id, chris.Id, Stars(4, "Better the second night."), default);
         var review = edited.Reviews.Single();
         await Assert.That(review.Stars).IsEqualTo(4);
         await Assert.That(review.Notes).IsEqualTo("Better the second night.");
@@ -86,18 +86,18 @@ public class ReviewTests
     public async Task People_delete_their_own_reviews_and_an_admin_can_delete_anyones()
     {
         var (core, jamie, chris) = Household();
-        var recipes = core.RecipeManager();
-        var jamies = (await recipes.AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(5), default)).Reviews.Single().Id;
-        var chriss = (await recipes.AddReviewAsync(TestData.Stew.Id, chris.Id, Stars(1), default)).Reviews
+        var journal = core.JournalManager();
+        var jamies = (await journal.AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(5), default)).Reviews.Single().Id;
+        var chriss = (await journal.AddReviewAsync(TestData.Stew.Id, chris.Id, Stars(1), default)).Reviews
             .Single(review => review.UserId == chris.Id).Id;
 
-        await Assert.That(async () => await recipes.RemoveReviewAsync(TestData.Stew.Id, jamies, chris.Id, false, default))
+        await Assert.That(async () => await journal.RemoveReviewAsync(TestData.Stew.Id, jamies, chris.Id, false, default))
             .Throws<NotAllowedException>();
 
-        var left = await recipes.RemoveReviewAsync(TestData.Stew.Id, chriss, jamie.Id, true, default);
+        var left = await journal.RemoveReviewAsync(TestData.Stew.Id, chriss, jamie.Id, true, default);
         await Assert.That(left.Rating).IsEqualTo(new RecipeRating(5m, 1));
 
-        var none = await recipes.RemoveReviewAsync(TestData.Stew.Id, jamies, jamie.Id, false, default);
+        var none = await journal.RemoveReviewAsync(TestData.Stew.Id, jamies, jamie.Id, false, default);
         await Assert.That(none.Rating).IsNull();
         await Assert.That(core.Reviews.Rows).IsEmpty();
     }
@@ -106,12 +106,12 @@ public class ReviewTests
     public async Task A_review_belongs_to_its_recipe()
     {
         var (core, jamie, _) = Household();
-        var recipes = core.RecipeManager();
-        var id = (await recipes.AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(5), default)).Reviews.Single().Id;
+        var journal = core.JournalManager();
+        var id = (await journal.AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(5), default)).Reviews.Single().Id;
 
-        await Assert.That(async () => await recipes.UpdateReviewAsync(TestData.Soup.Id, id, jamie.Id, Stars(1), default))
+        await Assert.That(async () => await journal.UpdateReviewAsync(TestData.Soup.Id, id, jamie.Id, Stars(1), default))
             .Throws<NotFoundException>();
-        await Assert.That(async () => await recipes.RemoveReviewAsync(TestData.Soup.Id, Guid.NewGuid(), jamie.Id, true, default))
+        await Assert.That(async () => await journal.RemoveReviewAsync(TestData.Soup.Id, Guid.NewGuid(), jamie.Id, true, default))
             .Throws<NotFoundException>();
     }
 
@@ -122,7 +122,7 @@ public class ReviewTests
         var recipes = core.RecipeManager();
         await recipes.ArchiveAsync(TestData.Stew.Id, default);
 
-        await Assert.That(async () => await recipes.AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(4), default)).Throws<NotFoundException>();
+        await Assert.That(async () => await core.JournalManager().AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(4), default)).Throws<NotFoundException>();
         await Assert.That(core.Reviews.Rows).IsEmpty();
     }
 
@@ -131,9 +131,9 @@ public class ReviewTests
     {
         var (core, jamie, _) = Household();
         var recipes = core.RecipeManager();
-        await recipes.AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(4, "Lovely."), default);
+        await core.JournalManager().AddReviewAsync(TestData.Stew.Id, jamie.Id, Stars(4, "Lovely."), default);
 
-        var moment = (await recipes.GetHistoryAsync(new HistoryRequest(null, 0), default)).Chapters
+        var moment = (await core.JournalManager().GetHistoryAsync(new HistoryRequest(null, 0), default)).Chapters
             .SelectMany(chapter => chapter.Moments)
             .Single(moment => moment.Kind == HistoryMomentKind.Reviewed);
 
@@ -143,7 +143,7 @@ public class ReviewTests
         await Assert.That(moment.Review).IsEqualTo(new HistoryReview(4, "Lovely.", "Jamie"));
 
         await recipes.ArchiveAsync(TestData.Stew.Id, default);
-        var archived = (await recipes.GetHistoryAsync(new HistoryRequest(null, 0), default)).Chapters
+        var archived = (await core.JournalManager().GetHistoryAsync(new HistoryRequest(null, 0), default)).Chapters
             .SelectMany(chapter => chapter.Moments)
             .Single(moment => moment.Kind == HistoryMomentKind.Reviewed);
         await Assert.That(archived.RecipeId).IsNull();

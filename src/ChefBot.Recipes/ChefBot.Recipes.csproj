@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Recipes: the recipe library and its cookbooks (RecipeManager), importing from files, web pages, photos and samples
+    with AI suggestions for missing details (RecipeImportManager), and the household's journal: favourites, reviews,
+    food history and achievements (JournalManager). Internal apart from RecipesRegistration; ChefBot.Core references it
+    privately, so ChefBot.Api sees it only through the manager interfaces.
+  -->
+  <ItemGroup>
+    <!-- Reads recipe web pages: their JSON-LD, microdata, and the HTML that site readers pick apart. -->
+    <PackageReference Include="AngleSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ChefBot.Contracts/ChefBot.Contracts.csproj" />
+    <ProjectReference Include="../ChefBot.Utilities/ChefBot.Utilities.csproj" />
+    <ProjectReference Include="../ChefBot.ResourceAccess/ChefBot.ResourceAccess.csproj" />
+    <ProjectReference Include="../ChefBot.Engines/ChefBot.Engines.csproj" />
+  </ItemGroup>
+</Project>

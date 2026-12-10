@@ -139,7 +139,7 @@ public class PlanningSettingsTests
         var core = new TestCore();
         core.Settings.Advanced.Words.SweetWords.Add("pudding");
 
-        await core.RecipeManager().ImportFileAsync(
+        await core.RecipeImportManager().ImportFileAsync(
             new ImportFileRequest("pudding.json", """[{"name": "Rice Pudding", "keywords": "Pudding", "recipeIngredient": ["1 cup brown rice"]}]"""),
             default);
 

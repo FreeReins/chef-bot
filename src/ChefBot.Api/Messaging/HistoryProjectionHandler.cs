@@ -13,24 +13,24 @@ namespace ChefBot.Api.Messaging;
 [StickyHandler(MessageQueues.History)]
 public static class HistoryProjectionHandler
 {
-    public static Task Handle(MealCooked message, Envelope envelope, IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.RecordHistoryAsync(message, envelope.Id, cancellationToken);
+    public static Task Handle(MealCooked message, Envelope envelope, IJournalManager journal, CancellationToken cancellationToken) =>
+        journal.RecordHistoryAsync(message, envelope.Id, cancellationToken);
 
-    public static Task Handle(MealUncooked message, Envelope envelope, IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.RecordHistoryAsync(message, envelope.Id, cancellationToken);
+    public static Task Handle(MealUncooked message, Envelope envelope, IJournalManager journal, CancellationToken cancellationToken) =>
+        journal.RecordHistoryAsync(message, envelope.Id, cancellationToken);
 
-    public static Task Handle(ShoppingDone message, Envelope envelope, IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.RecordHistoryAsync(message, envelope.Id, cancellationToken);
+    public static Task Handle(ShoppingDone message, Envelope envelope, IJournalManager journal, CancellationToken cancellationToken) =>
+        journal.RecordHistoryAsync(message, envelope.Id, cancellationToken);
 
-    public static Task Handle(RecipesAdded message, Envelope envelope, IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.RecordHistoryAsync(message, envelope.Id, cancellationToken);
+    public static Task Handle(RecipesAdded message, Envelope envelope, IJournalManager journal, CancellationToken cancellationToken) =>
+        journal.RecordHistoryAsync(message, envelope.Id, cancellationToken);
 
-    public static Task Handle(RecipeArchived message, Envelope envelope, IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.RecordHistoryAsync(message, envelope.Id, cancellationToken);
+    public static Task Handle(RecipeArchived message, Envelope envelope, IJournalManager journal, CancellationToken cancellationToken) =>
+        journal.RecordHistoryAsync(message, envelope.Id, cancellationToken);
 
-    public static Task Handle(MemberJoined message, Envelope envelope, IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.RecordHistoryAsync(message, envelope.Id, cancellationToken);
+    public static Task Handle(MemberJoined message, Envelope envelope, IJournalManager journal, CancellationToken cancellationToken) =>
+        journal.RecordHistoryAsync(message, envelope.Id, cancellationToken);
 
-    public static Task Handle(KitchenOpened message, Envelope envelope, IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.RecordHistoryAsync(message, envelope.Id, cancellationToken);
+    public static Task Handle(KitchenOpened message, Envelope envelope, IJournalManager journal, CancellationToken cancellationToken) =>
+        journal.RecordHistoryAsync(message, envelope.Id, cancellationToken);
 }

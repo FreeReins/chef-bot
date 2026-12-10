@@ -22,16 +22,16 @@ public class FavouriteTests
     public async Task Favouriting_twice_keeps_one_and_removing_twice_is_harmless()
     {
         var (core, jamie, _) = Household();
-        var recipes = core.RecipeManager();
+        var journal = core.JournalManager();
 
-        await recipes.AddFavouriteAsync(TestData.Stew.Id, jamie.Id, default);
-        var again = await recipes.AddFavouriteAsync(TestData.Stew.Id, jamie.Id, default);
+        await journal.AddFavouriteAsync(TestData.Stew.Id, jamie.Id, default);
+        var again = await journal.AddFavouriteAsync(TestData.Stew.Id, jamie.Id, default);
         await Assert.That(core.Favourites.Rows.Count).IsEqualTo(1);
         await Assert.That(Names(again.FavouredBy)).IsEqualTo("Jamie");
         await Assert.That(again.FavouredBy[0].UserId).IsEqualTo(jamie.Id);
 
-        await recipes.RemoveFavouriteAsync(TestData.Stew.Id, jamie.Id, default);
-        var gone = await recipes.RemoveFavouriteAsync(TestData.Stew.Id, jamie.Id, default);
+        await journal.RemoveFavouriteAsync(TestData.Stew.Id, jamie.Id, default);
+        var gone = await journal.RemoveFavouriteAsync(TestData.Stew.Id, jamie.Id, default);
         await Assert.That(core.Favourites.Rows).IsEmpty();
         await Assert.That(gone.FavouredBy).IsEmpty();
     }
@@ -42,9 +42,9 @@ public class FavouriteTests
         var (core, jamie, chris) = Household();
         var recipes = core.RecipeManager();
         core.Clock.Now = new DateTimeOffset(2026, 11, 1, 9, 0, 0, TimeSpan.Zero);
-        await recipes.AddFavouriteAsync(TestData.Stew.Id, chris.Id, default);
+        await core.JournalManager().AddFavouriteAsync(TestData.Stew.Id, chris.Id, default);
         core.Clock.Now = core.Clock.Now.AddMinutes(5);
-        await recipes.AddFavouriteAsync(TestData.Stew.Id, jamie.Id, default);
+        await core.JournalManager().AddFavouriteAsync(TestData.Stew.Id, jamie.Id, default);
 
         var page = await recipes.SearchAsync(new RecipeSearchRequest(null, null, 1, 100), default);
         await Assert.That(Names(page.Recipes.Single(recipe => recipe.Id == TestData.Stew.Id).FavouredBy)).IsEqualTo("Chris, Jamie");
@@ -61,7 +61,7 @@ public class FavouriteTests
         var recipes = core.RecipeManager();
         await recipes.ArchiveAsync(TestData.Stew.Id, default);
 
-        await Assert.That(async () => await recipes.AddFavouriteAsync(TestData.Stew.Id, jamie.Id, default)).Throws<NotFoundException>();
+        await Assert.That(async () => await core.JournalManager().AddFavouriteAsync(TestData.Stew.Id, jamie.Id, default)).Throws<NotFoundException>();
         await Assert.That(core.Favourites.Rows).IsEmpty();
     }
 
@@ -69,9 +69,9 @@ public class FavouriteTests
     public async Task Removing_a_person_removes_their_favourites()
     {
         var (core, jamie, chris) = Household();
-        var recipes = core.RecipeManager();
-        await recipes.AddFavouriteAsync(TestData.Stew.Id, jamie.Id, default);
-        await recipes.AddFavouriteAsync(TestData.Stew.Id, chris.Id, default);
+        var journal = core.JournalManager();
+        await journal.AddFavouriteAsync(TestData.Stew.Id, jamie.Id, default);
+        await journal.AddFavouriteAsync(TestData.Stew.Id, chris.Id, default);
 
         await core.AccountManager().RemoveUserAsync(chris.Id, jamie.Id, default);
 

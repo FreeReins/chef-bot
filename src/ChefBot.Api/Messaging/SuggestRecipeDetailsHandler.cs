@@ -13,11 +13,11 @@ namespace ChefBot.Api.Messaging;
 public static class SuggestRecipeDetailsHandler
 {
     public static async Task Handle(
-        SuggestRecipeDetails command, IRecipeManager recipes, ILogger<SuggestRecipeDetails> logger, CancellationToken cancellationToken)
+        SuggestRecipeDetails command, IRecipeImportManager imports, ILogger<SuggestRecipeDetails> logger, CancellationToken cancellationToken)
     {
         try
         {
-            await recipes.SuggestDetailsForSweepAsync(command, cancellationToken);
+            await imports.SuggestDetailsForSweepAsync(command, cancellationToken);
         }
         catch (AiUnavailableException exception) when (!exception.IsTransient)
         {

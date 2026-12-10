@@ -15,6 +15,6 @@ public static class HistoryEndpoints
     /// </summary>
     [WolverineGet("/api/history")]
     public static Task<HistoryResponse> Get(
-        DateOnly? before, int? months, [FromServices] IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.GetHistoryAsync(new HistoryRequest(before, months ?? 0), cancellationToken);
+        DateOnly? before, int? months, [FromServices] IJournalManager journal, CancellationToken cancellationToken) =>
+        journal.GetHistoryAsync(new HistoryRequest(before, months ?? 0), cancellationToken);
 }

@@ -1,0 +1,38 @@
+using ChefBot.Contracts.Services;
+using ChefBot.Recipes.Engines;
+using ChefBot.Recipes.Engines.Contracts;
+using ChefBot.Recipes.Engines.Transformation;
+using ChefBot.Recipes.Managers;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace ChefBot.Recipes;
+
+/// <summary>
+/// Wires up <see cref="IRecipeManager"/>, <see cref="IRecipeImportManager"/>, <see cref="IJournalManager"/> and the
+/// engines, recipe file formats and recipe page readers behind them.
+/// </summary>
+public static class RecipesRegistration
+{
+    public static IServiceCollection AddRecipes(this IServiceCollection services)
+    {
+        // Recipe file formats, chosen by file name ending and then by the first one that recognises the file.
+        // Add a line here for each new kind of file; put specific formats before general ones like JsonRecipeFormat.
+        services.AddSingleton<IRecipeFileFormat, MealieBackupFormat>();
+        services.AddSingleton<IRecipeFileFormat, JsonRecipeFormat>();
+        // Recipe page readers, chosen by the first that handles the page's address. Add a line here for each site
+        // reader in Engines/Transformation/Sites/, before SchemaOrgPage, which reads any site.
+        services.AddSingleton<SchemaRecipe>();
+        services.AddSingleton<IRecipePageReader, SchemaOrgPage>();
+        services.AddSingleton<TransformationEngine>();
+        services.AddSingleton<HistoryEngine>();
+        services.AddSingleton<AchievementEngine>();
+        // Reads through the accessors, so it lives per request.
+        services.AddScoped<RecipeValidationEngine>();
+
+        // One per request or message, sharing one database transaction.
+        services.AddScoped<IRecipeManager, RecipeManager>();
+        services.AddScoped<IRecipeImportManager, RecipeImportManager>();
+        services.AddScoped<IJournalManager, JournalManager>();
+        return services;
+    }
+}
