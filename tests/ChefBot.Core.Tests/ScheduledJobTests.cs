@@ -29,9 +29,9 @@ public class ScheduledJobTests
         core.Clock.Now = At(Tuesday, 9);
         core.Settings.Notifications.DailyTime = "07:30";
 
-        await core.MaintenanceManager().SendDueRemindersAsync(new SendDueReminders(), default);
+        await core.NotificationManager().SendDueRemindersAsync(new SendDueReminders(), default);
         var (message, at) = core.Messages.Scheduled.Single();
-        var stale = await core.MaintenanceManager().SendDueRemindersAsync(new SendDueReminders(At(Tuesday, 8)), default);
+        var stale = await core.NotificationManager().SendDueRemindersAsync(new SendDueReminders(At(Tuesday, 8)), default);
 
         await Assert.That(core.Settings.Notifications.LastDailyRunOn).IsEqualTo(Tuesday);
         await Assert.That(at).IsEqualTo(At(Tuesday.AddDays(1), 7, 30));
@@ -46,12 +46,12 @@ public class ScheduledJobTests
     {
         var core = new TestCore();
         core.Clock.Now = At(Tuesday, 6);
-        await core.MaintenanceManager().SendDueRemindersAsync(new SendDueReminders(), default);
+        await core.NotificationManager().SendDueRemindersAsync(new SendDueReminders(), default);
         var first = (SendDueReminders)core.Messages.Scheduled.Single().Message;
 
-        await core.MaintenanceManager().UpdateNotificationSettingsAsync(
+        await core.NotificationManager().UpdateNotificationSettingsAsync(
             new NotificationSettingsRequest(null, true, true, true, true, true, "06:30"), default);
-        var replaced = await core.MaintenanceManager().SendDueRemindersAsync(first, default);
+        var replaced = await core.NotificationManager().SendDueRemindersAsync(first, default);
 
         await Assert.That(core.Settings.Notifications.RemindersDueAt).IsEqualTo(At(Tuesday, 6, 30));
         await Assert.That(replaced).IsNull();

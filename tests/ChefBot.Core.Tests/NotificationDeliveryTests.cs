@@ -24,7 +24,7 @@ public class NotificationDeliveryTests
     {
         var core = Kitchen();
 
-        var run = await core.MaintenanceManager().SendTodayAsync(default);
+        var run = await core.NotificationManager().SendTodayAsync(default);
 
         var queued = core.Messages.Published.OfType<SendReminder>().ToList();
         await Assert.That(queued.Select(reminder => reminder.Type)).Contains(NotificationTypes.SlowCooker);
@@ -41,7 +41,7 @@ public class NotificationDeliveryTests
         var core = Kitchen();
         core.Settings.Notifications.SlowCooker = false;
 
-        await core.MaintenanceManager().SendTodayAsync(default);
+        await core.NotificationManager().SendTodayAsync(default);
 
         await Assert.That(core.Messages.Published.OfType<SendReminder>().Any(reminder => reminder.Type == NotificationTypes.SlowCooker)).IsFalse();
     }
@@ -51,7 +51,7 @@ public class NotificationDeliveryTests
     {
         var core = Kitchen();
 
-        var run = await core.MaintenanceManager().SendReminderAsync(new SendReminder(NotificationTypes.SlowCooker, Tuesday), default);
+        var run = await core.NotificationManager().SendReminderAsync(new SendReminder(NotificationTypes.SlowCooker, Tuesday), default);
 
         await Assert.That(run.Sent.Single()).IsEqualTo(NotificationTypes.SlowCooker);
         await Assert.That(core.Webhook.Sent.Single().Message.Contains(TestData.Stew.Name)).IsTrue();
@@ -62,7 +62,7 @@ public class NotificationDeliveryTests
     {
         var core = Kitchen();
 
-        var run = await core.MaintenanceManager().SendReminderAsync(new SendReminder(NotificationTypes.SlowCooker, Tuesday.AddDays(2)), default);
+        var run = await core.NotificationManager().SendReminderAsync(new SendReminder(NotificationTypes.SlowCooker, Tuesday.AddDays(2)), default);
 
         await Assert.That(run.Sent.Count).IsEqualTo(0);
         await Assert.That(core.Webhook.Sent.Count).IsEqualTo(0);
@@ -74,7 +74,7 @@ public class NotificationDeliveryTests
         var core = Kitchen();
         core.Webhook.Answer = new Delivery(false, "The webhook answered HTTP 503.", Transient: true);
 
-        await Assert.That(async () => await core.MaintenanceManager().SendReminderAsync(new SendReminder(NotificationTypes.SlowCooker, Tuesday), default))
+        await Assert.That(async () => await core.NotificationManager().SendReminderAsync(new SendReminder(NotificationTypes.SlowCooker, Tuesday), default))
             .Throws<TransientDeliveryException>();
     }
 
@@ -84,7 +84,7 @@ public class NotificationDeliveryTests
         var core = Kitchen();
         core.Webhook.Answer = new Delivery(false, "The webhook answered HTTP 404.");
 
-        var run = await core.MaintenanceManager().SendReminderAsync(new SendReminder(NotificationTypes.SlowCooker, Tuesday), default);
+        var run = await core.NotificationManager().SendReminderAsync(new SendReminder(NotificationTypes.SlowCooker, Tuesday), default);
 
         await Assert.That(run.Problems.Single().Contains("404")).IsTrue();
     }
@@ -95,9 +95,9 @@ public class NotificationDeliveryTests
         var core = Kitchen();
         var unlocked = new AchievementsUnlocked([new AchievementUnlockResponse(Guid.NewGuid(), AchievementKind.Dinners, 2, core.Clock.Now)]);
 
-        await core.MaintenanceManager().SendAchievementsAsync(unlocked, default);
+        await core.NotificationManager().SendAchievementsAsync(unlocked, default);
         core.Settings.Notifications.Achievements = false;
-        await core.MaintenanceManager().SendAchievementsAsync(unlocked, default);
+        await core.NotificationManager().SendAchievementsAsync(unlocked, default);
 
         await Assert.That(core.Webhook.Sent.Single().Title).IsEqualTo("New silver badge: Weeknight Hero");
     }

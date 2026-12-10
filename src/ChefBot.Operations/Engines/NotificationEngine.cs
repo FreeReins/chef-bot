@@ -4,7 +4,7 @@ using ChefBot.Contracts.Messages;
 using ChefBot.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
-namespace ChefBot.Core.Operations.Engines;
+namespace ChefBot.Operations.Engines;
 
 /// <summary>
 /// Works out what to tell the household and when: the "plan ready" message, the daily reminders, new achievements,

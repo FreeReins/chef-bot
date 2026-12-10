@@ -1,13 +1,13 @@
+using ChefBot.Accounts;
 using ChefBot.Contracts;
 using ChefBot.Contracts.Services;
-using ChefBot.Core.Accounts.Engines;
 using ChefBot.Core.Managers;
-using ChefBot.Core.Operations.Engines;
 using ChefBot.Core.Planning.Engines;
 using ChefBot.Core.Recipes.Engines;
 using ChefBot.Core.Recipes.Engines.Contracts;
 using ChefBot.Core.Recipes.Engines.Transformation;
 using ChefBot.Engines;
+using ChefBot.Operations;
 using ChefBot.ResourceAccess;
 using ChefBot.Utilities;
 using Microsoft.EntityFrameworkCore;
@@ -63,13 +63,9 @@ public static class CoreRegistration
         services.AddSingleton<PlanningEngine>();
         services.AddSingleton<ShoppingEngine>();
         services.AddSingleton<SuggestionEngine>();
-        services.AddSingleton<SecurityEngine>();
-        services.AddSingleton<NotificationEngine>();
         services.AddSingleton<CalendarEngine>();
         services.AddSingleton<HistoryEngine>();
         services.AddSingleton<AchievementEngine>();
-        services.AddScoped<AccountValidationEngine>();
-        services.AddScoped<OperationsValidationEngine>();
         services.AddScoped<PlanValidationEngine>();
         services.AddScoped<ShoppingValidationEngine>();
         services.AddScoped<RecipeValidationEngine>();
@@ -78,8 +74,10 @@ public static class CoreRegistration
         services.AddScoped<IPlanManager, PlanManager>();
         services.AddScoped<IPantryManager, PantryManager>();
         services.AddScoped<IRecipeManager, RecipeManager>();
-        services.AddScoped<IAccountManager, AccountManager>();
-        services.AddScoped<IMaintenanceManager, MaintenanceManager>();
+
+        // Subsystems in their own projects.
+        services.AddAccounts();
+        services.AddOperations();
 
         return services;
     }

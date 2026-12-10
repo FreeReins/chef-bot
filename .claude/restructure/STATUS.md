@@ -146,7 +146,33 @@ surprises, deviations from MAP.md, or "resume from …" if a session stopped ear
     `<Type>.<Area>.cs` partials.
   - Helper used for usings: insert then sort (System first, then ordinal), then `dotnet format style ChefBot.slnx
     --diagnostics IDE0005 --severity warn` to prune (~20 s).
-- [ ] 5. Accounts + Operations projects → [sessions/5-accounts-operations.md](sessions/5-accounts-operations.md)
+- [x] 5. Accounts + Operations projects → [sessions/5-accounts-operations.md](sessions/5-accounts-operations.md)
+  - 594 → 595 tests (new `Only_the_registration_is_public_in_the_subsystems`), 0 warnings. ChefBot.Core 10,206 → 8,513
+    lines; ChefBot.Accounts + ChefBot.Operations 1,729.
+  - **ChefBot.Accounts**: `AccountManager` (ApiTokens folded in, 361 lines), `Engines/` (SecurityEngine,
+    AccountValidationEngine, `Contracts/` NewLink, NewApiToken), `Mapping/AccountMapping`, `AccountsRegistration.AddAccounts()`.
+    AccountManager keeps `IInboxAccess`: `RemoveUserAsync` still clears the removed person's inbox (same commit).
+  - **ChefBot.Operations**: `NotificationManager` (inbox + webhook reminders, 255 lines), `MaintenanceManager` (advanced
+    settings, backups, AI models folded in: 241 lines, so **no AiManager**), `Engines/` (NotificationEngine,
+    OperationsValidationEngine, AiModelCheck), `Mapping/OperationsMapping`, `OperationsRegistration.AddOperations()`.
+    Both registrations also register their engines; those lines left CoreRegistration.
+  - Deviation from MAP §6: NotificationManager takes `IAdvancedSettingsAccess` (daily reminders use `ExpiringSoonDays`)
+    and **not** OperationsValidationEngine (it only calls its static `InboxNote`/`Webhook`). MaintenanceManager still
+    takes NotificationEngine for `BackupName`/`ExpiredBackups` (same subsystem, so fine; session 8 could move those
+    two into a backup engine if wanted).
+  - Neither csproj has package references; Core references both with `PrivateAssets="all"`, the test project directly.
+    Both are in the slnx and the Dockerfile. `INotificationManager` added to Api's `AlwaysUseServiceLocationFor` list.
+  - Queues unchanged: `SendDueRemindersHandler` is still on `MessageQueues.Maintenance` though it now calls
+    INotificationManager (moving it would change routing; session 8 may decide).
+  - ArchitectureTests: `Subsystems` array (add Recipes/Planning there in sessions 6–7: one line each);
+    `AllowedReferences` gives every subsystem `BelowSubsystems` and Core the subsystems too. `Layered()` = Core +
+    subsystems; `In("Managers")` = any `.Managers` namespace in those, `In("Engines")` = ChefBot.Engines + their
+    `.Engines` folders; the `Rule` scan and `Only_managers_commit_and_publish_messages` cover the subsystems.
+    `In()` now throws for an unknown area (only those four are used).
+  - Tests: `TestCore.NotificationManager()`; InboxTests use it (account setup via `core.AccountManager()`);
+    notification calls in NotificationDeliveryTests/ScheduledJobTests moved to it. ReminderAndBackupTests needed nothing.
+  - Docs: fixed the handler table in `docs/developers/messaging-and-scheduling.md`. **For session 8:** the manager
+    lists in `docs/developers/architecture.md` (l. 40) and CONTRIBUTING.md (l. 75) don't name NotificationManager.
 - [ ] 6. Recipes project → [sessions/6-recipes.md](sessions/6-recipes.md)
 - [ ] 7. Planning project → [sessions/7-planning.md](sessions/7-planning.md)
 - [ ] 8. Finish: tests, docs, AGENTS.md, skills, evals, clean up → [sessions/8-finish.md](sessions/8-finish.md)

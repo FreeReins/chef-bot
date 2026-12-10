@@ -1,10 +1,10 @@
 using System.Security.Cryptography;
 using System.Text;
+using ChefBot.Accounts.Engines.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Accounts.Engines.Contracts;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
-namespace ChefBot.Core.Accounts.Engines;
+namespace ChefBot.Accounts.Engines;
 
 /// <summary>
 /// The rules that keep accounts safe: counting wrong passwords and locking accounts, ending sessions when a

@@ -1,11 +1,13 @@
+using ChefBot.Accounts.Engines;
+using ChefBot.Accounts.Managers;
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Accounts.Engines;
 using ChefBot.Core.Managers;
-using ChefBot.Core.Operations.Engines;
 using ChefBot.Core.Planning.Engines;
 using ChefBot.Core.Recipes.Engines;
 using ChefBot.Engines;
+using ChefBot.Operations.Engines;
+using ChefBot.Operations.Managers;
 using ChefBot.ResourceAccess.Contracts.Services;
 using ChefBot.Utilities;
 using Microsoft.Extensions.DependencyInjection;
@@ -89,6 +91,8 @@ internal sealed class TestCore
     public AccountManager AccountManager() => Make<AccountManager>();
 
     public MaintenanceManager MaintenanceManager() => Make<MaintenanceManager>();
+
+    public NotificationManager NotificationManager() => Make<NotificationManager>();
 
     /// <summary>
     /// Does what the background handlers do in the app with the events published since the last call: writes the
@@ -186,6 +190,7 @@ internal sealed class TestCore
         services.AddTransient<MaintenanceManager>();
         services.AddTransient<RecipeManager>();
         services.AddTransient<AccountManager>();
+        services.AddTransient<NotificationManager>();
 
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
     }

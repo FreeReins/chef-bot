@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Operations: each person's inbox and the webhook reminders (NotificationManager, NotificationEngine), and backups,
+    the advanced settings and the AI models (MaintenanceManager). Internal apart from OperationsRegistration;
+    ChefBot.Core references it privately, so ChefBot.Api sees it only through the manager interfaces.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../ChefBot.Contracts/ChefBot.Contracts.csproj" />
+    <ProjectReference Include="../ChefBot.Utilities/ChefBot.Utilities.csproj" />
+    <ProjectReference Include="../ChefBot.ResourceAccess/ChefBot.ResourceAccess.csproj" />
+    <ProjectReference Include="../ChefBot.Engines/ChefBot.Engines.csproj" />
+  </ItemGroup>
+</Project>

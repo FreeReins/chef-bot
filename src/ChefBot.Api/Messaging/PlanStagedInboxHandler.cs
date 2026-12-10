@@ -10,6 +10,6 @@ namespace ChefBot.Api.Messaging;
 [StickyHandler(MessageQueues.Inbox)]
 public static class PlanStagedInboxHandler
 {
-    public static Task Handle(PlanStaged message, Envelope envelope, IAccountManager accounts, CancellationToken cancellationToken) =>
-        accounts.AnnouncePlanStagedAsync(message, envelope.Id, cancellationToken);
+    public static Task Handle(PlanStaged message, Envelope envelope, INotificationManager notifications, CancellationToken cancellationToken) =>
+        notifications.AnnouncePlanStagedAsync(message, envelope.Id, cancellationToken);
 }

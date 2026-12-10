@@ -31,6 +31,8 @@ COPY src/ChefBot.Contracts/ChefBot.Contracts.csproj src/ChefBot.Contracts/
 COPY src/ChefBot.Utilities/ChefBot.Utilities.csproj src/ChefBot.Utilities/
 COPY src/ChefBot.ResourceAccess/ChefBot.ResourceAccess.csproj src/ChefBot.ResourceAccess/
 COPY src/ChefBot.Engines/ChefBot.Engines.csproj src/ChefBot.Engines/
+COPY src/ChefBot.Accounts/ChefBot.Accounts.csproj src/ChefBot.Accounts/
+COPY src/ChefBot.Operations/ChefBot.Operations.csproj src/ChefBot.Operations/
 COPY src/ChefBot.Core/ChefBot.Core.csproj src/ChefBot.Core/
 COPY src/ChefBot.Api/ChefBot.Api.csproj src/ChefBot.Api/
 COPY tests/ChefBot.Core.Tests/ChefBot.Core.Tests.csproj tests/ChefBot.Core.Tests/

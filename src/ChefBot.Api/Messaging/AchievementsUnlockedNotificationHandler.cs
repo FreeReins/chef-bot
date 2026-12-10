@@ -10,9 +10,9 @@ namespace ChefBot.Api.Messaging;
 public static class AchievementsUnlockedNotificationHandler
 {
     public static async Task Handle(
-        AchievementsUnlocked message, IMaintenanceManager maintenance, ILogger<AchievementsUnlocked> logger, CancellationToken cancellationToken)
+        AchievementsUnlocked message, INotificationManager notifications, ILogger<AchievementsUnlocked> logger, CancellationToken cancellationToken)
     {
-        var run = await maintenance.SendAchievementsAsync(message, cancellationToken);
+        var run = await notifications.SendAchievementsAsync(message, cancellationToken);
         if (run.Problems.Count > 0)
         {
             logger.LogWarning("The achievements notification wasn't delivered: {Problems}", string.Join("; ", run.Problems));

@@ -2,41 +2,9 @@ using ChefBot.Contracts.Messages;
 
 namespace ChefBot.Contracts.Services;
 
-/// <summary>Reminders sent to the notification webhook, and backups of all of ChefBot's data.</summary>
+/// <summary>Backups of all of ChefBot's data, the advanced planning settings, and the AI models ChefBot may use.</summary>
 public interface IMaintenanceManager
 {
-    Task<NotificationSettingsResponse> GetNotificationSettingsAsync(CancellationToken cancellationToken);
-
-    /// <summary>Saves the webhook address, which reminders are wanted and when the daily ones go out.</summary>
-    Task<NotificationSettingsResponse> UpdateNotificationSettingsAsync(NotificationSettingsRequest request, CancellationToken cancellationToken);
-
-    /// <summary>Sends a sample notification so the receiving side can be checked.</summary>
-    Task<DeliveryResult> SendTestNotificationAsync(CancellationToken cancellationToken);
-
-    /// <summary>Announces a newly staged plan.</summary>
-    /// <exception cref="TransientDeliveryException">The webhook is unreachable for now; try again later.</exception>
-    Task<ReminderRun> SendPlanReadyAsync(PlanStaged staged, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Queues today's reminders now, whatever the time, and marks today's as done in the same step. Each one is
-    /// delivered on its own (<see cref="SendReminderAsync"/>); <see cref="ReminderRun.Sent"/> lists the ones queued.
-    /// </summary>
-    Task<ReminderRun> SendTodayAsync(CancellationToken cancellationToken);
-
-    /// <summary>Delivers one queued reminder, worded as things are now; nothing when it no longer applies.</summary>
-    /// <exception cref="TransientDeliveryException">The webhook is unreachable for now; try again later.</exception>
-    Task<ReminderRun> SendReminderAsync(SendReminder command, CancellationToken cancellationToken);
-
-    /// <summary>Announces new achievement tiers and chef ranks, when the household wants that.</summary>
-    /// <exception cref="TransientDeliveryException">The webhook is unreachable for now; try again later.</exception>
-    Task<ReminderRun> SendAchievementsAsync(AchievementsUnlocked unlocked, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Queues today's reminders if their time has come and they haven't gone out yet today (null when not due), then
-    /// schedules the next check. A check that isn't the one saved as due does nothing, so only one is ever waiting.
-    /// </summary>
-    Task<ReminderRun?> SendDueRemindersAsync(SendDueReminders command, CancellationToken cancellationToken);
-
     /// <summary>How plans weigh repeats, expiring food and perishables, and the words that sort imported recipes.</summary>
     Task<AdvancedSettingsResponse> GetAdvancedSettingsAsync(CancellationToken cancellationToken);
 

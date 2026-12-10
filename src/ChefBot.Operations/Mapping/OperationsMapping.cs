@@ -2,7 +2,7 @@ using ChefBot.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;
 
-namespace ChefBot.Core.Operations.Mapping;
+namespace ChefBot.Operations.Mapping;
 
 /// <summary>
 /// Turns the advanced, notification and AI settings, backups and webhook deliveries into responses, and AI

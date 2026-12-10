@@ -1,7 +1,7 @@
 using ChefBot.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
-namespace ChefBot.Core.Accounts.Mapping;
+namespace ChefBot.Accounts.Mapping;
 
 /// <summary>
 /// Turns accounts, sessions, API tokens and the sign-in rules into responses.

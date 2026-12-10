@@ -4,7 +4,7 @@ using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
 using ChefBot.Utilities;
 
-namespace ChefBot.Core.Accounts.Engines;
+namespace ChefBot.Accounts.Engines;
 
 /// <summary>
 /// Checks on setup, accounts, passwords, invite links, API tokens and the sign-in rules.
