@@ -26,8 +26,18 @@ Goal: tests, docs and agent tooling describe the new shape, and the temporary re
    run-one-test-class). Then follow `.claude/skills/tune-agents-md/SKILL.md` and compare with
    `evals/agents-md/baseline.yaml`. Report the token cost and pass rate before and after.
 7. `podman build -t chefbot-check .` once (default target).
-8. **Clean up:** delete `.claude/restructure/` and `.claude/skills/restructure/`. Remove the restructure memory
+8. **Review calls to more than one manager, with the owner.** The splits in sessions 5–7 can leave an endpoint,
+   handler or MCP tool method that calls two managers. List every such method in `src/ChefBot.Api` (Endpoints,
+   Messaging, Mcp): a method whose body calls through two different `I*Manager`s, counting a tool class's
+   constructor-injected managers and any private helper the method calls. For each, give the file:method, the
+   managers and the calls, and the options (keep it, e.g. a read-only lookup; add the method to the one manager; change
+   the request, which counts as an HTTP/MCP change). Known so far: `RecipeTools.ImportRecipeFromUrl` (MCP
+   `import_recipe_from_url`) resolves the cookbook name via `IRecipeManager.ListCookbooksAsync`, then calls
+   `IRecipeImportManager.ImportFromWebAsync` (STATUS, session 6). Stop and let the owner decide each one; make only
+   the changes they choose. Note the decisions in STATUS before step 9 deletes it, and carry any rule that comes out of
+   it into AGENTS.md.
+9. **Clean up:** delete `.claude/restructure/` and `.claude/skills/restructure/`. Remove the restructure memory
    pointer (the memory file and its MEMORY.md line).
 
-Done when: `scripts/check.sh` is clean, the eval is no worse than baseline, `grep -rn 'partial' AGENTS.md CONTRIBUTING.md docs/developers`
+Done when: `scripts/check.sh` is clean, the eval is no worse than baseline, the owner has decided every multi-manager call (step 8), `grep -rn 'partial' AGENTS.md CONTRIBUTING.md docs/developers`
 finds nothing about splitting classes, and the owner has clicked through the app once (`./dev.sh`, run by them).

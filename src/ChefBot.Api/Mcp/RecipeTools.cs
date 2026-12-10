@@ -8,7 +8,7 @@ namespace ChefBot.Api.Mcp;
 
 /// <summary>MCP tools for the household's recipe library.</summary>
 [McpServerToolType]
-public sealed class RecipeTools(IRecipeManager recipes)
+public sealed class RecipeTools(IRecipeManager recipes, IRecipeImportManager imports)
 {
     [McpServerTool(Name = "search_recipes", ReadOnly = true, Idempotent = true)]
     [Description("Searches the household's recipe library. Each word of the query must appear in a recipe's name, ingredients or tags, and every filter given must match. An empty query lists every recipe. Each result names the people who have it as a favourite. Results come a page at a time.")]
@@ -47,7 +47,7 @@ public sealed class RecipeTools(IRecipeManager recipes)
         [Description("The recipe page's address, such as https://example.com/recipes/soup.")] string url,
         [Description("A cookbook to put the recipe in, by name, from list_cookbooks. Leave empty for none.")] string? cookbook = null,
         CancellationToken cancellationToken = default) =>
-        McpErrors.Explain(async () => await recipes.ImportFromWebAsync(
+        McpErrors.Explain(async () => await imports.ImportFromWebAsync(
             new WebRecipeRequest(url, await CookbookIdAsync(cookbook, cancellationToken)), cancellationToken));
 
     /// <summary>The id of the cookbook with this name, in any case; null when no name is given.</summary>

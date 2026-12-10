@@ -114,14 +114,14 @@ public static class RecipeEndpoints
     /// </summary>
     [WolverinePut("/api/recipes/{id}/favourite")]
     public static Task<RecipeSummaryResponse> AddFavourite(
-        Guid id, ClaimsPrincipal principal, [FromServices] IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.AddFavouriteAsync(id, Sessions.RequireUserId(principal), cancellationToken);
+        Guid id, ClaimsPrincipal principal, [FromServices] IJournalManager journal, CancellationToken cancellationToken) =>
+        journal.AddFavouriteAsync(id, Sessions.RequireUserId(principal), cancellationToken);
 
     /// <summary>Takes a recipe off the signed-in person's favourites, and gives back the recipe's summary.</summary>
     [WolverineDelete("/api/recipes/{id}/favourite")]
     public static Task<RecipeSummaryResponse> RemoveFavourite(
-        Guid id, ClaimsPrincipal principal, [FromServices] IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.RemoveFavouriteAsync(id, Sessions.RequireUserId(principal), cancellationToken);
+        Guid id, ClaimsPrincipal principal, [FromServices] IJournalManager journal, CancellationToken cancellationToken) =>
+        journal.RemoveFavouriteAsync(id, Sessions.RequireUserId(principal), cancellationToken);
 
     /// <summary>
     /// A recipe photo, as an image file. A photo's bytes never change once stored (replacing one gives it a new
@@ -150,8 +150,8 @@ public static class RecipeEndpoints
 
     /// <summary>The kinds of recipe file that can be imported.</summary>
     [WolverineGet("/api/recipes/import/formats")]
-    public static IReadOnlyList<RecipeFileFormatResponse> FileFormats([FromServices] IRecipeManager recipes) =>
-        recipes.GetFileFormats();
+    public static IReadOnlyList<RecipeFileFormatResponse> FileFormats([FromServices] IRecipeImportManager imports) =>
+        imports.GetFileFormats();
 
     /// <summary>
     /// Adds the recipes in a file, read with the format its name ending belongs to. Recipes whose name is
@@ -159,8 +159,8 @@ public static class RecipeEndpoints
     /// </summary>
     [WolverinePost("/api/recipes/import/file")]
     public static Task<FileImportResult> ImportFile(
-        ImportFileRequest request, [FromServices] IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.ImportFileAsync(request, cancellationToken);
+        ImportFileRequest request, [FromServices] IRecipeImportManager imports, CancellationToken cancellationToken) =>
+        imports.ImportFileAsync(request, cancellationToken);
 
     /// <summary>
     /// Adds the recipes in an archive sent as the raw request body, with their photos: today a Mealie backup .zip
@@ -172,7 +172,7 @@ public static class RecipeEndpoints
         [FromQuery] string? fileName,
         [FromQuery] Guid? cookbook,
         HttpContext http,
-        [FromServices] IRecipeManager recipes,
+        [FromServices] IRecipeImportManager imports,
         CancellationToken cancellationToken)
     {
         if (http.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
@@ -185,7 +185,7 @@ public static class RecipeEndpoints
             Path.GetTempFileName(), FileMode.Create, FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.DeleteOnClose);
         await http.Request.Body.CopyToAsync(copy, cancellationToken);
         copy.Position = 0;
-        return await recipes.ImportArchiveAsync(fileName ?? string.Empty, copy, cookbook, cancellationToken);
+        return await imports.ImportArchiveAsync(fileName ?? string.Empty, copy, cookbook, cancellationToken);
     }
 
     /// <summary>
@@ -196,8 +196,8 @@ public static class RecipeEndpoints
     /// </summary>
     [WolverinePost("/api/recipes/import/web")]
     public static Task<WebImportResponse> ImportFromWeb(
-        WebRecipeRequest request, [FromServices] IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.ImportFromWebAsync(request, cancellationToken);
+        WebRecipeRequest request, [FromServices] IRecipeImportManager imports, CancellationToken cancellationToken) =>
+        imports.ImportFromWebAsync(request, cancellationToken);
 
     /// <summary>
     /// Reads a recipe from photos with the AI model chosen for reading photos: <c>{"photos": ["base64…"]}</c>, up to
@@ -207,21 +207,21 @@ public static class RecipeEndpoints
     /// </summary>
     [WolverinePost("/api/recipes/import/photo")]
     public static Task<RecipePhotoResponse> ReadPhoto(
-        RecipePhotoRequest request, [FromServices] IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.ReadRecipePhotoAsync(request, cancellationToken);
+        RecipePhotoRequest request, [FromServices] IRecipeImportManager imports, CancellationToken cancellationToken) =>
+        imports.ReadRecipePhotoAsync(request, cancellationToken);
 
     /// <summary>Setup wizard: the sample recipes, with their ingredients, marked when already in the library. Admins only.</summary>
     [Authorize(Policy = Sessions.AdminPolicy)]
     [WolverineGet("/api/setup/samples")]
-    public static Task<IReadOnlyList<SampleRecipeResponse>> Samples([FromServices] IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.GetSamplesAsync(cancellationToken);
+    public static Task<IReadOnlyList<SampleRecipeResponse>> Samples([FromServices] IRecipeImportManager imports, CancellationToken cancellationToken) =>
+        imports.GetSamplesAsync(cancellationToken);
 
     /// <summary>Setup wizard: adds the chosen samples to the library. Names already in the library are skipped. Admins only.</summary>
     [Authorize(Policy = Sessions.AdminPolicy)]
     [WolverinePost("/api/setup/samples")]
     public static Task<AddSamplesResponse> AddSamples(
-        AddSamplesRequest request, [FromServices] IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.AddSamplesAsync(request, cancellationToken);
+        AddSamplesRequest request, [FromServices] IRecipeImportManager imports, CancellationToken cancellationToken) =>
+        imports.AddSamplesAsync(request, cancellationToken);
 
     internal static IResult Download(RecipeExportFile file) => Results.File(file.Data, file.ContentType, file.FileName);
 

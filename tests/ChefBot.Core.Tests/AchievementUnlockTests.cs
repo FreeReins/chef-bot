@@ -1,5 +1,5 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Recipes.Engines;
+using ChefBot.Recipes.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Tests;
@@ -62,7 +62,7 @@ public class AchievementUnlockTests
     {
         var (core, _) = Kitchen();
 
-        var announced = await core.RecipeManager().CheckAchievementsAsync(null, default);
+        var announced = await core.JournalManager().CheckAchievementsAsync(null, default);
 
         await Assert.That(announced.Count).IsEqualTo(0);
         await Assert.That(core.Achievements.Rows.Count).IsGreaterThan(1);
@@ -76,10 +76,10 @@ public class AchievementUnlockTests
     {
         var core = new TestCore();
         core.Clock.Now = Now;
-        await core.RecipeManager().CheckAchievementsAsync(null, default);
+        await core.JournalManager().CheckAchievementsAsync(null, default);
         core.Recipes.Rows.Add(TestData.Library[0]);
 
-        var announced = await core.RecipeManager().CheckAchievementsAsync(null, default);
+        var announced = await core.JournalManager().CheckAchievementsAsync(null, default);
 
         await Assert.That(announced.Single().Kind).IsEqualTo(AchievementKind.FirstRecipe);
     }
@@ -88,11 +88,11 @@ public class AchievementUnlockTests
     public async Task A_new_tier_is_saved_and_announced_once_however_often_the_check_runs()
     {
         var (core, cook) = Kitchen();
-        await core.RecipeManager().CheckAchievementsAsync(null, default);
-        await core.RecipeManager().AddFavouriteAsync(TestData.Library[0].Id, cook.Id, default);
+        await core.JournalManager().CheckAchievementsAsync(null, default);
+        await core.JournalManager().AddFavouriteAsync(TestData.Library[0].Id, cook.Id, default);
 
-        var first = await core.RecipeManager().CheckAchievementsAsync(Guid.NewGuid(), default);
-        var again = await core.RecipeManager().CheckAchievementsAsync(Guid.NewGuid(), default);
+        var first = await core.JournalManager().CheckAchievementsAsync(Guid.NewGuid(), default);
+        var again = await core.JournalManager().CheckAchievementsAsync(Guid.NewGuid(), default);
 
         await Assert.That(first.Single().Kind).IsEqualTo(AchievementKind.FirstFavourite);
         await Assert.That(again.Count).IsEqualTo(0);
@@ -106,14 +106,14 @@ public class AchievementUnlockTests
         var (core, cook) = Kitchen();
         var other = new UserAccount { Username = "alex", DisplayName = "Alex" };
         core.Accounts.Users.Add(other);
-        await core.RecipeManager().CheckAchievementsAsync(null, default);
-        await core.RecipeManager().AddFavouriteAsync(TestData.Library[0].Id, cook.Id, default);
-        var unlock = (await core.RecipeManager().CheckAchievementsAsync(null, default)).Single();
+        await core.JournalManager().CheckAchievementsAsync(null, default);
+        await core.JournalManager().AddFavouriteAsync(TestData.Library[0].Id, cook.Id, default);
+        var unlock = (await core.JournalManager().CheckAchievementsAsync(null, default)).Single();
 
-        var before = await core.RecipeManager().GetAchievementsAsync(cook.Id, default);
-        await core.RecipeManager().MarkAchievementsSeenAsync(cook.Id, new AchievementsSeenRequest(unlock.Id), default);
-        var after = await core.RecipeManager().GetAchievementsAsync(cook.Id, default);
-        var otherView = await core.RecipeManager().GetAchievementsAsync(other.Id, default);
+        var before = await core.JournalManager().GetAchievementsAsync(cook.Id, default);
+        await core.JournalManager().MarkAchievementsSeenAsync(cook.Id, new AchievementsSeenRequest(unlock.Id), default);
+        var after = await core.JournalManager().GetAchievementsAsync(cook.Id, default);
+        var otherView = await core.JournalManager().GetAchievementsAsync(other.Id, default);
 
         await Assert.That(before.Unseen.Single().Id).IsEqualTo(unlock.Id);
         await Assert.That(after.Unseen.Count).IsEqualTo(0);
@@ -125,7 +125,7 @@ public class AchievementUnlockTests
     {
         var (core, cook) = Kitchen();
 
-        await core.RecipeManager().AddFavouriteAsync(TestData.Library[0].Id, cook.Id, default);
+        await core.JournalManager().AddFavouriteAsync(TestData.Library[0].Id, cook.Id, default);
 
         await Assert.That(core.Messages.Published.OfType<RecipeFavourited>().Single().UserId).IsEqualTo(cook.Id);
         await Assert.That(core.Messages.Commits).IsEqualTo(1);

@@ -1,6 +1,6 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Recipes.Engines.Transformation;
+using ChefBot.Recipes.Engines.Transformation;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Tests;
@@ -35,7 +35,7 @@ public class RecipePhotoTests
     {
         var core = WithModels();
 
-        var read = await core.RecipeManager().ReadRecipePhotoAsync(new([Jpeg, Jpeg]), default);
+        var read = await core.RecipeImportManager().ReadRecipePhotoAsync(new([Jpeg, Jpeg]), default);
 
         await Assert.That(read.ReadWith).IsEqualTo("Claude");
         await Assert.That(read.Draft.Name).IsEqualTo("Grandma's Oat Cookies");
@@ -56,7 +56,7 @@ public class RecipePhotoTests
     {
         var core = WithModels(photoModel: true);
 
-        var read = await core.RecipeManager().ReadRecipePhotoAsync(new([Jpeg]), default);
+        var read = await core.RecipeImportManager().ReadRecipePhotoAsync(new([Jpeg]), default);
 
         await Assert.That(read.ReadWith).IsEqualTo("Ollama");
     }
@@ -66,7 +66,7 @@ public class RecipePhotoTests
     {
         var core = new TestCore();
 
-        var error = (await TestData.Caught<RuleViolationException>(() => core.RecipeManager().ReadRecipePhotoAsync(new([Jpeg]), default)))!;
+        var error = (await TestData.Caught<RuleViolationException>(() => core.RecipeImportManager().ReadRecipePhotoAsync(new([Jpeg]), default)))!;
 
         await Assert.That(error.Message).Contains("Settings, AI assistants");
     }
@@ -74,11 +74,11 @@ public class RecipePhotoTests
     [Test]
     public async Task Photos_must_be_one_to_four_images()
     {
-        var recipes = WithModels().RecipeManager();
+        var imports = WithModels().RecipeImportManager();
 
-        var none = (await TestData.Caught<RuleViolationException>(() => recipes.ReadRecipePhotoAsync(new([]), default)))!;
-        var many = (await TestData.Caught<RuleViolationException>(() => recipes.ReadRecipePhotoAsync(new([Jpeg, Jpeg, Jpeg, Jpeg, Jpeg]), default)))!;
-        var text = (await TestData.Caught<RuleViolationException>(() => recipes.ReadRecipePhotoAsync(new(["hello"u8.ToArray()]), default)))!;
+        var none = (await TestData.Caught<RuleViolationException>(() => imports.ReadRecipePhotoAsync(new([]), default)))!;
+        var many = (await TestData.Caught<RuleViolationException>(() => imports.ReadRecipePhotoAsync(new([Jpeg, Jpeg, Jpeg, Jpeg, Jpeg]), default)))!;
+        var text = (await TestData.Caught<RuleViolationException>(() => imports.ReadRecipePhotoAsync(new(["hello"u8.ToArray()]), default)))!;
 
         await Assert.That(none.Message).Contains("Choose a photo");
         await Assert.That(many.Message).Contains("up to 4");
@@ -91,7 +91,7 @@ public class RecipePhotoTests
         var core = WithModels();
         core.Ai.Answers[RecipePhotoPrompt.SchemaName] = """{"found":false,"name":"","ingredients":[]}""";
 
-        var error = (await TestData.Caught<RuleViolationException>(() => core.RecipeManager().ReadRecipePhotoAsync(new([Jpeg]), default)))!;
+        var error = (await TestData.Caught<RuleViolationException>(() => core.RecipeImportManager().ReadRecipePhotoAsync(new([Jpeg]), default)))!;
 
         await Assert.That(error.Message).Contains("sharper photo");
     }
@@ -102,7 +102,7 @@ public class RecipePhotoTests
         var core = WithModels();
         core.Ai.Failure = new AiUnavailableException("Claude is busy or couldn't be reached. Try again later.", true);
 
-        var error = (await TestData.Caught<AiUnavailableException>(() => core.RecipeManager().ReadRecipePhotoAsync(new([Jpeg]), default)))!;
+        var error = (await TestData.Caught<AiUnavailableException>(() => core.RecipeImportManager().ReadRecipePhotoAsync(new([Jpeg]), default)))!;
 
         await Assert.That(error.IsTransient).IsTrue();
     }

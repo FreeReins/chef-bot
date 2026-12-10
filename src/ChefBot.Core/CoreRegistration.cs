@@ -3,11 +3,9 @@ using ChefBot.Contracts;
 using ChefBot.Contracts.Services;
 using ChefBot.Core.Managers;
 using ChefBot.Core.Planning.Engines;
-using ChefBot.Core.Recipes.Engines;
-using ChefBot.Core.Recipes.Engines.Contracts;
-using ChefBot.Core.Recipes.Engines.Transformation;
 using ChefBot.Engines;
 using ChefBot.Operations;
+using ChefBot.Recipes;
 using ChefBot.ResourceAccess;
 using ChefBot.Utilities;
 using Microsoft.EntityFrameworkCore;
@@ -50,34 +48,22 @@ public static class CoreRegistration
 
         // Engines. They hold no state; the validation engines read through the accessors, so they live per request.
         services.AddEngines();
-        // Recipe file formats, chosen by file name ending and then by the first one that recognises the file.
-        // Add a line here for each new kind of file; put specific formats before general ones like JsonRecipeFormat.
-        services.AddSingleton<IRecipeFileFormat, MealieBackupFormat>();
-        services.AddSingleton<IRecipeFileFormat, JsonRecipeFormat>();
-        // Recipe page readers, chosen by the first that handles the page's address. Add a line here for each site
-        // reader in Recipes/Engines/Transformation/Sites/, before SchemaOrgPage, which reads any site.
-        services.AddSingleton<SchemaRecipe>();
-        services.AddSingleton<IRecipePageReader, SchemaOrgPage>();
-        services.AddSingleton<TransformationEngine>();
         services.AddSingleton<IngredientEngine>();
         services.AddSingleton<PlanningEngine>();
         services.AddSingleton<ShoppingEngine>();
         services.AddSingleton<SuggestionEngine>();
         services.AddSingleton<CalendarEngine>();
-        services.AddSingleton<HistoryEngine>();
-        services.AddSingleton<AchievementEngine>();
         services.AddScoped<PlanValidationEngine>();
         services.AddScoped<ShoppingValidationEngine>();
-        services.AddScoped<RecipeValidationEngine>();
 
         // Managers: one per request or message, sharing one database transaction.
         services.AddScoped<IPlanManager, PlanManager>();
         services.AddScoped<IPantryManager, PantryManager>();
-        services.AddScoped<IRecipeManager, RecipeManager>();
 
         // Subsystems in their own projects.
         services.AddAccounts();
         services.AddOperations();
+        services.AddRecipes();
 
         return services;
     }

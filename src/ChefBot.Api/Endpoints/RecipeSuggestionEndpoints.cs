@@ -15,13 +15,13 @@ public static class RecipeSuggestionEndpoints
     /// reached or refuses.
     /// </summary>
     [WolverinePost("/api/recipes/{id}/suggestion")]
-    public static Task<RecipeSuggestionResponse> Suggest(Guid id, [FromServices] IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.SuggestDetailsAsync(id, cancellationToken);
+    public static Task<RecipeSuggestionResponse> Suggest(Guid id, [FromServices] IRecipeImportManager imports, CancellationToken cancellationToken) =>
+        imports.SuggestDetailsAsync(id, cancellationToken);
 
     /// <summary>The recipe's suggestions, with <c>stale</c> true when the recipe changed after they were made. Answers 404 when it has none.</summary>
     [WolverineGet("/api/recipes/{id}/suggestion")]
-    public static Task<RecipeSuggestionResponse> Get(Guid id, [FromServices] IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.GetSuggestionAsync(id, cancellationToken);
+    public static Task<RecipeSuggestionResponse> Get(Guid id, [FromServices] IRecipeImportManager imports, CancellationToken cancellationToken) =>
+        imports.GetSuggestionAsync(id, cancellationToken);
 
     /// <summary>
     /// Makes the chosen changes, <c>{"changeIds": [1, 3]}</c>, to the recipe and returns it. Answers 409 when the recipe
@@ -29,19 +29,19 @@ public static class RecipeSuggestionEndpoints
     /// </summary>
     [WolverinePost("/api/recipes/{id}/suggestion/apply")]
     public static Task<RecipeResponse> Apply(
-        Guid id, ApplySuggestionRequest request, [FromServices] IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.ApplySuggestionAsync(id, request, cancellationToken);
+        Guid id, ApplySuggestionRequest request, [FromServices] IRecipeImportManager imports, CancellationToken cancellationToken) =>
+        imports.ApplySuggestionAsync(id, request, cancellationToken);
 
     /// <summary>Keeps the recipe as it is and sets the suggestions aside.</summary>
     [WolverineDelete("/api/recipes/{id}/suggestion")]
-    public static Task Dismiss(Guid id, [FromServices] IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.DismissSuggestionAsync(id, cancellationToken);
+    public static Task Dismiss(Guid id, [FromServices] IRecipeImportManager imports, CancellationToken cancellationToken) =>
+        imports.DismissSuggestionAsync(id, cancellationToken);
 
     /// <summary>How many recipes are missing details, how many have suggestions waiting, and which model would look.</summary>
     [Authorize(Policy = Sessions.AdminPolicy)]
     [WolverineGet("/api/ai/sweeps/recipe-details")]
-    public static Task<DetailsSweepStatusResponse> SweepStatus([FromServices] IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.GetDetailsSweepAsync(cancellationToken);
+    public static Task<DetailsSweepStatusResponse> SweepStatus([FromServices] IRecipeImportManager imports, CancellationToken cancellationToken) =>
+        imports.GetDetailsSweepAsync(cancellationToken);
 
     /// <summary>
     /// Queues every recipe missing details for the AI model to look at in the background. Each recipe is sent to the
@@ -49,6 +49,6 @@ public static class RecipeSuggestionEndpoints
     /// </summary>
     [Authorize(Policy = Sessions.AdminPolicy)]
     [WolverinePost("/api/ai/sweeps/recipe-details")]
-    public static Task<DetailsSweepResponse> StartSweep([FromServices] IRecipeManager recipes, CancellationToken cancellationToken) =>
-        recipes.StartDetailsSweepAsync(cancellationToken);
+    public static Task<DetailsSweepResponse> StartSweep([FromServices] IRecipeImportManager imports, CancellationToken cancellationToken) =>
+        imports.StartDetailsSweepAsync(cancellationToken);
 }

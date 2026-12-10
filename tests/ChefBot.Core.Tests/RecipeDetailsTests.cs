@@ -123,7 +123,7 @@ public class RecipeDetailsTests
         stew.Images.Add(new RecipeImage { SourceUrl = "https://img/missing.png" });
         core.Recipes.Rows.Add(stew);
 
-        var problems = await core.RecipeManager().FetchImagesAsync(new FetchRecipeImages(stew.Id), CancellationToken.None);
+        var problems = await core.RecipeImportManager().FetchImagesAsync(new FetchRecipeImages(stew.Id), CancellationToken.None);
 
         var stored = core.Recipes.Rows.Single();
         await Assert.That(problems.Single()).Contains("missing.png");

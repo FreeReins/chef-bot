@@ -1,5 +1,5 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Recipes.Engines;
+using ChefBot.Recipes.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Tests;
@@ -104,9 +104,9 @@ public class AchievementTests
         core.Accounts.Users.Add(cook);
 
         var plan = await core.PlanManager().StageAsync(new StagePlanRequest(), default);
-        var staged = await core.RecipeManager().GetAchievementsAsync(cook.Id, default);
+        var staged = await core.JournalManager().GetAchievementsAsync(cook.Id, default);
         await core.PlanManager().ConfirmAsync(plan.Id, default);
-        var confirmed = await core.RecipeManager().GetAchievementsAsync(cook.Id, default);
+        var confirmed = await core.JournalManager().GetAchievementsAsync(cook.Id, default);
 
         await Assert.That(Find(staged, AchievementKind.FirstPlan).Tier).IsEqualTo(1);
         await Assert.That(Find(staged, AchievementKind.PlanConfirmed).Tier).IsEqualTo(0);

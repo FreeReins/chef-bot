@@ -6,6 +6,7 @@
     <Project Path="src/ChefBot.Core/ChefBot.Core.csproj" />
     <Project Path="src/ChefBot.Engines/ChefBot.Engines.csproj" />
     <Project Path="src/ChefBot.Operations/ChefBot.Operations.csproj" />
+    <Project Path="src/ChefBot.Recipes/ChefBot.Recipes.csproj" />
     <Project Path="src/ChefBot.ResourceAccess/ChefBot.ResourceAccess.csproj" />
     <Project Path="src/ChefBot.Utilities/ChefBot.Utilities.csproj" />
   </Folder>

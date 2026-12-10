@@ -1,7 +1,8 @@
 using System.Net;
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Recipes.Engines.Transformation;
+using ChefBot.Recipes.Engines.Transformation;
+using ChefBot.Recipes.Managers;
 using ChefBot.ResourceAccess;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
@@ -36,11 +37,11 @@ public class WebRecipeTests
         return Reader.ReadPage(Reader.PageReader(address), address, new WebPage(address, html));
     }
 
-    private static (TestCore Core, Managers.RecipeManager Recipes) WithPage(string url, string html)
+    private static (TestCore Core, RecipeImportManager Imports) WithPage(string url, string html)
     {
         var core = new TestCore();
         core.Web.Pages[url] = html;
-        return (core, core.RecipeManager());
+        return (core, core.RecipeImportManager());
     }
 
     [Test]
@@ -128,9 +129,9 @@ public class WebRecipeTests
     [Test]
     public async Task Importing_a_page_saves_the_recipe_and_asks_for_its_photos()
     {
-        var (core, recipes) = WithPage(SoupUrl, JsonLdPage(Soup));
+        var (core, imports) = WithPage(SoupUrl, JsonLdPage(Soup));
 
-        var result = await recipes.ImportFromWebAsync(new WebRecipeRequest(" blog.example/recipes/soup "), CancellationToken.None);
+        var result = await imports.ImportFromWebAsync(new WebRecipeRequest(" blog.example/recipes/soup "), CancellationToken.None);
 
         var saved = core.Recipes.Rows.Single();
         await Assert.That(core.Web.Requested.Single().AbsoluteUri).IsEqualTo(SoupUrl);
@@ -145,14 +146,14 @@ public class WebRecipeTests
     [Test]
     public async Task The_same_page_or_name_is_not_imported_twice()
     {
-        var (core, recipes) = WithPage(SoupUrl, JsonLdPage(Soup));
+        var (core, imports) = WithPage(SoupUrl, JsonLdPage(Soup));
         core.Web.Pages["https://other.example/soup"] = JsonLdPage(Soup);
-        await recipes.ImportFromWebAsync(new WebRecipeRequest(SoupUrl), CancellationToken.None);
+        await imports.ImportFromWebAsync(new WebRecipeRequest(SoupUrl), CancellationToken.None);
 
         var samePage = await TestData.Caught<ConflictException>(() =>
-            core.RecipeManager().ImportFromWebAsync(new WebRecipeRequest("https://www.blog.example/recipes/soup/"), CancellationToken.None));
+            core.RecipeImportManager().ImportFromWebAsync(new WebRecipeRequest("https://www.blog.example/recipes/soup/"), CancellationToken.None));
         var sameName = await TestData.Caught<ConflictException>(() =>
-            core.RecipeManager().ImportFromWebAsync(new WebRecipeRequest("https://other.example/soup"), CancellationToken.None));
+            core.RecipeImportManager().ImportFromWebAsync(new WebRecipeRequest("https://other.example/soup"), CancellationToken.None));
 
         await Assert.That(samePage?.Message).Contains("That page is already in your recipes");
         await Assert.That(sameName?.Message).Contains("Tomato & Basil Soup is already in your recipes");
@@ -166,9 +167,9 @@ public class WebRecipeTests
     [Arguments("ftp://blog.example/soup")]
     public async Task An_address_that_isnt_a_web_page_is_refused(string url)
     {
-        var (core, recipes) = WithPage(SoupUrl, JsonLdPage(Soup));
+        var (core, imports) = WithPage(SoupUrl, JsonLdPage(Soup));
 
-        var error = await TestData.Caught<RuleViolationException>(() => recipes.ImportFromWebAsync(new WebRecipeRequest(url), CancellationToken.None));
+        var error = await TestData.Caught<RuleViolationException>(() => imports.ImportFromWebAsync(new WebRecipeRequest(url), CancellationToken.None));
 
         await Assert.That(error).IsNotNull();
         await Assert.That(core.Web.Requested.Count).IsEqualTo(0);

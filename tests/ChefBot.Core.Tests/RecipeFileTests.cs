@@ -1,6 +1,6 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Recipes.Engines.Transformation;
+using ChefBot.Recipes.Engines.Transformation;
 
 namespace ChefBot.Core.Tests;
 

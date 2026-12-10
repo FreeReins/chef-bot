@@ -6,8 +6,6 @@
   <ItemGroup>
     <PackageReference Include="WolverineFx" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <!-- Reads recipe web pages: their JSON-LD, microdata, and the HTML that site readers pick apart. -->
-    <PackageReference Include="AngleSharp" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="WolverineFx.EntityFrameworkCore" />
     <PackageReference Include="WolverineFx.Postgresql" />
@@ -20,5 +18,6 @@
     <ProjectReference Include="../ChefBot.Engines/ChefBot.Engines.csproj" PrivateAssets="all" />
     <ProjectReference Include="../ChefBot.Accounts/ChefBot.Accounts.csproj" PrivateAssets="all" />
     <ProjectReference Include="../ChefBot.Operations/ChefBot.Operations.csproj" PrivateAssets="all" />
+    <ProjectReference Include="../ChefBot.Recipes/ChefBot.Recipes.csproj" PrivateAssets="all" />
   </ItemGroup>
 </Project>

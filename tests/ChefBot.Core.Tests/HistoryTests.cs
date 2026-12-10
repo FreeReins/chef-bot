@@ -1,5 +1,5 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Recipes.Engines;
+using ChefBot.Recipes.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Tests;
@@ -204,15 +204,15 @@ public class HistoryTests
         core.Recipes.Rows.AddRange(TestData.Library);
         var james = new UserAccount { Username = "james", DisplayName = "James" };
         core.Accounts.Users.Add(james);
-        var recipes = core.RecipeManager();
-        await recipes.AddFavouriteAsync(TestData.Stew.Id, james.Id, default);
+        var journal = core.JournalManager();
+        await journal.AddFavouriteAsync(TestData.Stew.Id, james.Id, default);
         var plans = core.PlanManager();
         var plan = await plans.StageAsync(new StagePlanRequest(), default);
         var stew = plan.Meals.First(meal => meal.Title == TestData.Stew.Name && !meal.IsLeftover);
         core.Clock.Now = stew.Date!.Value.ToDateTime(new TimeOnly(18, 0));
 
         await plans.SetMealStatusAsync(plan.Id, stew.Id, new MealStatusRequest(MealStatus.Cooked), default);
-        await recipes.RemoveFavouriteAsync(TestData.Stew.Id, james.Id, default);
+        await journal.RemoveFavouriteAsync(TestData.Stew.Id, james.Id, default);
         await core.HandleEventsAsync();
 
         await Assert.That(string.Join(", ", core.History.Rows.Single().FavouredBy)).IsEqualTo("James");
@@ -268,7 +268,7 @@ public class HistoryTests
         await core.HandleEventsAsync();
 
         await Assert.That(core.History.Rows.Select(row => row.Kind)).IsEquivalentTo([FoodMomentKind.RecipeAdded, FoodMomentKind.RecipeRetired]);
-        var history = await recipes.GetHistoryAsync(new HistoryRequest(null, 0), default);
+        var history = await core.JournalManager().GetHistoryAsync(new HistoryRequest(null, 0), default);
         await Assert.That(string.Join(", ", All(history).Select(moment => moment.Kind))).IsEqualTo("RecipeRetired, RecipeAdded");
     }
 

@@ -23,8 +23,8 @@ public class HistoryProjectionTests
         var cooked = core.Messages.Published.OfType<MealCooked>().Single();
         var source = Guid.NewGuid();
 
-        await core.RecipeManager().RecordHistoryAsync(cooked, source, default);
-        await core.RecipeManager().RecordHistoryAsync(cooked, source, default);
+        await core.JournalManager().RecordHistoryAsync(cooked, source, default);
+        await core.JournalManager().RecordHistoryAsync(cooked, source, default);
 
         await Assert.That(core.History.Rows.Count(row => row.Kind == FoodMomentKind.Cooked)).IsEqualTo(1);
     }
@@ -37,8 +37,8 @@ public class HistoryProjectionTests
         await core.PlanManager().SetMealStatusAsync(plan.Id, stew.Id, new MealStatusRequest(MealStatus.Planned), default);
         var undone = core.Messages.Published.OfType<MealUncooked>().Single();
 
-        await core.RecipeManager().RecordHistoryAsync(undone, Guid.NewGuid(), default);
-        await core.RecipeManager().RecordHistoryAsync(cooked, Guid.NewGuid(), default);
+        await core.JournalManager().RecordHistoryAsync(undone, Guid.NewGuid(), default);
+        await core.JournalManager().RecordHistoryAsync(cooked, Guid.NewGuid(), default);
 
         await Assert.That(core.History.Rows).IsEmpty();
     }
@@ -51,8 +51,8 @@ public class HistoryProjectionTests
         var added = core.Messages.Published.OfType<RecipesAdded>().Single();
         var source = Guid.NewGuid();
 
-        await core.RecipeManager().RecordHistoryAsync(added, source, default);
-        await core.RecipeManager().RecordHistoryAsync(added, source, default);
+        await core.JournalManager().RecordHistoryAsync(added, source, default);
+        await core.JournalManager().RecordHistoryAsync(added, source, default);
 
         await Assert.That(core.History.Rows.Single().Title).IsEqualTo("Lone Pie");
         await Assert.That(core.Messages.Published.OfType<HistoryRecorded>().Count()).IsEqualTo(1);

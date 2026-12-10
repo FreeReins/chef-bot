@@ -173,6 +173,36 @@ surprises, deviations from MAP.md, or "resume from …" if a session stopped ear
     notification calls in NotificationDeliveryTests/ScheduledJobTests moved to it. ReminderAndBackupTests needed nothing.
   - Docs: fixed the handler table in `docs/developers/messaging-and-scheduling.md`. **For session 8:** the manager
     lists in `docs/developers/architecture.md` (l. 40) and CONTRIBUTING.md (l. 75) don't name NotificationManager.
-- [ ] 6. Recipes project → [sessions/6-recipes.md](sessions/6-recipes.md)
+- [x] 6. Recipes project → [sessions/6-recipes.md](sessions/6-recipes.md)
+  - 595 tests, 0 warnings. ChefBot.Core 8,513 → 3,807 lines; ChefBot.Recipes 4,729.
+  - **ChefBot.Recipes** (in the slnx, Dockerfile; Core references it with `PrivateAssets="all"`, the tests directly):
+    `Managers/`, `Engines/` (+ `Contracts/`, `Transformation/`), `Mapping/`, `RecipesRegistration.AddRecipes()`, which
+    now also registers the file formats, page readers, TransformationEngine, History/AchievementEngine and
+    RecipeValidationEngine (those lines left CoreRegistration). The `AngleSharp` PackageReference moved from Core to here.
+  - Three managers, no partials (only `[GeneratedRegex]` ones remain, as README allows):
+    - **RecipeManager** (321 lines): list/search/filters/get, export, CRUD, archive, images, cookbooks, health,
+      `RefreshIngredientNamesAsync`.
+    - **RecipeImportManager** (355, new; `IRecipeImportManager` in Contracts): `FetchImagesAsync`, file formats,
+      file/archive/web/photo import, **samples** (deviation from the brief's cut: `AddSamplesAsync` shares
+      `AddNewAsync` with the imports, which commits, so samples went here rather than sharing it), AI suggestions + sweep.
+    - **JournalManager** (286; `IJournalManager`): favourites, achievements, history (record + get), reviews.
+      Dependencies as MAP §6, minus JournalValidationEngine (static, so not injected).
+  - Shared helpers: **`Mapping/RecipeViews`** (static extension methods taking the accessor the manager passes in:
+    `FavouredByAsync`, `RatedAsync`, `SuggestedAsync`, `CookbookNamesAsync`, and `Recipe.ResponseAsync(favourites,
+    reviews, suggestions, cookbooks, ct)`). Each manager keeps one-line private `ResponseAsync`/`ActiveAsync` wrappers;
+    `ActiveAsync` uses the new static **`RecipeValidationEngine.Active(Recipe)`**. `CreateAsync` builds its
+    `RecipesAdded` inline (the `Added` helper stayed in the import manager).
+  - Api: journal endpoints/handlers inject `IJournalManager journal`; suggestion endpoints and the
+    FetchRecipeImages/SuggestRecipeDetails handlers `IRecipeImportManager imports`; RecipeEndpoints per method. Both new
+    interfaces are in `ResolveChefBotServicesFromContainer`. Crefs in `FetchRecipeImages`/`SuggestRecipeDetails` updated.
+  - **Open for the owner:** MCP `RecipeTools` now takes both `IRecipeManager` and `IRecipeImportManager`;
+    `import_recipe_from_url` resolves the cookbook name with `recipes.ListCookbooksAsync` and then calls
+    `imports.ImportFromWebAsync`, so that one tool calls two managers (before, it called one manager twice).
+  - Tests: `TestCore.RecipeImportManager()`/`JournalManager()`; `HandleEventsAsync` records history through
+    JournalManager. Tests whose `recipes` variable only called moved methods now name it `journal`/`imports`; mixed
+    ones call `core.JournalManager()`/`core.RecipeImportManager()` inline. `ArchitectureTests.Subsystems` has Recipes.
+  - **For session 8:** `docs/developers/adding-a-recipe-site.md` paths (the CoreRegistration step is now
+    `RecipesRegistration`), manager lists in `docs/developers/architecture.md` and CONTRIBUTING.md (RecipeImportManager,
+    JournalManager), FileSizeTests still caps `RecipePdfWriter.cs` at 426.
 - [ ] 7. Planning project → [sessions/7-planning.md](sessions/7-planning.md)
-- [ ] 8. Finish: tests, docs, AGENTS.md, skills, evals, clean up → [sessions/8-finish.md](sessions/8-finish.md)
+- [ ] 8. Finish: tests, docs, AGENTS.md, skills, evals, review of calls to more than one manager, clean up → [sessions/8-finish.md](sessions/8-finish.md)
