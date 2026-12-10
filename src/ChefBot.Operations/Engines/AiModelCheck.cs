@@ -1,6 +1,6 @@
 using ChefBot.ResourceAccess.Contracts.Messages;
 
-namespace ChefBot.Core.Operations.Engines;
+namespace ChefBot.Operations.Engines;
 
 /// <summary>How ChefBot checks an AI model is reachable and answers as asked.</summary>
 internal static class AiModelCheck

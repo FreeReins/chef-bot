@@ -1,7 +1,7 @@
+using ChefBot.Accounts.Engines;
+using ChefBot.Accounts.Managers;
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Accounts.Engines;
-using ChefBot.Core.Managers;
 
 namespace ChefBot.Core.Tests;
 

@@ -25,34 +25,50 @@ public class ArchitectureTests
 
     private static readonly Assembly Api = System.Reflection.Assembly.Load("ChefBot.Api");
 
+    /// <summary>The subsystem projects: each holds managers and the engines only it uses, and never references another.</summary>
+    private static readonly Assembly[] Subsystems =
+    [
+        typeof(ChefBot.Accounts.AccountsRegistration).Assembly,
+        typeof(ChefBot.Operations.OperationsRegistration).Assembly,
+    ];
+
+    /// <summary>What every subsystem project may reference.</summary>
+    private static readonly string[] BelowSubsystems = ["ChefBot.Contracts", "ChefBot.Utilities", "ChefBot.ResourceAccess", "ChefBot.Engines"];
+
     /// <summary>The ChefBot projects each project may reference (MAP §1): references only point down.</summary>
-    private static readonly Dictionary<Assembly, string[]> AllowedReferences = new()
+    private static readonly Dictionary<Assembly, string[]> AllowedReferences = new Dictionary<Assembly, string[]>
     {
         [Contracts] = [],
         [Utilities] = ["ChefBot.Contracts"],
         [ResourceAccess] = ["ChefBot.Contracts", "ChefBot.Utilities"],
         [Engines] = ["ChefBot.Contracts", "ChefBot.Utilities", "ChefBot.ResourceAccess"],
-        [Core] = ["ChefBot.Contracts", "ChefBot.Utilities", "ChefBot.ResourceAccess", "ChefBot.Engines"],
+        [Core] = [.. BelowSubsystems, .. Subsystems.Select(subsystem => subsystem.GetName().Name!)],
         [Api] = ["ChefBot.Contracts", "ChefBot.Core"],
-    };
+    }.Concat(Subsystems.Select(subsystem => KeyValuePair.Create(subsystem, BelowSubsystems))).ToDictionary();
+
+    /// <summary>The projects that hold managers and engines: ChefBot.Core and the subsystems.</summary>
+    private static IEnumerable<Type> Layered() => Subsystems.Append(Core).SelectMany(assembly => assembly.GetTypes());
 
     private static IEnumerable<Type> Everything() =>
-        new[] { Contracts, Utilities, ResourceAccess, Engines, Core }.SelectMany(assembly => assembly.GetTypes());
+        new[] { Contracts, Utilities, ResourceAccess, Engines }.SelectMany(assembly => assembly.GetTypes()).Concat(Layered());
 
     /// <summary>
-    /// The types of one layer: Managers is a folder of ChefBot.Core; Engines is ChefBot.Engines plus every
-    /// <c>.Engines</c> folder of ChefBot.Core (one per subsystem); the others are projects.
+    /// The types of one layer: Managers is every <c>.Managers</c> folder of ChefBot.Core and the subsystems; Engines
+    /// is ChefBot.Engines plus every <c>.Engines</c> folder of those; the others are projects.
     /// </summary>
     private static IEnumerable<Type> In(string area) => area switch
     {
         "ResourceAccess" => ResourceAccess.GetTypes(),
         "Utilities" => Utilities.GetTypes(),
-        "Engines" => Engines.GetTypes().Concat(Core.GetTypes().Where(InEnginesFolder)),
-        _ => Core.GetTypes().Where(type => type.Namespace?.StartsWith($"ChefBot.Core.{area}", StringComparison.Ordinal) == true),
+        "Engines" => Engines.GetTypes().Concat(Layered().Where(InEnginesFolder)),
+        "Managers" => Layered().Where(InManagersFolder),
+        _ => throw new ArgumentOutOfRangeException(nameof(area), area, "No such layer."),
     };
 
+    private static bool InManagersFolder(Type type) => type.Namespace?.EndsWith(".Managers", StringComparison.Ordinal) == true;
+
     private static bool IsManager(Type type) =>
-        type.Namespace == "ChefBot.Core.Managers" && type.Name.EndsWith("Manager", StringComparison.Ordinal)
+        InManagersFolder(type) && type.Name.EndsWith("Manager", StringComparison.Ordinal)
         || type.Namespace == "ChefBot.Contracts.Services";
 
     private static bool InEnginesFolder(Type type) => type.Namespace?.Split('.').Contains("Engines") == true;
@@ -110,7 +126,7 @@ public class ArchitectureTests
     [Test]
     public async Task Only_managers_commit_and_publish_messages()
     {
-        var others = Dependencies(Everything().Where(type => type.Namespace != "ChefBot.Core.Managers"))
+        var others = Dependencies(Everything().Where(type => !InManagersFolder(type)))
             .Where(pair => pair.Dependency == typeof(IMessageAccess))
             .ToList();
 
@@ -131,6 +147,18 @@ public class ArchitectureTests
     public async Task Only_the_registration_is_public_in_the_core()
     {
         var exposed = Core.GetExportedTypes().Where(type => type != typeof(CoreRegistration)).Select(type => type.FullName).ToList();
+
+        await Assert.That(string.Join(", ", exposed)).IsEqualTo(string.Empty);
+    }
+
+    [Test]
+    public async Task Only_the_registration_is_public_in_the_subsystems()
+    {
+        var exposed = Subsystems
+            .SelectMany(subsystem => subsystem.GetExportedTypes())
+            .Where(type => !type.Name.EndsWith("Registration", StringComparison.Ordinal))
+            .Select(type => type.FullName)
+            .ToList();
 
         await Assert.That(string.Join(", ", exposed)).IsEqualTo(string.Empty);
     }
@@ -178,6 +206,7 @@ public class ArchitectureTests
         var root = FindRoot();
         var thrown = new Regex(@"throw new (RuleViolation|NotFound|Conflict|NotAllowed)Exception\b");
         var outside = new[] { "ChefBot.Utilities", "ChefBot.ResourceAccess", "ChefBot.Engines", "ChefBot.Core" }
+            .Concat(Subsystems.Select(subsystem => subsystem.GetName().Name!))
             .SelectMany(project => Directory.EnumerateFiles(Path.Combine(root, "src", project), "*.cs", SearchOption.AllDirectories))
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Where(path => Path.GetFileName(path) != "Rule.cs")

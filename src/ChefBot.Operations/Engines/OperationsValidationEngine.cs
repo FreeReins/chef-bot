@@ -5,7 +5,7 @@ using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
 using ChefBot.Utilities;
 
-namespace ChefBot.Core.Operations.Engines;
+namespace ChefBot.Operations.Engines;
 
 /// <summary>
 /// Checks on inbox notes, backups, the webhook, the advanced settings and the AI models.

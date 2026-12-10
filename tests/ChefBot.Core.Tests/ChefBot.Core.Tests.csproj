@@ -10,6 +10,8 @@
     <ProjectReference Include="../../src/ChefBot.Utilities/ChefBot.Utilities.csproj" />
     <ProjectReference Include="../../src/ChefBot.ResourceAccess/ChefBot.ResourceAccess.csproj" />
     <ProjectReference Include="../../src/ChefBot.Engines/ChefBot.Engines.csproj" />
+    <ProjectReference Include="../../src/ChefBot.Accounts/ChefBot.Accounts.csproj" />
+    <ProjectReference Include="../../src/ChefBot.Operations/ChefBot.Operations.csproj" />
     <ProjectReference Include="../../src/ChefBot.Core/ChefBot.Core.csproj" />
     <!-- The Api's request checks (cross-site, sign-in limits, read-only tokens) are plain functions tested here too. -->
     <ProjectReference Include="../../src/ChefBot.Api/ChefBot.Api.csproj" />

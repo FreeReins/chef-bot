@@ -9,9 +9,9 @@ namespace ChefBot.Api.Messaging;
 [StickyHandler(MessageQueues.Notifications)]
 public static class PlanStagedNotificationHandler
 {
-    public static async Task Handle(PlanStaged message, IMaintenanceManager maintenance, ILogger<PlanStaged> logger, CancellationToken cancellationToken)
+    public static async Task Handle(PlanStaged message, INotificationManager notifications, ILogger<PlanStaged> logger, CancellationToken cancellationToken)
     {
-        var run = await maintenance.SendPlanReadyAsync(message, cancellationToken);
+        var run = await notifications.SendPlanReadyAsync(message, cancellationToken);
         if (run.Problems.Count > 0)
         {
             logger.LogWarning("The plan-ready notification wasn't delivered: {Problems}", string.Join("; ", run.Problems));

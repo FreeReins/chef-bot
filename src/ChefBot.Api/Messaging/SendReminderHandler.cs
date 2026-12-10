@@ -12,9 +12,9 @@ namespace ChefBot.Api.Messaging;
 [StickyHandler(MessageQueues.Notifications)]
 public static class SendReminderHandler
 {
-    public static async Task Handle(SendReminder command, IMaintenanceManager maintenance, ILogger<SendReminder> logger, CancellationToken cancellationToken)
+    public static async Task Handle(SendReminder command, INotificationManager notifications, ILogger<SendReminder> logger, CancellationToken cancellationToken)
     {
-        var run = await maintenance.SendReminderAsync(command, cancellationToken);
+        var run = await notifications.SendReminderAsync(command, cancellationToken);
         if (run.Problems.Count > 0)
         {
             logger.LogWarning("A reminder wasn't delivered: {Problems}", string.Join("; ", run.Problems));

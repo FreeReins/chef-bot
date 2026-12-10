@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Accounts: first-run setup, signing in, passwords and lockout, invites and reset links, the sign-in rules and API
+    tokens (AccountManager, SecurityEngine). Internal apart from AccountsRegistration; ChefBot.Core references it
+    privately, so ChefBot.Api sees it only through IAccountManager.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../ChefBot.Contracts/ChefBot.Contracts.csproj" />
+    <ProjectReference Include="../ChefBot.Utilities/ChefBot.Utilities.csproj" />
+    <ProjectReference Include="../ChefBot.ResourceAccess/ChefBot.ResourceAccess.csproj" />
+    <ProjectReference Include="../ChefBot.Engines/ChefBot.Engines.csproj" />
+  </ItemGroup>
+</Project>

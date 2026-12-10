@@ -47,6 +47,7 @@ public static class ServiceRegistration
         wolverine.CodeGeneration.AlwaysUseServiceLocationFor<IRecipeManager>();
         wolverine.CodeGeneration.AlwaysUseServiceLocationFor<IAccountManager>();
         wolverine.CodeGeneration.AlwaysUseServiceLocationFor<IMaintenanceManager>();
+        wolverine.CodeGeneration.AlwaysUseServiceLocationFor<INotificationManager>();
     }
 
     /// <summary>
