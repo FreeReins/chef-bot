@@ -18,41 +18,41 @@ public static class CalendarEndpoints
     /// </summary>
     [AllowAnonymous]
     [WolverineGet("/api/calendar/{token}/meals.ics")]
-    public static async Task<IResult> Feed(string token, HttpContext http, [FromServices] IPlanManager plans, CancellationToken cancellationToken)
+    public static async Task<IResult> Feed(string token, HttpContext http, [FromServices] IPlanSettingsManager settings, CancellationToken cancellationToken)
     {
-        var text = await plans.GetCalendarAsync(token, Site(http), cancellationToken);
+        var text = await settings.GetCalendarAsync(token, Site(http), cancellationToken);
         http.Response.Headers.CacheControl = "private, max-age=300";
         return Results.Text(text, "text/calendar; charset=utf-8");
     }
 
     /// <summary>The feed's address to subscribe to, or <c>{"url": null}</c> when it is off.</summary>
     [WolverineGet("/api/calendar/feed")]
-    public static Task<CalendarFeedResponse> Get(HttpContext http, [FromServices] IPlanManager plans, CancellationToken cancellationToken) =>
-        plans.GetCalendarFeedAsync(Site(http), cancellationToken);
+    public static Task<CalendarFeedResponse> Get(HttpContext http, [FromServices] IPlanSettingsManager settings, CancellationToken cancellationToken) =>
+        settings.GetCalendarFeedAsync(Site(http), cancellationToken);
 
     /// <summary>Turns the feed on with a new address; one made before stops working. Admins only.</summary>
     [WolverinePost("/api/calendar/feed")]
     [Authorize(Policy = Sessions.AdminPolicy)]
-    public static Task<CalendarFeedResponse> Start(HttpContext http, [FromServices] IPlanManager plans, CancellationToken cancellationToken) =>
-        plans.StartCalendarFeedAsync(Site(http), cancellationToken);
+    public static Task<CalendarFeedResponse> Start(HttpContext http, [FromServices] IPlanSettingsManager settings, CancellationToken cancellationToken) =>
+        settings.StartCalendarFeedAsync(Site(http), cancellationToken);
 
     /// <summary>Turns the feed off. Admins only.</summary>
     [WolverineDelete("/api/calendar/feed")]
     [Authorize(Policy = Sessions.AdminPolicy)]
-    public static Task<CalendarFeedResponse> Stop([FromServices] IPlanManager plans, CancellationToken cancellationToken) =>
-        plans.StopCalendarFeedAsync(cancellationToken);
+    public static Task<CalendarFeedResponse> Stop([FromServices] IPlanSettingsManager settings, CancellationToken cancellationToken) =>
+        settings.StopCalendarFeedAsync(cancellationToken);
 
     /// <summary>When meals appear in the feed: each meal's start time, how long it lasts, and the slow cooker reminder.</summary>
     [WolverineGet("/api/calendar/times")]
-    public static Task<CalendarTimesResponse> GetTimes([FromServices] IPlanManager plans, CancellationToken cancellationToken) =>
-        plans.GetCalendarTimesAsync(cancellationToken);
+    public static Task<CalendarTimesResponse> GetTimes([FromServices] IPlanSettingsManager settings, CancellationToken cancellationToken) =>
+        settings.GetCalendarTimesAsync(cancellationToken);
 
     /// <summary>Changes when meals appear in the feed. Subscribed calendars pick it up when they next refresh. Admins only.</summary>
     [WolverinePut("/api/calendar/times")]
     [Authorize(Policy = Sessions.AdminPolicy)]
     public static Task<CalendarTimesResponse> SaveTimes(
-        CalendarTimesRequest request, [FromServices] IPlanManager plans, CancellationToken cancellationToken) =>
-        plans.SaveCalendarTimesAsync(request, cancellationToken);
+        CalendarTimesRequest request, [FromServices] IPlanSettingsManager settings, CancellationToken cancellationToken) =>
+        settings.SaveCalendarTimesAsync(request, cancellationToken);
 
     /// <summary>ChefBot's address as the request reached it (after a trusted proxy's forwarded headers), ending in a slash.</summary>
     private static Uri Site(HttpContext http) => new($"{http.Request.Scheme}://{http.Request.Host}{http.Request.PathBase}/");

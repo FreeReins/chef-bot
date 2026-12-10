@@ -31,6 +31,7 @@ public class ArchitectureTests
         typeof(ChefBot.Accounts.AccountsRegistration).Assembly,
         typeof(ChefBot.Operations.OperationsRegistration).Assembly,
         typeof(ChefBot.Recipes.RecipesRegistration).Assembly,
+        typeof(ChefBot.Planning.PlanningRegistration).Assembly,
     ];
 
     /// <summary>What every subsystem project may reference.</summary>

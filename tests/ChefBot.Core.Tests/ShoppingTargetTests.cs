@@ -1,7 +1,7 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Planning.Engines;
-using ChefBot.Core.Planning.Engines.Contracts;
+using ChefBot.Planning.Engines;
+using ChefBot.Planning.Engines.Contracts;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Tests;
@@ -30,22 +30,22 @@ public class ShoppingTargetTests
     {
         var core = new TestCore();
 
-        var saved = (await core.PlanManager().SaveShoppingTargetsAsync(Targets(KitchenList), default)).Single();
+        var saved = (await core.ShoppingManager().SaveShoppingTargetsAsync(Targets(KitchenList), default)).Single();
 
         await Assert.That(saved.Name).IsEqualTo("Kitchen list");
         await Assert.That(saved.HasToken).IsTrue();
         await Assert.That(core.Settings.ShoppingTargets.Single().Token).IsEqualTo("secret");
-        await Assert.That((await core.PlanManager().GetShoppingTargetsAsync(default)).Single()).IsEqualTo(saved);
+        await Assert.That((await core.ShoppingManager().GetShoppingTargetsAsync(default)).Single()).IsEqualTo(saved);
     }
 
     [Test]
     public async Task Editing_a_target_without_a_token_keeps_the_saved_one()
     {
         var core = new TestCore();
-        var plans = core.PlanManager();
-        var saved = (await plans.SaveShoppingTargetsAsync(Targets(KitchenList), default)).Single();
+        var shopping = core.ShoppingManager();
+        var saved = (await shopping.SaveShoppingTargetsAsync(Targets(KitchenList), default)).Single();
 
-        var renamed = (await plans.SaveShoppingTargetsAsync(
+        var renamed = (await shopping.SaveShoppingTargetsAsync(
             Targets(KitchenList with { Id = saved.Id, Name = "Fridge list", Token = null }), default)).Single();
 
         await Assert.That(renamed.Id).IsEqualTo(saved.Id);
@@ -56,9 +56,10 @@ public class ShoppingTargetTests
     [Test]
     public async Task Each_kind_must_have_what_it_needs_to_be_reached()
     {
-        var plans = new TestCore().PlanManager();
+        var core = new TestCore();
+        var shopping = core.ShoppingManager();
         async Task<string?> Problem(ShoppingTargetDraft draft) =>
-            (await TestData.Caught<RuleViolationException>(() => plans.SaveShoppingTargetsAsync(Targets(draft), default)))?.Message;
+            (await TestData.Caught<RuleViolationException>(() => shopping.SaveShoppingTargetsAsync(Targets(draft), default)))?.Message;
 
         await Assert.That(await Problem(KitchenList with { Token = null })).Contains("long-lived access token");
         await Assert.That(await Problem(KitchenList with { List = "shopping_list" })).Contains("todo.shopping_list");
@@ -67,15 +68,16 @@ public class ShoppingTargetTests
         await Assert.That(await Problem(new(null, "Automation", ShoppingTargetKind.Webhook))).Contains("webhook address");
         await Assert.That(await Problem(KitchenList with { Name = " " })).Contains("needs a name");
         await Assert.That(await TestData.Caught<RuleViolationException>(() =>
-            plans.SaveShoppingTargetsAsync(Targets(KitchenList, KitchenList with { Name = "kitchen LIST" }), default))).IsNotNull();
+            shopping.SaveShoppingTargetsAsync(Targets(KitchenList, KitchenList with { Name = "kitchen LIST" }), default))).IsNotNull();
     }
 
     [Test]
     public async Task Todoist_keeps_no_address_and_a_webhook_no_list()
     {
-        var plans = new TestCore().PlanManager();
+        var core = new TestCore();
+        var shopping = core.ShoppingManager();
 
-        var saved = await plans.SaveShoppingTargetsAsync(Targets(
+        var saved = await shopping.SaveShoppingTargetsAsync(Targets(
             new(null, "Todoist", ShoppingTargetKind.Todoist, "https://ignored.example", "2203306141", "token"),
             new(null, "Automation", ShoppingTargetKind.Webhook, "https://hooks.example/list", "ignored")), default);
 
@@ -90,12 +92,14 @@ public class ShoppingTargetTests
     {
         var core = WithLibrary();
         var plans = core.PlanManager();
-        var target = (await plans.SaveShoppingTargetsAsync(Targets(KitchenList), default)).Single();
+        var views = core.PlanViewManager();
+        var shopping = core.ShoppingManager();
+        var target = (await shopping.SaveShoppingTargetsAsync(Targets(KitchenList), default)).Single();
         var plan = await plans.StageAsync(new StagePlanRequest(), default);
-        await plans.AddManualItemAsync(new NewShoppingItem("dish soap", 1, "bottle"), default);
-        var toBuy = (await plans.GetIngredientsAsync(plan.Id, default)).Ingredients.Count(line => line.Status == IngredientStatus.ToBuy);
+        await shopping.AddManualItemAsync(new NewShoppingItem("dish soap", 1, "bottle"), default);
+        var toBuy = (await views.GetIngredientsAsync(plan.Id, default)).Ingredients.Count(line => line.Status == IngredientStatus.ToBuy);
 
-        var result = await plans.SendShoppingListAsync(new SendShoppingListRequest(target.Id, plan.Id), default);
+        var result = await shopping.SendShoppingListAsync(new SendShoppingListRequest(target.Id, plan.Id), default);
 
         await Assert.That(result.Total).IsEqualTo(toBuy + 1);
         await Assert.That(result.Sent).IsEqualTo(result.Total);
@@ -108,11 +112,11 @@ public class ShoppingTargetTests
     public async Task Without_a_plan_only_the_hand_added_items_go()
     {
         var core = new TestCore();
-        var plans = core.PlanManager();
-        var target = (await plans.SaveShoppingTargetsAsync(Targets(KitchenList), default)).Single();
-        await plans.AddManualItemAsync(new NewShoppingItem("milk", 2, "l"), default);
+        var shopping = core.ShoppingManager();
+        var target = (await shopping.SaveShoppingTargetsAsync(Targets(KitchenList), default)).Single();
+        await shopping.AddManualItemAsync(new NewShoppingItem("milk", 2, "l"), default);
 
-        var result = await plans.SendShoppingListAsync(new SendShoppingListRequest(target.Id), default);
+        var result = await shopping.SendShoppingListAsync(new SendShoppingListRequest(target.Id), default);
 
         await Assert.That(result.Total).IsEqualTo(1);
         await Assert.That(core.ToDoLists.Sent.Single().Item.Title).IsEqualTo("milk, 2 l");
@@ -122,11 +126,11 @@ public class ShoppingTargetTests
     public async Task An_empty_list_or_a_missing_target_sends_nothing()
     {
         var core = new TestCore();
-        var plans = core.PlanManager();
-        var target = (await plans.SaveShoppingTargetsAsync(Targets(KitchenList), default)).Single();
+        var shopping = core.ShoppingManager();
+        var target = (await shopping.SaveShoppingTargetsAsync(Targets(KitchenList), default)).Single();
 
-        var empty = await TestData.Caught<RuleViolationException>(() => plans.SendShoppingListAsync(new SendShoppingListRequest(target.Id), default));
-        var missing = await TestData.Caught<NotFoundException>(() => plans.SendShoppingListAsync(new SendShoppingListRequest(Guid.NewGuid()), default));
+        var empty = await TestData.Caught<RuleViolationException>(() => shopping.SendShoppingListAsync(new SendShoppingListRequest(target.Id), default));
+        var missing = await TestData.Caught<NotFoundException>(() => shopping.SendShoppingListAsync(new SendShoppingListRequest(Guid.NewGuid()), default));
 
         await Assert.That(empty?.Message).IsEqualTo("Nothing is left to buy, so nothing was sent.");
         await Assert.That(missing).IsNotNull();
@@ -137,13 +141,13 @@ public class ShoppingTargetTests
     public async Task A_refused_item_stops_the_rest_and_says_how_far_it_got()
     {
         var core = new TestCore();
-        var plans = core.PlanManager();
-        var target = (await plans.SaveShoppingTargetsAsync(Targets(KitchenList), default)).Single();
-        await plans.AddManualItemAsync(new NewShoppingItem("milk"), default);
-        await plans.AddManualItemAsync(new NewShoppingItem("eggs"), default);
+        var shopping = core.ShoppingManager();
+        var target = (await shopping.SaveShoppingTargetsAsync(Targets(KitchenList), default)).Single();
+        await shopping.AddManualItemAsync(new NewShoppingItem("milk"), default);
+        await shopping.AddManualItemAsync(new NewShoppingItem("eggs"), default);
         core.ToDoLists.TakeOnly = 1;
 
-        var result = await plans.SendShoppingListAsync(new SendShoppingListRequest(target.Id), default);
+        var result = await shopping.SendShoppingListAsync(new SendShoppingListRequest(target.Id), default);
 
         await Assert.That(result.Sent).IsEqualTo(1);
         await Assert.That(result.Total).IsEqualTo(2);

@@ -1,10 +1,8 @@
 using ChefBot.Accounts;
 using ChefBot.Contracts;
-using ChefBot.Contracts.Services;
-using ChefBot.Core.Managers;
-using ChefBot.Core.Planning.Engines;
 using ChefBot.Engines;
 using ChefBot.Operations;
+using ChefBot.Planning;
 using ChefBot.Recipes;
 using ChefBot.ResourceAccess;
 using ChefBot.Utilities;
@@ -33,8 +31,7 @@ public static class CoreRegistration
         var planner = configuration.GetSection("Planner").Get<PlannerOptions>() ?? new PlannerOptions();
         planner.Validate();
 
-        // Settings and reference data: loaded once, never changed while running.
-        services.AddSingleton(planner);
+        // Reference data: loaded once, never changed while running.
         services.AddSingleton(IngredientCatalog.FromJson(File.ReadAllText(DataPath(configuration, "Data:IngredientCatalog", "config/ingredients.json"))));
         services.AddUtilities();
 
@@ -46,24 +43,14 @@ public static class CoreRegistration
             DataPath(configuration, "Data:KnownStores", "config/stores.json"),
             DataPath(configuration, "Data:PlanStyles", "config/plan-styles.json")));
 
-        // Engines. They hold no state; the validation engines read through the accessors, so they live per request.
+        // Engines that more than one subsystem uses.
         services.AddEngines();
-        services.AddSingleton<IngredientEngine>();
-        services.AddSingleton<PlanningEngine>();
-        services.AddSingleton<ShoppingEngine>();
-        services.AddSingleton<SuggestionEngine>();
-        services.AddSingleton<CalendarEngine>();
-        services.AddScoped<PlanValidationEngine>();
-        services.AddScoped<ShoppingValidationEngine>();
-
-        // Managers: one per request or message, sharing one database transaction.
-        services.AddScoped<IPlanManager, PlanManager>();
-        services.AddScoped<IPantryManager, PantryManager>();
 
         // Subsystems in their own projects.
         services.AddAccounts();
         services.AddOperations();
         services.AddRecipes();
+        services.AddPlanning(planner);
 
         return services;
     }

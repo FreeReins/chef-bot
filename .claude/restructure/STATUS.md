@@ -204,5 +204,49 @@ surprises, deviations from MAP.md, or "resume from …" if a session stopped ear
   - **For session 8:** `docs/developers/adding-a-recipe-site.md` paths (the CoreRegistration step is now
     `RecipesRegistration`), manager lists in `docs/developers/architecture.md` and CONTRIBUTING.md (RecipeImportManager,
     JournalManager), FileSizeTests still caps `RecipePdfWriter.cs` at 426.
-- [ ] 7. Planning project → [sessions/7-planning.md](sessions/7-planning.md)
+- [x] 7. Planning project → [sessions/7-planning.md](sessions/7-planning.md)
+  - 595 tests, 0 warnings (also with `--no-incremental`: `scripts/check.sh` builds incrementally and can miss warnings
+    in a project that didn't recompile). ChefBot.Core 3,807 → 151 lines (CoreRegistration only); ChefBot.Planning 3,726.
+  - **ChefBot.Planning** (slnx, Dockerfile; Core references it with `PrivateAssets="all"`, the tests directly):
+    `PlanningRegistration.AddPlanning(PlannerOptions)` registers the options (Core still reads them from configuration),
+    the planning engines and the managers. `ArchitectureTests.Subsystems` has Planning.
+  - **Five managers, no partials**, decided with the owner (the brief's cut didn't fit: saving planner settings and
+    the weekly schedule change plans, and PlanManager was still 550 lines without them):
+    - **PlanManager** (390): stage, regenerate, clear, confirm, refresh, catch-up, meal edits, plan-list purchases,
+      and new **`StageScheduledWeekAsync(weekStart)`**. Still the only class that changes plans; `ReconcileAsync` is
+      still the single path.
+    - **PlanViewManager** (new, `IPlanViewManager`): `GetCurrent`, `Get`, `ListOpen`, `GetIngredients`, `GetAlternatives`.
+    - **PlanSettingsManager** (new, `IPlanSettingsManager`): calendar feed and times, plan styles, `ForgetCookbook`,
+      planner settings, `CheckWeeklySchedule`, `NextScheduledStaging`.
+    - **ShoppingManager** (new, `IShoppingManager`): manual items, shopping targets/to-do apps, stores (MAP §6).
+    - PantryManager unchanged.
+  - **Behaviour change (owner's choice, "settings via events"):** `SavePlannerSettingsAsync` no longer resizes staged
+    weeks itself. When people or leftover days change it publishes the existing `PlanningSettingsChanged`, and
+    `RefreshOpenPlansAsync` now resizes staged weeks whose `People` differs from the setting before reconciling.
+    The weekly check records `LastStagedWeek` and publishes the **new `ScheduledWeekDue(WeekStart)`**
+    (`chefbot.scheduled-week-due.v1`, in ContractJsonContext) in one commit. The new `ScheduledWeekDueHandler`
+    (plans queue) calls `IPlanManager.StageScheduledWeekAsync` and logs `ChefBotException`s, as CheckWeeklyScheduleHandler did
+    before (that handler is now a one-liner). Changing leftover days now also reaches confirmed weeks' leftovers through
+    the refresh (before, they only caught up at the next refresh, e.g. after a pantry change). Tests call
+    `HandleEventsAsync()` after these; TestCore handles `ScheduledWeekDue`.
+  - **Two helper classes in `Planning/Managers/`** (not managers or engines, so the architecture tests don't classify
+    them. Session 8 decide whether to keep the pattern or add a test for it):
+    - `Purchases` (PlanManager + ShoppingManager): stocks the pantry from a plan item or a hand-added item,
+      `StockManualItemsAsync`, `AtStore`, and `Haul(...)` returns the `ShoppingDone` event (or null). It never publishes
+      or commits; the managers do.
+    - `PlanInputs` (PlanManager + PlanViewManager), read-only: `SnapshotAsync`, `StyleAsync`/`StyleNamedAsync`,
+      `DraftRequestAsync` (builds the PlanRequest that StageAsync used to build inline).
+  - Api: CalendarEndpoints, CookbookRemovedHandler, CheckWeeklyScheduleHandler, the planning and style routes in
+    PlanStyleEndpoints and the startup "next staging" log use `IPlanSettingsManager`; Shopping/StoreEndpoints use
+    `IShoppingManager`; the PlanEndpoints reads use `IPlanViewManager`. MCP `ShoppingTools(IPlanViewManager, IShoppingManager)`,
+    `PlanTools(IPlanManager, IPlanViewManager)`: each tool still calls one manager. All three new interfaces are in
+    `ResolveChefBotServicesFromContainer`.
+  - Docs: `messaging-and-scheduling.md` handler table, `reference/api.md` (`PUT /api/planning` resizes in the background).
+    **For session 8:** manager lists in `architecture.md`/CONTRIBUTING.md (PlanViewManager, PlanSettingsManager,
+    ShoppingManager); `docs/admin/settings.md` and `using/plan-styles.md` still say staged weeks are resized, which is
+    true but now happens a moment later.
+  - Tests: TestCore has `PlanViewManager()`, `PlanSettingsManager()`, `ShoppingManager()`. Calls were rewritten per test
+    method: the variables are `views`, `planSettings`, `shopping`, and `var core = …` was added where a test built
+    its TestCore inline.
+  - `podman build -t chefbot-check .` (default target) succeeded: restore, codegen and publish work with ChefBot.Planning.
 - [ ] 8. Finish: tests, docs, AGENTS.md, skills, evals, review of calls to more than one manager, clean up → [sessions/8-finish.md](sessions/8-finish.md)

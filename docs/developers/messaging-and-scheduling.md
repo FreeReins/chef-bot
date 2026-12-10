@@ -19,12 +19,13 @@ gets a `.v2` identity.
 |---|---|---|
 | `PantryChangedHandler` | `PantryChanged` | Rebuilds the open plans' shopping lists after a hand edit to the pantry |
 | `MealAddedHandler` | `MealAdded` | Brings a plan's leftover lunches and shopping list in line after a recipe is added from its page (`IPlanManager.CatchUpAsync`) |
-| `PlanningSettingsChangedHandler` | `PlanningSettingsChanged` | Rebuilds open shopping lists after the advanced settings change |
+| `PlanningSettingsChangedHandler` | `PlanningSettingsChanged` | Resizes staged weeks for a new number of people and rebuilds open plans' leftovers and shopping lists after the planning or advanced settings change (`IPlanManager.RefreshOpenPlansAsync`) |
+| `ScheduledWeekDueHandler` | `ScheduledWeekDue` | Stages the week the weekly schedule is due for, unless it already has a plan (`IPlanManager.StageScheduledWeekAsync`) |
 | `SecuritySettingsChangedHandler` | `SecuritySettingsChanged` | Applies a changed "Always use HTTPS" to the running server |
 | `RefreshIngredientNamesHandler` | `RefreshIngredientNames`, at startup | Files saved recipes' ingredients under the ingredient catalog's current names (`IRecipeManager.RefreshIngredientNamesAsync`); a second run changes nothing |
 | `IngredientNamesChangedHandler` | `IngredientNamesChanged` | Rebuilds the open plans' shopping lists after recipes' ingredients were filed under new names |
 | `GroceryStoresChangedHandler` | `GroceryStoresChanged` | Re-splits open shopping lists between stores |
-| `CookbookRemovedHandler` | `CookbookRemoved` | Takes a deleted cookbook out of the plan styles' cookbook rules, dropping a rule left with none (`IPlanManager.ForgetCookbookAsync`) |
+| `CookbookRemovedHandler` | `CookbookRemoved` | Takes a deleted cookbook out of the plan styles' cookbook rules, dropping a rule left with none (`IPlanSettingsManager.ForgetCookbookAsync`) |
 | `HistoryProjectionHandler` | kitchen events | Writes the food history |
 | `AchievementProgressHandler` | kitchen events | Works out newly earned achievements |
 | `AchievementsUnlockedNotificationHandler` | `AchievementsUnlocked` | Sends the achievement notification |
@@ -33,7 +34,7 @@ gets a `.v2` identity.
 | `FetchRecipeImagesHandler` | `FetchRecipeImages` | Downloads imported photos |
 | `SuggestRecipeDetailsHandler` | `SuggestRecipeDetails` | Asks the AI model what one recipe is missing, for the library sweep (`IRecipeManager.SuggestDetailsForSweepAsync`). Skips a recipe that already has suggestions for how it is now |
 | `LiveTopicsHandler` | most events | Tells open pages what changed, through `/api/live` |
-| `CheckWeeklyScheduleHandler`, `SendDueRemindersHandler`, `RunDueBackupHandler` | scheduled commands | The timed jobs |
+| `CheckWeeklyScheduleHandler`, `SendDueRemindersHandler`, `RunDueBackupHandler` | scheduled commands | The timed jobs. The weekly check (`IPlanSettingsManager.CheckWeeklyScheduleAsync`) only publishes `ScheduledWeekDue`; PlanManager stages the week |
 | `SendReminderHandler` | one reminder | Delivers it to the webhook, retried by the bus while the webhook is down |
 
 ## Queues

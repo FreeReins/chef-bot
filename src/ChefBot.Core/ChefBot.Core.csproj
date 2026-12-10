@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The managers and engines, and CoreRegistration, which wires them up with the projects below and sets up the
-    message bus. Only CoreRegistration is public; the API sees the contracts through ChefBot.Contracts.
+    Composition only: CoreRegistration wires up the projects below and sets up the message bus. Only CoreRegistration
+    is public; the API sees the contracts through ChefBot.Contracts.
   -->
   <ItemGroup>
     <PackageReference Include="WolverineFx" />
@@ -19,5 +19,6 @@
     <ProjectReference Include="../ChefBot.Accounts/ChefBot.Accounts.csproj" PrivateAssets="all" />
     <ProjectReference Include="../ChefBot.Operations/ChefBot.Operations.csproj" PrivateAssets="all" />
     <ProjectReference Include="../ChefBot.Recipes/ChefBot.Recipes.csproj" PrivateAssets="all" />
+    <ProjectReference Include="../ChefBot.Planning/ChefBot.Planning.csproj" PrivateAssets="all" />
   </ItemGroup>
 </Project>

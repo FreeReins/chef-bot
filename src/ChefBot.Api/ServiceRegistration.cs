@@ -43,6 +43,9 @@ public static class ServiceRegistration
     public static void ResolveChefBotServicesFromContainer(this WolverineOptions wolverine)
     {
         wolverine.CodeGeneration.AlwaysUseServiceLocationFor<IPlanManager>();
+        wolverine.CodeGeneration.AlwaysUseServiceLocationFor<IPlanViewManager>();
+        wolverine.CodeGeneration.AlwaysUseServiceLocationFor<IPlanSettingsManager>();
+        wolverine.CodeGeneration.AlwaysUseServiceLocationFor<IShoppingManager>();
         wolverine.CodeGeneration.AlwaysUseServiceLocationFor<IPantryManager>();
         wolverine.CodeGeneration.AlwaysUseServiceLocationFor<IRecipeManager>();
         wolverine.CodeGeneration.AlwaysUseServiceLocationFor<IRecipeImportManager>();
@@ -290,7 +293,7 @@ public static class ServiceRegistration
             .UseDefaultHttpsRuleAsync(services.GetRequiredService<CertificateStore>().IsEnabled, CancellationToken.None);
         services.GetRequiredService<HttpsPolicy>().RequireHttps = rules.RequireHttps;
 
-        if (await scope.ServiceProvider.GetRequiredService<IPlanManager>().NextScheduledStagingAsync(CancellationToken.None) is { } next)
+        if (await scope.ServiceProvider.GetRequiredService<IPlanSettingsManager>().NextScheduledStagingAsync(CancellationToken.None) is { } next)
         {
             loggers.CreateLogger("ChefBot.Schedule").LogInformation("Next week's plan will be staged automatically at {When}.", next);
         }

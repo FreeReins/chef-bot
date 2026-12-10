@@ -13,6 +13,7 @@
     <ProjectReference Include="../../src/ChefBot.Accounts/ChefBot.Accounts.csproj" />
     <ProjectReference Include="../../src/ChefBot.Operations/ChefBot.Operations.csproj" />
     <ProjectReference Include="../../src/ChefBot.Recipes/ChefBot.Recipes.csproj" />
+    <ProjectReference Include="../../src/ChefBot.Planning/ChefBot.Planning.csproj" />
     <ProjectReference Include="../../src/ChefBot.Core/ChefBot.Core.csproj" />
     <!-- The Api's request checks (cross-site, sign-in limits, read-only tokens) are plain functions tested here too. -->
     <ProjectReference Include="../../src/ChefBot.Api/ChefBot.Api.csproj" />

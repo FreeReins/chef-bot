@@ -12,9 +12,9 @@ namespace ChefBot.Api.Messaging;
 [StickyHandler(MessageQueues.Plans)]
 public static class CookbookRemovedHandler
 {
-    public static async Task Handle(CookbookRemoved message, IPlanManager plans, ILogger<CookbookRemoved> logger, CancellationToken cancellationToken)
+    public static async Task Handle(CookbookRemoved message, IPlanSettingsManager settings, ILogger<CookbookRemoved> logger, CancellationToken cancellationToken)
     {
-        var dropped = await plans.ForgetCookbookAsync(message.CookbookId, cancellationToken);
+        var dropped = await settings.ForgetCookbookAsync(message.CookbookId, cancellationToken);
         if (dropped > 0)
         {
             logger.LogInformation("Removed {Count} plan style rules that only named cookbook {CookbookId}, which was removed", dropped, message.CookbookId);

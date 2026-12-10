@@ -103,6 +103,7 @@ namespace ChefBot.Contracts;
 [JsonSerializable(typeof(ManualShoppingChanged))]
 [JsonSerializable(typeof(MemberJoined))]
 [JsonSerializable(typeof(PlanningSettingsChanged))]
+[JsonSerializable(typeof(ScheduledWeekDue))]
 [JsonSerializable(typeof(CookbooksChanged))]
 [JsonSerializable(typeof(CookbookRemoved))]
 // Recipes

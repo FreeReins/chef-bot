@@ -11,13 +11,13 @@ public static class StoreEndpoints
 {
     /// <summary>The household's stores, the known stores that can be added, and the ingredient names a store can list.</summary>
     [WolverineGet("/api/stores")]
-    public static Task<GroceryStoresResponse> Get([FromServices] IPlanManager plans, CancellationToken cancellationToken) =>
-        plans.GetStoresAsync(cancellationToken);
+    public static Task<GroceryStoresResponse> Get([FromServices] IShoppingManager shopping, CancellationToken cancellationToken) =>
+        shopping.GetStoresAsync(cancellationToken);
 
     /// <summary>Replaces the household's stores and rebuilds open shopping lists to match. Admins only.</summary>
     [WolverinePut("/api/stores")]
     [Authorize(Policy = Sessions.AdminPolicy)]
     public static Task<GroceryStoresResponse> Save(
-        SaveGroceryStoresRequest request, [FromServices] IPlanManager plans, CancellationToken cancellationToken) =>
-        plans.SaveStoresAsync(request, cancellationToken);
+        SaveGroceryStoresRequest request, [FromServices] IShoppingManager shopping, CancellationToken cancellationToken) =>
+        shopping.SaveStoresAsync(request, cancellationToken);
 }

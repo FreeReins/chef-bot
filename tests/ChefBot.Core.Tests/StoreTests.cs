@@ -1,7 +1,7 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Planning.Engines;
-using ChefBot.Core.Planning.Engines.Contracts;
+using ChefBot.Planning.Engines;
+using ChefBot.Planning.Engines.Contracts;
 using ChefBot.ResourceAccess;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;
@@ -122,7 +122,7 @@ public class StoreTests
     [Test]
     public async Task Only_one_store_can_be_the_main_one()
     {
-        var problem = await TestData.Caught<RuleViolationException>(() => WithLibrary().PlanManager()
+        var problem = await TestData.Caught<RuleViolationException>(() => WithLibrary().ShoppingManager()
             .SaveStoresAsync(new SaveGroceryStoresRequest([Details("Hy-Vee", main: true), Details("Aldi", main: true)]), default));
 
         await Assert.That(problem is not null).IsTrue();
@@ -131,7 +131,7 @@ public class StoreTests
     [Test]
     public async Task Store_names_must_differ()
     {
-        var problem = await TestData.Caught<RuleViolationException>(() => WithLibrary().PlanManager()
+        var problem = await TestData.Caught<RuleViolationException>(() => WithLibrary().ShoppingManager()
             .SaveStoresAsync(new SaveGroceryStoresRequest([Details("Aldi"), Details(" aldi ")]), default));
 
         await Assert.That(problem?.Message).IsEqualTo("There are two stores called aldi. Give each store its own name.");
@@ -140,7 +140,7 @@ public class StoreTests
     [Test]
     public async Task A_seasonal_store_needs_its_months()
     {
-        var problem = await TestData.Caught<RuleViolationException>(() => WithLibrary().PlanManager()
+        var problem = await TestData.Caught<RuleViolationException>(() => WithLibrary().ShoppingManager()
             .SaveStoresAsync(new SaveGroceryStoresRequest([new GroceryStoreDetails("Market", false, null, true, [])]), default));
 
         await Assert.That(problem is not null).IsTrue();
@@ -153,12 +153,14 @@ public class StoreTests
     {
         var core = WithLibrary();
         var plans = core.PlanManager();
+        var views = core.PlanViewManager();
+        var shopping = core.ShoppingManager();
         var staged = await plans.StageAsync(new StagePlanRequest(), default);
         await Assert.That(staged.Shopping.All(item => item.Store.Length == 0)).IsTrue();
 
-        var saved = await plans.SaveStoresAsync(new SaveGroceryStoresRequest([Details("Hy-Vee", main: true)]), default);
+        var saved = await shopping.SaveStoresAsync(new SaveGroceryStoresRequest([Details("Hy-Vee", main: true)]), default);
         await core.HandleEventsAsync();
-        var plan = await plans.GetAsync(staged.Id, default);
+        var plan = await views.GetAsync(staged.Id, default);
 
         await Assert.That(saved.Stores.Single().Name).IsEqualTo("Hy-Vee");
         await Assert.That(plan.Shopping.All(item => item.Store == "Hy-Vee")).IsTrue();
@@ -169,7 +171,7 @@ public class StoreTests
     {
         var core = WithLibrary();
 
-        await core.PlanManager().SaveStoresAsync(new SaveGroceryStoresRequest(
+        await core.ShoppingManager().SaveStoresAsync(new SaveGroceryStoresRequest(
             [new GroceryStoreDetails(" Costco ", false, ["Chicken", "chicken", " "], false, [5])]), default);
 
         var costco = core.Settings.Stores.Single();
@@ -181,7 +183,7 @@ public class StoreTests
     [Test]
     public async Task The_store_list_offers_known_stores_and_catalog_ingredients_without_staples()
     {
-        var stores = await WithLibrary().PlanManager().GetStoresAsync(default);
+        var stores = await WithLibrary().ShoppingManager().GetStoresAsync(default);
 
         await Assert.That(stores.Stores.Count).IsEqualTo(0);
         await Assert.That(stores.Known.Select(store => store.Name)).IsEquivalentTo(["Costco", "Farmers market"]);
@@ -194,7 +196,8 @@ public class StoreTests
     {
         var core = WithLibrary();
         var plans = core.PlanManager();
-        await plans.SaveStoresAsync(new SaveGroceryStoresRequest([Details("Hy-Vee", main: true), Details("Costco")]), default);
+        var shopping = core.ShoppingManager();
+        await shopping.SaveStoresAsync(new SaveGroceryStoresRequest([Details("Hy-Vee", main: true), Details("Costco")]), default);
         var staged = await plans.StageAsync(new StagePlanRequest(), default);
         var item = staged.Shopping.First(line => line.Store == "Hy-Vee");
 
@@ -209,11 +212,13 @@ public class StoreTests
     {
         var core = WithLibrary();
         var plans = core.PlanManager();
-        await plans.SaveStoresAsync(new SaveGroceryStoresRequest([Details("Hy-Vee", main: true), Details("Costco")]), default);
+        var views = core.PlanViewManager();
+        var shopping = core.ShoppingManager();
+        await shopping.SaveStoresAsync(new SaveGroceryStoresRequest([Details("Hy-Vee", main: true), Details("Costco")]), default);
         var staged = await plans.StageAsync(new StagePlanRequest(), default);
         var item = staged.Shopping.First();
         await plans.SetShoppingStoreAsync(staged.Id, item.Id, new ShoppingStoreRequest("Costco"), default);
-        var movedId = (await plans.GetAsync(staged.Id, default)).Shopping.First(line => line.Name == item.Name).Id;
+        var movedId = (await views.GetAsync(staged.Id, default)).Shopping.First(line => line.Name == item.Name).Id;
 
         var back = await plans.SetShoppingStoreAsync(staged.Id, movedId, new ShoppingStoreRequest(""), default);
 
