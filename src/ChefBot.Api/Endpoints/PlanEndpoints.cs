@@ -37,17 +37,17 @@ public static class PlanEndpoints
 
     /// <summary>The plan for this week, or else the next upcoming one.</summary>
     [WolverineGet("/api/plans/current")]
-    public static Task<PlanResponse> Current([FromServices] IPlanManager plans, CancellationToken cancellationToken) =>
-        plans.GetCurrentAsync(cancellationToken);
+    public static Task<PlanResponse> Current([FromServices] IPlanViewManager views, CancellationToken cancellationToken) =>
+        views.GetCurrentAsync(cancellationToken);
 
     /// <summary>Every plan whose week hasn't ended, earliest first, without their meals: this week's and any staged for later.</summary>
     [WolverineGet("/api/plans")]
-    public static Task<IReadOnlyList<PlanSummaryResponse>> List([FromServices] IPlanManager plans, CancellationToken cancellationToken) =>
-        plans.ListOpenAsync(cancellationToken);
+    public static Task<IReadOnlyList<PlanSummaryResponse>> List([FromServices] IPlanViewManager views, CancellationToken cancellationToken) =>
+        views.ListOpenAsync(cancellationToken);
 
     [WolverineGet("/api/plans/{planId}")]
-    public static Task<PlanResponse> Get(Guid planId, [FromServices] IPlanManager plans, CancellationToken cancellationToken) =>
-        plans.GetAsync(planId, cancellationToken);
+    public static Task<PlanResponse> Get(Guid planId, [FromServices] IPlanViewManager views, CancellationToken cancellationToken) =>
+        views.GetAsync(planId, cancellationToken);
 
     /// <summary>Makes a staged plan the working plan, which opens it up for shopping.</summary>
     [WolverinePost("/api/plans/{planId}/confirm")]
@@ -61,8 +61,8 @@ public static class PlanEndpoints
 
     /// <summary>What the plan needs, where each ingredient comes from, and what the pantry holds.</summary>
     [WolverineGet("/api/plans/{planId}/ingredients")]
-    public static Task<IngredientsResponse> Ingredients(Guid planId, [FromServices] IPlanManager plans, CancellationToken cancellationToken) =>
-        plans.GetIngredientsAsync(planId, cancellationToken);
+    public static Task<IngredientsResponse> Ingredients(Guid planId, [FromServices] IPlanViewManager views, CancellationToken cancellationToken) =>
+        views.GetIngredientsAsync(planId, cancellationToken);
 
     /// <summary>
     /// Suggests replacements for a meal: recipes ranked by how much of the pantry they use,
@@ -72,12 +72,12 @@ public static class PlanEndpoints
     /// <param name="mealId">The meal to replace.</param>
     /// <param name="recipes">How many recipes to suggest. Defaults to 5.</param>
     /// <param name="creative">How many creative ideas to suggest. Defaults to 3.</param>
-    /// <param name="plans">Injected.</param>
+    /// <param name="views">Injected.</param>
     /// <param name="cancellationToken">Injected.</param>
     [WolverineGet("/api/plans/{planId}/meals/{mealId}/alternatives")]
     public static Task<AlternativesResponse> Alternatives(
-        Guid planId, Guid mealId, int? recipes, int? creative, [FromServices] IPlanManager plans, CancellationToken cancellationToken) =>
-        plans.GetAlternativesAsync(planId, mealId, recipes ?? 5, creative ?? 3, cancellationToken);
+        Guid planId, Guid mealId, int? recipes, int? creative, [FromServices] IPlanViewManager views, CancellationToken cancellationToken) =>
+        views.GetAlternativesAsync(planId, mealId, recipes ?? 5, creative ?? 3, cancellationToken);
 
     /// <summary>Replaces a meal. Leftover lunches and the shopping list are updated to match.</summary>
     [WolverinePut("/api/plans/{planId}/meals/{mealId}")]

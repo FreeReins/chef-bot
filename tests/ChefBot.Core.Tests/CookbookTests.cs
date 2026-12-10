@@ -1,8 +1,8 @@
 using System.Text;
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Planning.Engines;
-using ChefBot.Core.Planning.Engines.Contracts;
+using ChefBot.Planning.Engines;
+using ChefBot.Planning.Engines.Contracts;
 using ChefBot.Recipes.Engines.Transformation;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
@@ -246,13 +246,13 @@ public class CookbookTests
     {
         var (core, _, _, _) = WithRecipes();
         var winter = await core.RecipeManager().CreateCookbookAsync(new CookbookDraft("Winter"), default);
-        var plans = core.PlanManager();
+        var planSettings = core.PlanSettingsManager();
 
-        var none = await Assert.That(async () => await plans.SaveStylesAsync(new SavePlanStylesRequest([Style()]), default))
+        var none = await Assert.That(async () => await planSettings.SaveStylesAsync(new SavePlanStylesRequest([Style()]), default))
             .Throws<RuleViolationException>();
-        var gone = await Assert.That(async () => await plans.SaveStylesAsync(new SavePlanStylesRequest([Style(Guid.NewGuid())]), default))
+        var gone = await Assert.That(async () => await planSettings.SaveStylesAsync(new SavePlanStylesRequest([Style(Guid.NewGuid())]), default))
             .Throws<NotFoundException>();
-        var saved = await plans.SaveStylesAsync(new SavePlanStylesRequest([Style(winter.Id)]), default);
+        var saved = await planSettings.SaveStylesAsync(new SavePlanStylesRequest([Style(winter.Id)]), default);
 
         await Assert.That(none!.Message).IsEqualTo("Winter dinners has a cookbook rule without a cookbook. Choose one, or remove the rule.");
         await Assert.That(gone!.Message).IsEqualTo("A cookbook rule names a cookbook that no longer exists. Reload the page and choose another.");
@@ -269,11 +269,11 @@ public class CookbookTests
         var quick = await recipes.CreateCookbookAsync(new CookbookDraft("Quick"), default);
         var onlyWinter = new PlanRuleDetails(RuleLimit.AtLeast, 1, MealSlot.Dinner, RecipeMatchKind.Cookbook, [winter.Id.ToString()]);
         var both = new PlanRuleDetails(RuleLimit.AtMost, 2, MealSlot.Dinner, RecipeMatchKind.Cookbook, [winter.Id.ToString(), quick.Id.ToString()]);
-        await core.PlanManager().SaveStylesAsync(new SavePlanStylesRequest([Style() with { Rules = [onlyWinter, both] }]), default);
+        await core.PlanSettingsManager().SaveStylesAsync(new SavePlanStylesRequest([Style() with { Rules = [onlyWinter, both] }]), default);
 
         await recipes.RemoveCookbookAsync(winter.Id, default);
         await core.HandleEventsAsync();
-        var again = await core.PlanManager().ForgetCookbookAsync(winter.Id, default);
+        var again = await core.PlanSettingsManager().ForgetCookbookAsync(winter.Id, default);
 
         var rule = core.Settings.Styles.Single().Rules.Single();
         await Assert.That(rule.Limit).IsEqualTo(RuleLimit.AtMost);

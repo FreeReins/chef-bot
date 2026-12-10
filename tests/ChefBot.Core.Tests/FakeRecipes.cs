@@ -1,5 +1,5 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Planning.Engines;
+using ChefBot.Planning.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
 

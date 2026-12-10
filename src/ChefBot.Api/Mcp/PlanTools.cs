@@ -10,24 +10,24 @@ namespace ChefBot.Api.Mcp;
 /// shopping list follow, just as they do in the web page.
 /// </summary>
 [McpServerToolType]
-public sealed class PlanTools(IPlanManager plans)
+public sealed class PlanTools(IPlanManager plans, IPlanViewManager views)
 {
     [McpServerTool(Name = "get_current_plan", ReadOnly = true, Idempotent = true)]
     [Description("The meal plan for this week, or else the next upcoming one: its meals by day, their status, leftovers and the shopping list.")]
     public Task<PlanResponse> GetCurrentPlan(CancellationToken cancellationToken = default) =>
-        McpErrors.Explain(() => plans.GetCurrentAsync(cancellationToken));
+        McpErrors.Explain(() => views.GetCurrentAsync(cancellationToken));
 
     [McpServerTool(Name = "list_open_plans", ReadOnly = true, Idempotent = true)]
     [Description("Every plan whose week hasn't ended, earliest first: this week's and any drafts for later weeks.")]
     public Task<IReadOnlyList<PlanSummaryResponse>> ListOpenPlans(CancellationToken cancellationToken = default) =>
-        McpErrors.Explain(() => plans.ListOpenAsync(cancellationToken));
+        McpErrors.Explain(() => views.ListOpenAsync(cancellationToken));
 
     [McpServerTool(Name = "get_plan", ReadOnly = true, Idempotent = true)]
     [Description("One meal plan in full, by its id.")]
     public Task<PlanResponse> GetPlan(
         [Description("The plan's id, from list_open_plans.")] Guid planId,
         CancellationToken cancellationToken = default) =>
-        McpErrors.Explain(() => plans.GetAsync(planId, cancellationToken));
+        McpErrors.Explain(() => views.GetAsync(planId, cancellationToken));
 
     [McpServerTool(Name = "stage_plan")]
     [Description("Proposes a new plan for a week and saves it as a draft to review. Confirm it with confirm_plan to start shopping for it.")]
@@ -53,7 +53,7 @@ public sealed class PlanTools(IPlanManager plans)
         [Description("How many library recipes to suggest, from 1 to 20.")] int recipeLimit = 8,
         [Description("How many free-form ideas to suggest, from 0 to 10.")] int ideaCount = 3,
         CancellationToken cancellationToken = default) =>
-        McpErrors.Explain(() => plans.GetAlternativesAsync(
+        McpErrors.Explain(() => views.GetAlternativesAsync(
             planId, mealId, Math.Clamp(recipeLimit, 1, 20), Math.Clamp(ideaCount, 0, 10), cancellationToken));
 
     [McpServerTool(Name = "replace_meal")]

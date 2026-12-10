@@ -29,8 +29,9 @@ public class PlanStyleManagerTests
     {
         var core = WithLibrary();
         var plans = core.PlanManager();
+        var planSettings = core.PlanSettingsManager();
 
-        var styles = await plans.GetStylesAsync(default);
+        var styles = await planSettings.GetStylesAsync(default);
         var plan = await plans.StageAsync(new StagePlanRequest(), default);
 
         await Assert.That(styles.Styles).IsEmpty();
@@ -47,9 +48,10 @@ public class PlanStyleManagerTests
     {
         var core = WithLibrary();
         var plans = core.PlanManager();
+        var planSettings = core.PlanSettingsManager();
 
-        var saved = await plans.SaveStylesAsync(new SavePlanStylesRequest([DrinksOnly(isDefault: true), DrinksOnly("Spare")]), default);
-        var again = await plans.SaveStylesAsync(new SavePlanStylesRequest([saved.Styles[0] with { Description = "Changed" }]), default);
+        var saved = await planSettings.SaveStylesAsync(new SavePlanStylesRequest([DrinksOnly(isDefault: true), DrinksOnly("Spare")]), default);
+        var again = await planSettings.SaveStylesAsync(new SavePlanStylesRequest([saved.Styles[0] with { Description = "Changed" }]), default);
         var plan = await plans.StageAsync(new StagePlanRequest(), default);
 
         await Assert.That(again.Styles.Single().Id).IsEqualTo(saved.Styles[0].Id);
@@ -64,7 +66,8 @@ public class PlanStyleManagerTests
     {
         var core = WithLibrary();
         var plans = core.PlanManager();
-        var saved = await plans.SaveStylesAsync(new SavePlanStylesRequest([DrinksOnly("Usual", isDefault: true) with { CookingDays = [DayOfWeek.Sunday] }, DrinksOnly()]), default);
+        var planSettings = core.PlanSettingsManager();
+        var saved = await planSettings.SaveStylesAsync(new SavePlanStylesRequest([DrinksOnly("Usual", isDefault: true) with { CookingDays = [DayOfWeek.Sunday] }, DrinksOnly()]), default);
 
         var plan = await plans.StageAsync(new StagePlanRequest(StyleId: saved.Styles[1].Id), default);
         var regenerated = await plans.RegenerateFromPantryAsync(plan.Id, default);
@@ -98,11 +101,12 @@ public class PlanStyleManagerTests
     {
         var core = WithLibrary();
         var plans = core.PlanManager();
+        var views = core.PlanViewManager();
         var next = await plans.StageAsync(new StagePlanRequest(), default);
         var later = await plans.StageAsync(new StagePlanRequest(next.WeekStart.AddDays(7)), default);
         await plans.ConfirmAsync(next.Id, default);
 
-        var open = await plans.ListOpenAsync(default);
+        var open = await views.ListOpenAsync(default);
 
         await Assert.That(open.Select(plan => plan.Id)).IsEquivalentTo([next.Id, later.Id]);
         await Assert.That(open[0].Status).IsEqualTo(PlanStatus.Confirmed);
@@ -112,10 +116,11 @@ public class PlanStyleManagerTests
     [Test]
     public async Task Bad_styles_are_refused_with_a_plain_reason()
     {
-        var plans = WithLibrary().PlanManager();
+        var core = WithLibrary();
+        var planSettings = core.PlanSettingsManager();
 
         var problem = await TestData.Caught<RuleViolationException>(() =>
-            plans.SaveStylesAsync(new SavePlanStylesRequest([DrinksOnly(), DrinksOnly()]), default));
+            planSettings.SaveStylesAsync(new SavePlanStylesRequest([DrinksOnly(), DrinksOnly()]), default));
 
         await Assert.That(problem!.Message).IsEqualTo("There are two plan styles called Drinks only. Give each one its own name.");
     }

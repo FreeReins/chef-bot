@@ -1,6 +1,6 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Planning.Engines;
+using ChefBot.Planning.Engines;
 using ChefBot.Operations.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
@@ -52,12 +52,14 @@ public class PlanningSettingsTests
     {
         var core = WithLibrary();
         var plans = core.PlanManager();
+        var planSettings = core.PlanSettingsManager();
         var confirmed = await plans.StageAsync(new StagePlanRequest(), default);
         await plans.ConfirmAsync(confirmed.Id, default);
         var staged = await plans.StageAsync(new StagePlanRequest(NextSunday.AddDays(7)), default);
         var shoppingBefore = core.Plans.Rows.Single(plan => plan.Id == staged.Id).ShoppingItems.Sum(item => item.Quantity ?? 0);
 
-        var saved = await plans.SavePlannerSettingsAsync(Planning(people: 4), default);
+        var saved = await planSettings.SavePlannerSettingsAsync(Planning(people: 4), default);
+        await core.HandleEventsAsync();
 
         var resized = core.Plans.Rows.Single(plan => plan.Id == staged.Id);
         var kept = core.Plans.Rows.Single(plan => plan.Id == confirmed.Id);
@@ -74,13 +76,13 @@ public class PlanningSettingsTests
     public async Task A_switched_off_schedule_stages_nothing_and_says_so()
     {
         var core = WithLibrary();
-        var plans = core.PlanManager();
+        var planSettings = core.PlanSettingsManager();
 
-        var saved = await plans.SavePlannerSettingsAsync(Planning(people: 2, scheduleEnabled: false), default);
-        await plans.CheckWeeklyScheduleAsync(new CheckWeeklySchedule(), default);
+        var saved = await planSettings.SavePlannerSettingsAsync(Planning(people: 2, scheduleEnabled: false), default);
+        await planSettings.CheckWeeklyScheduleAsync(new CheckWeeklySchedule(), default);
 
         await Assert.That(saved.NextStaging).IsNull();
-        await Assert.That(await plans.NextScheduledStagingAsync(default)).IsNull();
+        await Assert.That(await planSettings.NextScheduledStagingAsync(default)).IsNull();
         await Assert.That(core.Plans.Rows.Count).IsEqualTo(0);
     }
 
@@ -107,11 +109,12 @@ public class PlanningSettingsTests
     [Test]
     public async Task Planning_settings_out_of_range_are_refused()
     {
-        var plans = new TestCore().PlanManager();
+        var core = new TestCore();
+        var planSettings = core.PlanSettingsManager();
 
-        await Assert.That(await TestData.Caught<RuleViolationException>(() => plans.SavePlannerSettingsAsync(Planning(people: 0), default))).IsNotNull();
-        await Assert.That(await TestData.Caught<RuleViolationException>(() => plans.SavePlannerSettingsAsync(Planning(people: 2, time: "9am"), default))).IsNotNull();
-        await Assert.That(await TestData.Caught<RuleViolationException>(() => plans.SavePlannerSettingsAsync(Planning(people: 2, maxLeftoverDays: 8), default))).IsNotNull();
+        await Assert.That(await TestData.Caught<RuleViolationException>(() => planSettings.SavePlannerSettingsAsync(Planning(people: 0), default))).IsNotNull();
+        await Assert.That(await TestData.Caught<RuleViolationException>(() => planSettings.SavePlannerSettingsAsync(Planning(people: 2, time: "9am"), default))).IsNotNull();
+        await Assert.That(await TestData.Caught<RuleViolationException>(() => planSettings.SavePlannerSettingsAsync(Planning(people: 2, maxLeftoverDays: 8), default))).IsNotNull();
     }
 
     [Test]
@@ -119,18 +122,19 @@ public class PlanningSettingsTests
     {
         var core = WithLibrary();
         var plans = core.PlanManager();
-        await plans.StartCalendarFeedAsync(Site, default);
+        var planSettings = core.PlanSettingsManager();
+        await planSettings.StartCalendarFeedAsync(Site, default);
         var plan = await plans.StageAsync(new StagePlanRequest(), default);
         await plans.ConfirmAsync(plan.Id, default);
 
-        await plans.SaveCalendarTimesAsync(new CalendarTimesRequest("07:00", "12:00", "19:15", 60, 0), default);
-        var feed = await plans.GetCalendarAsync(core.Settings.CalendarFeed.Token, Site, default);
+        await planSettings.SaveCalendarTimesAsync(new CalendarTimesRequest("07:00", "12:00", "19:15", 60, 0), default);
+        var feed = await planSettings.GetCalendarAsync(core.Settings.CalendarFeed.Token, Site, default);
 
         await Assert.That(feed).Contains($"DTSTART:{NextSunday:yyyyMMdd}T191500");
         await Assert.That(feed).Contains($"DTEND:{NextSunday:yyyyMMdd}T201500");
         await Assert.That(feed).DoesNotContain("BEGIN:VALARM");
         await Assert.That(await TestData.Caught<RuleViolationException>(
-            () => plans.SaveCalendarTimesAsync(new CalendarTimesRequest("07:00", "12:00", "19:15", 1, 0), default))).IsNotNull();
+            () => planSettings.SaveCalendarTimesAsync(new CalendarTimesRequest("07:00", "12:00", "19:15", 1, 0), default))).IsNotNull();
     }
 
     [Test]

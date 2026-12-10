@@ -5,20 +5,13 @@ using Wolverine.Attributes;
 
 namespace ChefBot.Api.Messaging;
 
-/// <summary>Stages next week's plan when the weekly schedule's time has come.</summary>
+/// <summary>
+/// Announces next week as due (<see cref="ScheduledWeekDue"/>) when the weekly schedule's time has come, and schedules
+/// the next check. Safe to repeat: a check that isn't the one saved as due does nothing, and a week is announced once.
+/// </summary>
 [StickyHandler(MessageQueues.Plans)]
 public static class CheckWeeklyScheduleHandler
 {
-    public static async Task Handle(CheckWeeklySchedule command, IPlanManager plans, ILogger<CheckWeeklySchedule> logger, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await plans.CheckWeeklyScheduleAsync(command, cancellationToken);
-        }
-        catch (ChefBotException exception)
-        {
-            // For example an empty recipe library. Next week gets another try.
-            logger.LogWarning("The weekly plan couldn't be staged: {Reason}", exception.Message);
-        }
-    }
+    public static Task Handle(CheckWeeklySchedule command, IPlanSettingsManager settings, CancellationToken cancellationToken) =>
+        settings.CheckWeeklyScheduleAsync(command, cancellationToken);
 }

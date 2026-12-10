@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Planning: planning weeks and keeping each plan, its leftover lunches and its shopping list in step (PlanManager),
+    the calendar feed and plan styles (PlanSettingsManager), what is bought outside a plan, the household's stores and
+    sending the list to to-do apps (ShoppingManager), and the pantry (PantryManager). Internal apart from
+    PlanningRegistration; ChefBot.Core references it privately, so ChefBot.Api sees it only through the manager
+    interfaces.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../ChefBot.Contracts/ChefBot.Contracts.csproj" />
+    <ProjectReference Include="../ChefBot.Utilities/ChefBot.Utilities.csproj" />
+    <ProjectReference Include="../ChefBot.ResourceAccess/ChefBot.ResourceAccess.csproj" />
+    <ProjectReference Include="../ChefBot.Engines/ChefBot.Engines.csproj" />
+  </ItemGroup>
+</Project>

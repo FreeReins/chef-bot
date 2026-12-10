@@ -5,7 +5,10 @@ using Wolverine.Attributes;
 
 namespace ChefBot.Api.Messaging;
 
-/// <summary>Brings the open plans' shopping lists in line with changed advanced planning settings, such as when food counts as expiring.</summary>
+/// <summary>
+/// Brings the open plans in line with changed planning settings: staged weeks take the new number of people, and
+/// leftovers and shopping lists follow how long leftovers keep and when food counts as expiring.
+/// </summary>
 [StickyHandler(MessageQueues.Plans)]
 public static class PlanningSettingsChangedHandler
 {

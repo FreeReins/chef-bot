@@ -24,7 +24,7 @@ public class ManualShoppingTests
     {
         var core = new TestCore();
 
-        var list = await core.PlanManager().AddManualItemAsync(new NewShoppingItem("Cod", 1, "lb"), default);
+        var list = await core.ShoppingManager().AddManualItemAsync(new NewShoppingItem("Cod", 1, "lb"), default);
 
         var item = list.Single();
         await Assert.That(item.Name).IsEqualTo("Cod");
@@ -38,10 +38,11 @@ public class ManualShoppingTests
     [Test]
     public async Task Adding_the_same_item_again_adds_to_its_amount()
     {
-        var plans = new TestCore().PlanManager();
+        var core = new TestCore();
+        var shopping = core.ShoppingManager();
 
-        await plans.AddManualItemAsync(new NewShoppingItem("cod", 1, "lb"), default);
-        var list = await plans.AddManualItemAsync(new NewShoppingItem("Cod", 2, "lb"), default);
+        await shopping.AddManualItemAsync(new NewShoppingItem("cod", 1, "lb"), default);
+        var list = await shopping.AddManualItemAsync(new NewShoppingItem("Cod", 2, "lb"), default);
 
         await Assert.That(list.Count).IsEqualTo(1);
         await Assert.That(list.Single().Quantity).IsEqualTo(3m);
@@ -50,10 +51,11 @@ public class ManualShoppingTests
     [Test]
     public async Task An_amount_in_another_unit_goes_on_the_same_line()
     {
-        var plans = new TestCore().PlanManager();
+        var core = new TestCore();
+        var shopping = core.ShoppingManager();
 
-        await plans.AddManualItemAsync(new NewShoppingItem("cod", 1, "lb"), default);
-        var list = await plans.AddManualItemAsync(new NewShoppingItem("cod", 2), default);
+        await shopping.AddManualItemAsync(new NewShoppingItem("cod", 1, "lb"), default);
+        var list = await shopping.AddManualItemAsync(new NewShoppingItem("cod", 2), default);
 
         await Assert.That(list.Count).IsEqualTo(1);
         await Assert.That(list.Single().Quantity).IsEqualTo(1m);
@@ -65,11 +67,11 @@ public class ManualShoppingTests
     public async Task Buying_a_line_with_two_amounts_stocks_both()
     {
         var core = new TestCore();
-        var plans = core.PlanManager();
-        await plans.AddManualItemAsync(new NewShoppingItem("cod", 1, "lb"), default);
-        var list = await plans.AddManualItemAsync(new NewShoppingItem("cod", 2), default);
+        var shopping = core.ShoppingManager();
+        await shopping.AddManualItemAsync(new NewShoppingItem("cod", 1, "lb"), default);
+        var list = await shopping.AddManualItemAsync(new NewShoppingItem("cod", 2), default);
 
-        await plans.PurchaseManualItemAsync(list.Single().Id, new PurchaseDetails(), default);
+        await shopping.PurchaseManualItemAsync(list.Single().Id, new PurchaseDetails(), default);
 
         await Assert.That(core.Pantry.Rows.Count).IsEqualTo(2);
         await Assert.That(core.ShoppingList.Rows.Count).IsEqualTo(0);
@@ -78,22 +80,23 @@ public class ManualShoppingTests
     [Test]
     public async Task An_item_needs_a_name_and_a_positive_amount()
     {
-        var plans = new TestCore().PlanManager();
+        var core = new TestCore();
+        var shopping = core.ShoppingManager();
 
-        await Assert.That(await TestData.Caught<RuleViolationException>(() => plans.AddManualItemAsync(new NewShoppingItem(" "), default))).IsNotNull();
-        await Assert.That(await TestData.Caught<RuleViolationException>(() => plans.AddManualItemAsync(new NewShoppingItem("milk", 0), default))).IsNotNull();
+        await Assert.That(await TestData.Caught<RuleViolationException>(() => shopping.AddManualItemAsync(new NewShoppingItem(" "), default))).IsNotNull();
+        await Assert.That(await TestData.Caught<RuleViolationException>(() => shopping.AddManualItemAsync(new NewShoppingItem("milk", 0), default))).IsNotNull();
     }
 
     [Test]
     public async Task Items_go_to_the_main_store_and_can_be_moved()
     {
         var core = new TestCore();
-        var plans = core.PlanManager();
-        await plans.SaveStoresAsync(Stores(new("Hy-Vee", true, null, false, null), new("Costco", false, null, false, null)), default);
-        var added = await plans.AddManualItemAsync(new NewShoppingItem("cod"), default);
+        var shopping = core.ShoppingManager();
+        await shopping.SaveStoresAsync(Stores(new("Hy-Vee", true, null, false, null), new("Costco", false, null, false, null)), default);
+        var added = await shopping.AddManualItemAsync(new NewShoppingItem("cod"), default);
         await Assert.That(added.Single().Store).IsEqualTo("Hy-Vee");
 
-        var moved = await plans.SetManualItemStoreAsync(added.Single().Id, new ShoppingStoreRequest("Costco"), default);
+        var moved = await shopping.SetManualItemStoreAsync(added.Single().Id, new ShoppingStoreRequest("Costco"), default);
 
         await Assert.That(moved.Single().Store).IsEqualTo("Costco");
         await Assert.That(core.Settings.Stores.Single(store => store.Name == "Costco").Items).Contains("white fish");
@@ -104,10 +107,11 @@ public class ManualShoppingTests
     {
         var core = WithLibrary();
         var plans = core.PlanManager();
+        var shopping = core.ShoppingManager();
         await plans.StageAsync(new StagePlanRequest(), default);
-        var added = await plans.AddManualItemAsync(new NewShoppingItem("eggs", 12), default);
+        var added = await shopping.AddManualItemAsync(new NewShoppingItem("eggs", 12), default);
 
-        var left = await plans.PurchaseManualItemAsync(added.Single().Id, new PurchaseDetails(), default);
+        var left = await shopping.PurchaseManualItemAsync(added.Single().Id, new PurchaseDetails(), default);
 
         await Assert.That(left.Count).IsEqualTo(0);
         var stocked = core.Pantry.Rows.Single();
@@ -121,13 +125,15 @@ public class ManualShoppingTests
     {
         var core = WithLibrary();
         var plans = core.PlanManager();
+        var views = core.PlanViewManager();
+        var shopping = core.ShoppingManager();
         var staged = await plans.StageAsync(new StagePlanRequest(), default);
         var needed = staged.Shopping.First();
-        var added = await plans.AddManualItemAsync(new NewShoppingItem(needed.Name), default);
+        var added = await shopping.AddManualItemAsync(new NewShoppingItem(needed.Name), default);
 
-        await plans.PurchaseManualItemAsync(added.Single().Id, new PurchaseDetails(), default);
+        await shopping.PurchaseManualItemAsync(added.Single().Id, new PurchaseDetails(), default);
         await core.HandleEventsAsync();
-        var plan = await plans.GetAsync(staged.Id, default);
+        var plan = await views.GetAsync(staged.Id, default);
 
         await Assert.That(plan.Shopping.Any(item => item.Name == needed.Name)).IsFalse();
     }
@@ -137,9 +143,10 @@ public class ManualShoppingTests
     {
         var core = WithLibrary();
         var plans = core.PlanManager();
+        var shopping = core.ShoppingManager();
         var staged = await plans.StageAsync(new StagePlanRequest(), default);
         await plans.ConfirmAsync(staged.Id, default);
-        await plans.AddManualItemAsync(new NewShoppingItem("oats"), default);
+        await shopping.AddManualItemAsync(new NewShoppingItem("oats"), default);
 
         var plan = await plans.PurchaseAllAsync(staged.Id, new PurchaseAllRequest(), default);
 
@@ -153,12 +160,13 @@ public class ManualShoppingTests
     {
         var core = WithLibrary();
         var plans = core.PlanManager();
-        await plans.SaveStoresAsync(Stores(new("Hy-Vee", true, null, false, null), new("Costco", false, null, false, null)), default);
+        var shopping = core.ShoppingManager();
+        await shopping.SaveStoresAsync(Stores(new("Hy-Vee", true, null, false, null), new("Costco", false, null, false, null)), default);
         var staged = await plans.StageAsync(new StagePlanRequest(), default);
         await plans.ConfirmAsync(staged.Id, default);
         var moved = await plans.SetShoppingStoreAsync(staged.Id, staged.Shopping.First().Id, new ShoppingStoreRequest("Costco"), default);
         var atCostco = moved.Shopping.Where(item => item.Store == "Costco").Select(item => item.Id).ToHashSet();
-        await plans.AddManualItemAsync(new NewShoppingItem("oats"), default);
+        await shopping.AddManualItemAsync(new NewShoppingItem("oats"), default);
 
         var plan = await plans.PurchaseAllAsync(staged.Id, new PurchaseAllRequest(Store: " costco "), default);
 
@@ -173,13 +181,13 @@ public class ManualShoppingTests
     public async Task Buying_hand_added_items_at_one_store_keeps_the_rest()
     {
         var core = new TestCore();
-        var plans = core.PlanManager();
-        await plans.SaveStoresAsync(Stores(new("Hy-Vee", true, null, false, null), new("Costco", false, null, false, null)), default);
-        await plans.AddManualItemAsync(new NewShoppingItem("oats"), default);
-        var added = await plans.AddManualItemAsync(new NewShoppingItem("cod"), default);
-        await plans.SetManualItemStoreAsync(added.Single(item => item.Name == "cod").Id, new ShoppingStoreRequest("Costco"), default);
+        var shopping = core.ShoppingManager();
+        await shopping.SaveStoresAsync(Stores(new("Hy-Vee", true, null, false, null), new("Costco", false, null, false, null)), default);
+        await shopping.AddManualItemAsync(new NewShoppingItem("oats"), default);
+        var added = await shopping.AddManualItemAsync(new NewShoppingItem("cod"), default);
+        await shopping.SetManualItemStoreAsync(added.Single(item => item.Name == "cod").Id, new ShoppingStoreRequest("Costco"), default);
 
-        var left = await plans.PurchaseAllManualItemsAsync(new PurchaseAllRequest(Store: "costco"), default);
+        var left = await shopping.PurchaseAllManualItemsAsync(new PurchaseAllRequest(Store: "costco"), default);
 
         await Assert.That(left.Single().Name).IsEqualTo("oats");
         await Assert.That(core.Pantry.Rows.Single().Key).IsEqualTo("cod");
@@ -189,11 +197,11 @@ public class ManualShoppingTests
     public async Task Buying_every_hand_added_item_empties_the_list()
     {
         var core = new TestCore();
-        var plans = core.PlanManager();
-        await plans.AddManualItemAsync(new NewShoppingItem("oats"), default);
-        await plans.AddManualItemAsync(new NewShoppingItem("kale", 1, "bunch"), default);
+        var shopping = core.ShoppingManager();
+        await shopping.AddManualItemAsync(new NewShoppingItem("oats"), default);
+        await shopping.AddManualItemAsync(new NewShoppingItem("kale", 1, "bunch"), default);
 
-        var left = await plans.PurchaseAllManualItemsAsync(new PurchaseAllRequest(), default);
+        var left = await shopping.PurchaseAllManualItemsAsync(new PurchaseAllRequest(), default);
 
         await Assert.That(left.Count).IsEqualTo(0);
         await Assert.That(core.Pantry.Rows.Count).IsEqualTo(2);
@@ -203,13 +211,13 @@ public class ManualShoppingTests
     public async Task Removing_an_item_does_not_stock_it()
     {
         var core = new TestCore();
-        var plans = core.PlanManager();
-        var added = await plans.AddManualItemAsync(new NewShoppingItem("oats"), default);
+        var shopping = core.ShoppingManager();
+        var added = await shopping.AddManualItemAsync(new NewShoppingItem("oats"), default);
 
-        var left = await plans.RemoveManualItemAsync(added.Single().Id, default);
+        var left = await shopping.RemoveManualItemAsync(added.Single().Id, default);
 
         await Assert.That(left.Count).IsEqualTo(0);
         await Assert.That(core.Pantry.Rows.Count).IsEqualTo(0);
-        await Assert.That(await TestData.Caught<NotFoundException>(() => plans.RemoveManualItemAsync(added.Single().Id, default))).IsNotNull();
+        await Assert.That(await TestData.Caught<NotFoundException>(() => shopping.RemoveManualItemAsync(added.Single().Id, default))).IsNotNull();
     }
 }

@@ -1,6 +1,6 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Planning.Engines;
+using ChefBot.Planning.Engines;
 
 namespace ChefBot.Core.Tests;
 
@@ -53,7 +53,7 @@ public class AddMealTests
 
         await core.HandleEventsAsync();
 
-        var plan = await core.PlanManager().GetAsync(added.Id, default);
+        var plan = await core.PlanViewManager().GetAsync(added.Id, default);
         // Six servings of a recipe for four is one and a half batches.
         await Assert.That(plan.Shopping.Single(line => line.Name == "cabbage").Quantity).IsEqualTo(0.75m);
         await Assert.That(plan.Shopping.Single(line => line.Name.StartsWith("tortilla", StringComparison.Ordinal)).Quantity).IsEqualTo(8m);

@@ -76,7 +76,7 @@ public class ScheduledJobTests
         var core = new TestCore();
         core.Recipes.Rows.AddRange(TestData.Library);
 
-        await core.PlanManager().CheckWeeklyScheduleAsync(new CheckWeeklySchedule(DateTimeOffset.UnixEpoch), default);
+        await core.PlanSettingsManager().CheckWeeklyScheduleAsync(new CheckWeeklySchedule(DateTimeOffset.UnixEpoch), default);
 
         await Assert.That(core.Plans.Rows.Count).IsEqualTo(0);
         await Assert.That(core.Messages.Scheduled.Count).IsEqualTo(0);

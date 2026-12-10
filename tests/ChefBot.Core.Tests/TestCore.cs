@@ -2,8 +2,8 @@ using ChefBot.Accounts.Engines;
 using ChefBot.Accounts.Managers;
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Managers;
-using ChefBot.Core.Planning.Engines;
+using ChefBot.Planning.Managers;
+using ChefBot.Planning.Engines;
 using ChefBot.Recipes.Engines;
 using ChefBot.Recipes.Managers;
 using ChefBot.Engines;
@@ -85,6 +85,12 @@ internal sealed class TestCore
 
     public PlanManager PlanManager() => Make<PlanManager>();
 
+    public PlanViewManager PlanViewManager() => Make<PlanViewManager>();
+
+    public PlanSettingsManager PlanSettingsManager() => Make<PlanSettingsManager>();
+
+    public ShoppingManager ShoppingManager() => Make<ShoppingManager>();
+
     public PantryManager PantryManager() => Make<PantryManager>();
 
     public RecipeManager RecipeManager() => Make<RecipeManager>();
@@ -102,7 +108,7 @@ internal sealed class TestCore
     /// <summary>
     /// Does what the background handlers do in the app with the events published since the last call: writes the
     /// food history, brings the open plans in line after a pantry, store or settings change, a plan's shopping list
-    /// in line after a recipe is added to it, and the plan styles in line after a cookbook is removed.
+    /// in line after a recipe is added to it, the week the schedule is due for, and the plan styles in line after a cookbook is removed.
     /// </summary>
     public async Task HandleEventsAsync()
     {
@@ -119,8 +125,11 @@ internal sealed class TestCore
                 case MealAdded added:
                     await PlanManager().CatchUpAsync(added.PlanId, default);
                     break;
+                case ScheduledWeekDue due:
+                    await PlanManager().StageScheduledWeekAsync(due.WeekStart, default);
+                    break;
                 case CookbookRemoved removed:
-                    await PlanManager().ForgetCookbookAsync(removed.CookbookId, default);
+                    await PlanSettingsManager().ForgetCookbookAsync(removed.CookbookId, default);
                     break;
             }
         }
@@ -190,7 +199,12 @@ internal sealed class TestCore
         services.AddTransient<RecipeValidationEngine>();
 
         // The managers under test.
+        services.AddTransient<Purchases>();
+        services.AddTransient<PlanInputs>();
         services.AddTransient<PlanManager>();
+        services.AddTransient<PlanViewManager>();
+        services.AddTransient<PlanSettingsManager>();
+        services.AddTransient<ShoppingManager>();
         services.AddTransient<PantryManager>();
         services.AddTransient<MaintenanceManager>();
         services.AddTransient<RecipeManager>();

@@ -1,6 +1,6 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Planning.Engines;
+using ChefBot.Planning.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;
 
@@ -62,7 +62,7 @@ public class PlanManagerTests
 
         // What the PantryChanged handler does: the item now on hand drops off the list.
         await core.PlanManager().RefreshOpenPlansAsync(default);
-        var refreshed = await core.PlanManager().GetAsync(plan.Id, default);
+        var refreshed = await core.PlanViewManager().GetAsync(plan.Id, default);
         await Assert.That(refreshed.Shopping.Any(line => line.Name == item.Name)).IsFalse();
     }
 
@@ -118,8 +118,10 @@ public class PlanManagerTests
     {
         var core = WithLibrary();
 
-        await core.PlanManager().CheckWeeklyScheduleAsync(new CheckWeeklySchedule(), default);
-        await core.PlanManager().CheckWeeklyScheduleAsync(new CheckWeeklySchedule(), default);
+        await core.PlanSettingsManager().CheckWeeklyScheduleAsync(new CheckWeeklySchedule(), default);
+        await core.HandleEventsAsync();
+        await core.PlanSettingsManager().CheckWeeklyScheduleAsync(new CheckWeeklySchedule(), default);
+        await core.HandleEventsAsync();
 
         await Assert.That(core.Plans.Rows.Single().WeekStart).IsEqualTo(NextSunday);
         await Assert.That(core.Settings.Schedule.LastStagedWeek).IsEqualTo(NextSunday);
@@ -130,10 +132,12 @@ public class PlanManagerTests
     public async Task A_week_cleared_after_the_schedule_staged_it_is_not_staged_again()
     {
         var core = WithLibrary();
-        await core.PlanManager().CheckWeeklyScheduleAsync(new CheckWeeklySchedule(), default);
+        await core.PlanSettingsManager().CheckWeeklyScheduleAsync(new CheckWeeklySchedule(), default);
+        await core.HandleEventsAsync();
         await core.PlanManager().ClearAsync(core.Plans.Rows.Single().Id, default);
 
-        await core.PlanManager().CheckWeeklyScheduleAsync(new CheckWeeklySchedule(), default);
+        await core.PlanSettingsManager().CheckWeeklyScheduleAsync(new CheckWeeklySchedule(), default);
+        await core.HandleEventsAsync();
 
         await Assert.That(core.Plans.Rows.Count).IsEqualTo(0);
     }

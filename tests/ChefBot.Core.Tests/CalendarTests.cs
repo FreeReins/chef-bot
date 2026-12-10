@@ -1,7 +1,7 @@
 using System.Text;
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Core.Planning.Engines;
+using ChefBot.Planning.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Tests;
@@ -104,33 +104,34 @@ public class CalendarTests
     [Test]
     public async Task The_feed_is_off_until_an_admin_turns_it_on()
     {
-        var plans = new TestCore().PlanManager();
+        var core = new TestCore();
+        var planSettings = core.PlanSettingsManager();
 
-        var feed = await plans.GetCalendarFeedAsync(Site, default);
+        var feed = await planSettings.GetCalendarFeedAsync(Site, default);
 
         await Assert.That(feed.Url).IsNull();
-        await Assert.That(await TestData.Caught<NotFoundException>(() => plans.GetCalendarAsync(string.Empty, Site, default))).IsNotNull();
+        await Assert.That(await TestData.Caught<NotFoundException>(() => planSettings.GetCalendarAsync(string.Empty, Site, default))).IsNotNull();
     }
 
     [Test]
     public async Task Only_the_current_address_opens_the_feed_and_turning_it_off_closes_it()
     {
         var core = new TestCore();
-        var plans = core.PlanManager();
+        var planSettings = core.PlanSettingsManager();
 
-        var first = await plans.StartCalendarFeedAsync(Site, default);
-        var second = await plans.StartCalendarFeedAsync(Site, default);
+        var first = await planSettings.StartCalendarFeedAsync(Site, default);
+        var second = await planSettings.StartCalendarFeedAsync(Site, default);
         var token = core.Settings.CalendarFeed.Token;
 
         await Assert.That(second.Url).IsEqualTo($"https://chefbot.local:8443/api/calendar/{token}/meals.ics");
         await Assert.That(first.Url).IsNotEqualTo(second.Url);
-        await Assert.That(await plans.GetCalendarAsync(token, Site, default)).StartsWith("BEGIN:VCALENDAR");
+        await Assert.That(await planSettings.GetCalendarAsync(token, Site, default)).StartsWith("BEGIN:VCALENDAR");
         var oldToken = first.Url!.Split('/')[^2];
-        await Assert.That(await TestData.Caught<NotFoundException>(() => plans.GetCalendarAsync(oldToken, Site, default))).IsNotNull();
+        await Assert.That(await TestData.Caught<NotFoundException>(() => planSettings.GetCalendarAsync(oldToken, Site, default))).IsNotNull();
 
-        await plans.StopCalendarFeedAsync(default);
-        await Assert.That(await TestData.Caught<NotFoundException>(() => plans.GetCalendarAsync(token, Site, default))).IsNotNull();
-        await Assert.That((await plans.GetCalendarFeedAsync(Site, default)).Url).IsNull();
+        await planSettings.StopCalendarFeedAsync(default);
+        await Assert.That(await TestData.Caught<NotFoundException>(() => planSettings.GetCalendarAsync(token, Site, default))).IsNotNull();
+        await Assert.That((await planSettings.GetCalendarFeedAsync(Site, default)).Url).IsNull();
     }
 
     [Test]
@@ -140,13 +141,14 @@ public class CalendarTests
         core.Clock.Now = Saturday;
         core.Recipes.Rows.AddRange(TestData.Library);
         var plans = core.PlanManager();
-        await plans.StartCalendarFeedAsync(Site, default);
+        var planSettings = core.PlanSettingsManager();
+        await planSettings.StartCalendarFeedAsync(Site, default);
         var token = core.Settings.CalendarFeed.Token;
 
         var draft = await plans.StageAsync(new StagePlanRequest(), default);
-        var whileDraft = await plans.GetCalendarAsync(token, Site, default);
+        var whileDraft = await planSettings.GetCalendarAsync(token, Site, default);
         await plans.ConfirmAsync(draft.Id, default);
-        var confirmed = await plans.GetCalendarAsync(token, Site, default);
+        var confirmed = await planSettings.GetCalendarAsync(token, Site, default);
 
         await Assert.That(whileDraft).DoesNotContain("BEGIN:VEVENT");
         await Assert.That(Unfolded(confirmed).Count(line => line == "BEGIN:VEVENT"))
