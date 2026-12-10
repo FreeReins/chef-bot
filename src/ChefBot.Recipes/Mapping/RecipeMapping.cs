@@ -82,15 +82,20 @@ internal static class RecipeMapping
         CookbooksOf(recipe, cookbookNames));
 
     /// <summary>The cookbooks a recipe is in, by name, leaving out any that have gone.</summary>
-    public static IReadOnlyList<RecipeCookbookResponse> CookbooksOf(Recipe recipe, IReadOnlyDictionary<Guid, string>? names) =>
-        names is null
-            ? []
-            : recipe.CookbookIds
-                .Where(names.ContainsKey)
-                .Distinct()
-                .Select(id => new RecipeCookbookResponse(id, names[id]))
-                .OrderBy(cookbook => cookbook.Name, StringComparer.OrdinalIgnoreCase)
-                .ToList();
+    public static IReadOnlyList<RecipeCookbookResponse> CookbooksOf(Recipe recipe, IReadOnlyDictionary<Guid, string>? names)
+    {
+        if (names is null)
+        {
+            return [];
+        }
+
+        return recipe.CookbookIds
+            .Where(names.ContainsKey)
+            .Distinct()
+            .Select(id => new RecipeCookbookResponse(id, names[id]))
+            .OrderBy(cookbook => cookbook.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
 
     public static CookbookResponse ToResponse(this Cookbook cookbook, int recipes) =>
         new(cookbook.Id, cookbook.Name, cookbook.Description, recipes);

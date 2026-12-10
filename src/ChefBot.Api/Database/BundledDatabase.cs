@@ -285,7 +285,13 @@ public sealed class BundledDatabase
         using var process = Process.Start(start) ?? throw new InvalidOperationException($"ChefBot couldn't run {start.FileName}.");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(ToolTimeout);
-        var output = capture ? ReadAllAsync(process, timeout.Token) : Task.FromResult(string.Empty);
+        // Read while it runs, so a full output pipe can't stall it.
+        var output = Task.FromResult(string.Empty);
+        if (capture)
+        {
+            output = ReadAllAsync(process, timeout.Token);
+        }
+
         await process.WaitForExitAsync(timeout.Token);
         return new ToolResult(process.ExitCode, await output);
     }

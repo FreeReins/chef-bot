@@ -302,9 +302,12 @@ internal sealed class PlanningEngine(IngredientCatalog catalog, PlannerOptions o
         where TSlot : notnull
     {
         var filter = new Filter(rule, matches, run.Request.Fans);
-        var eligible = matches && rule.Match == RecipeMatchKind.Favourite
-            ? pool.Where(recipe => !run.Request.RecentRecipeIds.Contains(recipe.Id)).ToList()
-            : pool;
+        var eligible = pool;
+        if (matches && rule.Match == RecipeMatchKind.Favourite)
+        {
+            eligible = pool.Where(recipe => !run.Request.RecentRecipeIds.Contains(recipe.Id)).ToList();
+        }
+
         count = Math.Min(count, eligible.Count(filter.Allows));
         if (count <= 0)
         {

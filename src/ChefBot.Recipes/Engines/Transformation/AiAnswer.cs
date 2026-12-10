@@ -63,12 +63,17 @@ internal static class AiAnswer
         answer.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
 
     /// <summary>A list of texts, each trimmed, without empty ones. Empty when missing.</summary>
-    public static List<string> Lines(JsonElement answer, string name) =>
-        answer.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Array
-            ? value.EnumerateArray()
-                .Where(item => item.ValueKind == JsonValueKind.String)
-                .Select(item => item.GetString()!.Trim())
-                .Where(line => line.Length > 0)
-                .ToList()
-            : [];
+    public static List<string> Lines(JsonElement answer, string name)
+    {
+        if (!answer.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.Array)
+        {
+            return [];
+        }
+
+        return value.EnumerateArray()
+            .Where(item => item.ValueKind == JsonValueKind.String)
+            .Select(item => item.GetString()!.Trim())
+            .Where(line => line.Length > 0)
+            .ToList();
+    }
 }

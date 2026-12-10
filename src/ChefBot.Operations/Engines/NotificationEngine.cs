@@ -253,10 +253,13 @@ internal sealed class NotificationEngine
                 $"The plan for the week of {Short(plan.WeekStart)} hasn't been confirmed yet. Review it, then shop.", data);
         }
 
-        return toBuy.Count == 0
-            ? null
-            : new Notification(NotificationTypes.Shopping, "Groceries still to buy",
-                $"{toBuy.Count} items are still on the list for the week of {Short(plan.WeekStart)}.", data);
+        if (toBuy.Count == 0)
+        {
+            return null;
+        }
+
+        return new Notification(NotificationTypes.Shopping, "Groceries still to buy",
+            $"{toBuy.Count} items are still on the list for the week of {Short(plan.WeekStart)}.", data);
     }
 
     private static IEnumerable<PlannedMeal> TodaysMeals(MealPlan? plan, DateOnly today) =>

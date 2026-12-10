@@ -51,6 +51,12 @@ internal static class ShoppingMapping
         details.Select((store, index) =>
         {
             var name = store.Name.Trim();
+            List<int> months = [];
+            if (store.SeasonalProduce)
+            {
+                months = (store.Months ?? []).Distinct().Order().ToList();
+            }
+
             return new GroceryStore
             {
                 Id = current.FirstOrDefault(saved => string.Equals(saved.Name, name, StringComparison.OrdinalIgnoreCase))?.Id ?? Guid.CreateVersion7(),
@@ -59,7 +65,7 @@ internal static class ShoppingMapping
                 Position = index,
                 Items = (store.Items ?? []).Select(TextNormalizer.Normalize).Where(item => item.Length > 0).Distinct().ToList(),
                 SeasonalProduce = store.SeasonalProduce,
-                Months = store.SeasonalProduce ? (store.Months ?? []).Distinct().Order().ToList() : [],
+                Months = months,
             };
         }).ToList();
 

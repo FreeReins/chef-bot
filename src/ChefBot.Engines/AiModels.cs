@@ -15,9 +15,14 @@ public static class AiModels
             .OrRuleViolation("This needs an AI model. An admin can set one up under Settings, AI assistants.");
 
     /// <summary>The model that does a task, or null when none is set up.</summary>
-    public static AiModel? AiModelOrNull(AiTask task, AiSettings settings) =>
-        settings.Routes.FirstOrDefault(route => route.Task == task) is { } route
-        && settings.Models.FirstOrDefault(model => model.Id == route.ModelId) is { } routed
-            ? routed
-            : settings.Models.FirstOrDefault(model => model.IsDefault) ?? settings.Models.FirstOrDefault();
+    public static AiModel? AiModelOrNull(AiTask task, AiSettings settings)
+    {
+        if (settings.Routes.FirstOrDefault(route => route.Task == task) is { } route
+            && settings.Models.FirstOrDefault(model => model.Id == route.ModelId) is { } routed)
+        {
+            return routed;
+        }
+
+        return settings.Models.FirstOrDefault(model => model.IsDefault) ?? settings.Models.FirstOrDefault();
+    }
 }

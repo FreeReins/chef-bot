@@ -129,10 +129,13 @@ public sealed partial class IngredientCatalog
 
             // An alias is more specific than the entry's own name: "cremini mushrooms" is cremini, not mushroom. One
             // that is only part of the name is less specific: "chicken broth" stays chicken broth, not broth.
-            var alias = term == entry.Name
-                ? _matchers.FirstOrDefault(other => other.Entry == entry && other.Term != entry.Name
-                    && !$" {entry.Name} ".Contains($" {other.Term} ", StringComparison.Ordinal) && other.Pattern.IsMatch(normalized)).Term
-                : null;
+            string? alias = null;
+            if (term == entry.Name)
+            {
+                alias = _matchers.FirstOrDefault(other => other.Entry == entry && other.Term != entry.Name
+                    && !$" {entry.Name} ".Contains($" {other.Term} ", StringComparison.Ordinal) && other.Pattern.IsMatch(normalized)).Term;
+            }
+
             return (entry, alias ?? term);
         }
 

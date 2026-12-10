@@ -75,10 +75,15 @@ internal sealed class BackupAccess(ChefBotDbContext db, string folder) : IBackup
         return Describe(new FileInfo(path));
     }
 
-    public IReadOnlyList<StoredBackup> List() =>
-        Directory.Exists(folder)
-            ? new DirectoryInfo(folder).GetFiles(Pattern).Select(Describe).ToList()
-            : [];
+    public IReadOnlyList<StoredBackup> List()
+    {
+        if (!Directory.Exists(folder))
+        {
+            return [];
+        }
+
+        return new DirectoryInfo(folder).GetFiles(Pattern).Select(Describe).ToList();
+    }
 
     public Task<ReceivedBackup> ReceiveAsync(Stream content, CancellationToken cancellationToken) =>
         new BackupImporter(folder).ReceiveAsync(content, cancellationToken);

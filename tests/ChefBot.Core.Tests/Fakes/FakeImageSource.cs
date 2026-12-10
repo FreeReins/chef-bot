@@ -13,8 +13,11 @@ internal sealed class FakeImageSource : IImageSourceAccess
     public Task<byte[]> DownloadAsync(string url, int maxBytes, CancellationToken cancellationToken)
     {
         Requested.Add(url);
-        return Files.TryGetValue(url, out var data)
-            ? Task.FromResult(data.Take(maxBytes + 1).ToArray())
-            : throw new RecipeSourceException($"Nothing at {url}.");
+        if (!Files.TryGetValue(url, out var data))
+        {
+            throw new RecipeSourceException($"Nothing at {url}.");
+        }
+
+        return Task.FromResult(data.Take(maxBytes + 1).ToArray());
     }
 }

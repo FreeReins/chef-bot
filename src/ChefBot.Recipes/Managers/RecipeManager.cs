@@ -48,6 +48,12 @@ internal sealed class RecipeManager(
         var page = Math.Max(request.Page, 1);
         var pageSize = request.PageSize < 1 ? DefaultPageSize : Math.Min(request.PageSize, MaxPageSize);
         var words = (request.Query ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var cookbook = request.Cookbook;
+        if (!string.IsNullOrWhiteSpace(request.CookbookName))
+        {
+            cookbook = await recipeValidation.CookbookNamedAsync(request.CookbookName, cancellationToken);
+        }
+
         var query = new RecipeQuery(
             words,
             request.Course,
@@ -59,9 +65,7 @@ internal sealed class RecipeManager(
             request.SlowCooker,
             request.ReadyWithin is > 0 ? request.ReadyWithin : null,
             request.WithSuggestions,
-            string.IsNullOrWhiteSpace(request.CookbookName)
-                ? request.Cookbook
-                : await recipeValidation.CookbookNamedAsync(request.CookbookName, cancellationToken));
+            cookbook);
 
         var found = await recipes.SearchActiveAsync(query, cancellationToken);
         var librarySize = await recipes.CountActiveAsync(cancellationToken);
@@ -98,7 +102,12 @@ internal sealed class RecipeManager(
     public async Task<RecipeHealthResponse> GetHealthAsync(Guid? cookbookId, CancellationToken cancellationToken)
     {
         // A cookbook's report looks only at its recipes: their checks, and names and tags shared among them.
-        var cookbook = cookbookId is Guid id ? await recipeValidation.CookbookAsync(id, cancellationToken) : null;
+        Cookbook? cookbook = null;
+        if (cookbookId is Guid id)
+        {
+            cookbook = await recipeValidation.CookbookAsync(id, cancellationToken);
+        }
+
         var library = (await recipes.ListActiveAsync(cancellationToken))
             .Where(recipe => cookbook is null || recipe.CookbookIds.Contains(cookbook.Id))
             .ToList();
@@ -134,7 +143,11 @@ internal sealed class RecipeManager(
 
         var recipe = new Recipe();
         transformation.ApplyText(text, recipe, clock.GetUtcNow());
-        recipe.CookbookIds = draft.CookbookIds is null ? [] : await recipeValidation.CookbookIdsAsync(draft.CookbookIds, cancellationToken);
+        if (draft.CookbookIds is not null)
+        {
+            recipe.CookbookIds = await recipeValidation.CookbookIdsAsync(draft.CookbookIds, cancellationToken);
+        }
+
         await recipes.SaveAsync(recipe, cancellationToken);
         await messages.CommitAsync(cancellationToken, new RecipesAdded([recipe.Id], clock.Today(), clock.GetUtcNow()));
         return recipe.ToResponse([], null, cookbookNames: await cookbooks.CookbookNamesAsync(cancellationToken));
@@ -147,7 +160,11 @@ internal sealed class RecipeManager(
         RecipeValidationEngine.Recipe(text);
 
         transformation.ApplyText(text, recipe, clock.GetUtcNow());
-        recipe.CookbookIds = draft.CookbookIds is null ? recipe.CookbookIds : await recipeValidation.CookbookIdsAsync(draft.CookbookIds, cancellationToken);
+        if (draft.CookbookIds is not null)
+        {
+            recipe.CookbookIds = await recipeValidation.CookbookIdsAsync(draft.CookbookIds, cancellationToken);
+        }
+
         await recipes.SaveAsync(recipe, cancellationToken);
         await messages.CommitAsync(cancellationToken, new RecipeChanged(recipe.Id));
         return await ResponseAsync(recipe, cancellationToken);

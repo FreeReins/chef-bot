@@ -159,9 +159,16 @@ internal sealed class PlanSettingsManager(
         await messages.CommitAsync(cancellationToken);
     }
 
-    private static CalendarFeedResponse Describe(CalendarFeed feed, Uri site) => feed.Token.Length == 0
-        ? new CalendarFeedResponse(null, null)
-        : new CalendarFeedResponse(new Uri(site, $"api/calendar/{feed.Token}/meals.ics").AbsoluteUri, feed.CreatedAt);
+    private static CalendarFeedResponse Describe(CalendarFeed feed, Uri site)
+    {
+        if (feed.Token.Length == 0)
+        {
+            return new CalendarFeedResponse(null, null);
+        }
+
+        var address = new Uri(site, $"api/calendar/{feed.Token}/meals.ics").AbsoluteUri;
+        return new CalendarFeedResponse(address, feed.CreatedAt);
+    }
 
     private async Task<PlanStylesResponse> DescribeStylesAsync(IReadOnlyList<PlanStyle> styles, CancellationToken cancellationToken)
     {

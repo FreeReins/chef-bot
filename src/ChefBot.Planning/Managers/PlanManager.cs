@@ -330,9 +330,13 @@ internal sealed class PlanManager(
         {
             var today = clock.Today();
             var late = meal.Date is { } day && day < today;
-            var favouredBy = meal.RecipeId is Guid recipeId
-                ? (await favourites.ListForRecipesAsync([recipeId], cancellationToken)).Select(favourite => favourite.UserName).ToList()
-                : [];
+            List<string> favouredBy = [];
+            if (meal.RecipeId is Guid recipeId)
+            {
+                var fans = await favourites.ListForRecipesAsync([recipeId], cancellationToken);
+                favouredBy = fans.Select(favourite => favourite.UserName).ToList();
+            }
+
             await messages.PublishAsync(new MealCooked(
                 plan.Id, meal.Id, meal.RecipeId, meal.Slot, meal.Title, meal.IsLeftover,
                 late ? meal.Date!.Value : today, late ? null : clock.GetUtcNow(), favouredBy));

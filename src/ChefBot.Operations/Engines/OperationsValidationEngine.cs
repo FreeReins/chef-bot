@@ -161,9 +161,16 @@ internal sealed class OperationsValidationEngine(IBackupAccess backups)
                 model.Provider != AiProvider.Anthropic || endpoint.Length == 0 || WebAddress.IsHttp(endpoint),
                 $"The address for {name} must be a full http or https address, or empty to use Anthropic's own.");
 
-            var hasKey = model.ApiKey is { } key
-                ? key.Trim().Length > 0
-                : current.Models.Any(saved => saved.Id == model.Id && saved.ApiKey.Length > 0);
+            bool hasKey;
+            if (model.ApiKey is { } key)
+            {
+                hasKey = key.Trim().Length > 0;
+            }
+            else
+            {
+                hasKey = current.Models.Any(saved => saved.Id == model.Id && saved.ApiKey.Length > 0);
+            }
+
             Rule.Require(
                 model.Provider != AiProvider.Anthropic || hasKey,
                 $"Enter an API key for {name}. Make one in the Claude Console, under API keys.");

@@ -13,9 +13,8 @@ scripts/check.sh Planning         # build + one subsystem's tests
 scripts/check.sh --build          # build only
 ```
 
-It wraps `dotnet build ChefBot.slnx` and `dotnet run --project tests/ChefBot.Core.Tests` (`--treenode-filter
-"/*/*/ShoppingTests/*"` for one class), whose output is long. A change is done when the build has no warnings and
-the tests pass. Use the `scout` agent to find code. Don't run `./dev.sh`, `./dev-fresh.sh` or `dotnet watch`
+It wraps `dotnet build ChefBot.slnx` and `dotnet run --project tests/ChefBot.Core.Tests`, whose output is long. A
+change is done when the build has no warnings and the tests pass. Use the `scout` agent to find code. Don't run `./dev.sh`, `./dev-fresh.sh` or `dotnet watch`
 (they never exit), or `podman build --target test`.
 
 ## Where code goes
@@ -62,8 +61,9 @@ Project references only point down: subsystem → `ChefBot.Engines` → `ChefBot
 TUnit, in the subsystem's test folder: engines directly, managers with the `Fake*` accessors through `TestCore`
 (`new TestCore().PlanManager()`). Assertions are awaited: `await Assert.That(actual).IsEqualTo(expected);`.
 
-File-scoped namespaces matching folders, nullable reference types, one top-level type per file. The web page is one
-component per screen: `src/ChefBot.Web/src/tabs/<Tab>.svelte`. `config/ingredients.json` is large: search it.
+File-scoped namespaces matching folders, one top-level type per file. A ternary branch never awaits, returns a
+`Task`, takes a lambda or chains calls: use an `if`. The web page is one component per screen:
+`src/ChefBot.Web/src/tabs/<Tab>.svelte`. `config/ingredients.json` is large: search it.
 
 For a new stored table, manager operation or endpoint, web screen, or docs change, follow the skill
 `.claude/skills/add-stored-entity`, `add-core-operation`, `add-web-screen` or `update-docs`. To measure this file,

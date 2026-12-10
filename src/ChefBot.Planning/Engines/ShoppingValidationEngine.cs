@@ -118,9 +118,16 @@ internal sealed class ShoppingValidationEngine(IPantryAccess pantry, IShoppingLi
             Rule.Require(Enum.IsDefined(target.Kind), $"Choose what kind of app {name} is: Home Assistant, Todoist or a webhook.");
 
             var url = target.Url?.Trim() ?? string.Empty;
-            var hasToken = target.Token is { } token
-                ? token.Trim().Length > 0
-                : current.Any(saved => saved.Id == target.Id && saved.Token.Length > 0);
+            bool hasToken;
+            if (target.Token is { } token)
+            {
+                hasToken = token.Trim().Length > 0;
+            }
+            else
+            {
+                hasToken = current.Any(saved => saved.Id == target.Id && saved.Token.Length > 0);
+            }
+
             var homeAssistant = target.Kind == ShoppingTargetKind.HomeAssistant;
             Rule.Require(
                 !homeAssistant || WebAddress.IsHttp(url),
@@ -150,9 +157,14 @@ internal sealed class ShoppingValidationEngine(IPantryAccess pantry, IShoppingLi
         : "Copy your API token from Todoist's settings, under Integrations, then Developer.";
 
     /// <summary>The household's store with this name, or null for an empty name, meaning no particular store.</summary>
-    public static GroceryStore? StoreNamed(IReadOnlyList<GroceryStore> stores, string? name) =>
-        string.IsNullOrWhiteSpace(name)
-            ? null
-            : stores.FirstOrDefault(store => string.Equals(store.Name, name.Trim(), StringComparison.OrdinalIgnoreCase))
-              .OrNotFound($"There is no store called {name.Trim()}. Add it on the Settings tab first.");
+    public static GroceryStore? StoreNamed(IReadOnlyList<GroceryStore> stores, string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return null;
+        }
+
+        return stores.FirstOrDefault(store => string.Equals(store.Name, name.Trim(), StringComparison.OrdinalIgnoreCase))
+            .OrNotFound($"There is no store called {name.Trim()}. Add it on the Settings tab first.");
+    }
 }

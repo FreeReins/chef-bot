@@ -216,11 +216,16 @@ internal sealed class PlanValidationEngine(IPlanAccess plans, ICookbookAccess co
     }
 
     /// <summary>The household's style with this id, or null to use the default.</summary>
-    public static PlanStyle? StyleWithId(IReadOnlyList<PlanStyle> styles, IReadOnlyList<PlanStyle> starters, Guid? id) =>
-        id is not Guid wanted
-            ? null
-            : styles.Concat(starters).FirstOrDefault(style => style.Id == wanted)
-              .OrNotFound("That plan style no longer exists. Reload the page and choose another.");
+    public static PlanStyle? StyleWithId(IReadOnlyList<PlanStyle> styles, IReadOnlyList<PlanStyle> starters, Guid? id)
+    {
+        if (id is not Guid wanted)
+        {
+            return null;
+        }
+
+        return styles.Concat(starters).FirstOrDefault(style => style.Id == wanted)
+            .OrNotFound("That plan style no longer exists. Reload the page and choose another.");
+    }
 
     /// <summary>
     /// Checks that the plan styles' cookbook rules name cookbooks that exist, so a rule never quietly matches nothing.

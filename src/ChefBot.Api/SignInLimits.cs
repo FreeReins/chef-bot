@@ -61,18 +61,26 @@ public static class SignInLimits
     }
 
     /// <summary>Registers the limiter.</summary>
+    /// <summary>A fixed window per address for the limited requests; no limit for the rest.</summary>
+    private static RateLimitPartition<string> Limiter(HttpContext http)
+    {
+        if (!IsLimited(http.Request.Path))
+        {
+            return RateLimitPartition.GetNoLimiter(string.Empty);
+        }
+
+        return RateLimitPartition.GetFixedWindowLimiter(Partition(http.Connection.RemoteIpAddress), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = PerWindow,
+            Window = Window,
+            QueueLimit = 0,
+        });
+    }
+
     public static IServiceCollection AddChefBotSignInLimits(this IServiceCollection services) =>
         services.AddRateLimiter(options =>
         {
-            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(http =>
-                IsLimited(http.Request.Path)
-                    ? RateLimitPartition.GetFixedWindowLimiter(Partition(http.Connection.RemoteIpAddress), _ => new FixedWindowRateLimiterOptions
-                    {
-                        PermitLimit = PerWindow,
-                        Window = Window,
-                        QueueLimit = 0,
-                    })
-                    : RateLimitPartition.GetNoLimiter(string.Empty));
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(Limiter);
             options.OnRejected = async (context, cancellationToken) =>
             {
                 var http = context.HttpContext;

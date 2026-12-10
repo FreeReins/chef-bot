@@ -79,9 +79,12 @@ internal sealed partial class SchemaRecipe
         if (entry.ValueKind != JsonValueKind.Object) return null;
 
         var name = Text(Property(entry, "name"))?.Trim();
-        var ingredients = (Property(entry, "ingredients") ?? Property(entry, "recipeIngredient")) is { ValueKind: JsonValueKind.Array } list
-            ? list.EnumerateArray().Select(IngredientLine).Where(line => !string.IsNullOrWhiteSpace(line)).Select(line => line!.Trim()).ToList()
-            : [];
+        List<string> ingredients = [];
+        if ((Property(entry, "ingredients") ?? Property(entry, "recipeIngredient")) is { ValueKind: JsonValueKind.Array } list)
+        {
+            ingredients = list.EnumerateArray().Select(IngredientLine).Where(line => !string.IsNullOrWhiteSpace(line)).Select(line => line!.Trim()).ToList();
+        }
+
         if (string.IsNullOrEmpty(name) || ingredients.Count == 0) return null;
 
         var labels = LabelFields.Select(field => Property(entry, field)).OfType<JsonElement>().SelectMany(Labels).ToList();
@@ -125,8 +128,16 @@ internal sealed partial class SchemaRecipe
     /// Text as a web page means it to read: HTML entities such as <c>&amp;amp;</c> decoded, tags removed and runs of
     /// white space made one space. Null when nothing is left.
     /// </summary>
-    public static string? PageText(string? text) =>
-        text is null ? null : Tidy(Spaces().Replace(WebUtility.HtmlDecode(HtmlTag().Replace(text, " ")), " "));
+    public static string? PageText(string? text)
+    {
+        if (text is null)
+        {
+            return null;
+        }
+
+        var decoded = WebUtility.HtmlDecode(HtmlTag().Replace(text, " "));
+        return Tidy(Spaces().Replace(decoded, " "));
+    }
 
     /// <summary>The recipe with every piece of text passed through <see cref="PageText"/>.</summary>
     private static RecipeText CleanPageText(RecipeText recipe)

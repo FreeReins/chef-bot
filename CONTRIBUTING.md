@@ -352,4 +352,7 @@ machine's `lychee` (`brew install lychee`) when there is one, otherwise a lychee
   Put a comment that covers several types on each of them, or in this guide. The build enforces this:
   `.editorconfig` makes StyleCop's SA1402 (one type per file) and SA1649 (file name matches the type) errors.
 - Public types get an XML summary that says what they are for, not how they work.
+- A ternary (`a ? b : c`) picks between plain values. When a branch would `await`, return a `Task`, take a lambda
+  or chain several calls, write an `if` with an early return, or set a local first: `Cookbook? cookbook = null;
+  if (id is Guid wanted) { cookbook = await ...; }`. The condition may call methods; `cond ? x : throw ...` is fine.
 - User-facing messages are plain sentences that say what happened and what to do next.

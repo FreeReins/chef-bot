@@ -19,8 +19,15 @@ internal static partial class MappingConverters
 
     public static string WriteAchievementKey(AchievementKind? kind) => kind?.ToString() ?? RankKey;
 
-    public static List<ShoppingAmount> ReadAmounts(string? json) =>
-        string.IsNullOrWhiteSpace(json) ? [] : JsonSerializer.Deserialize(json, AmountJson.Default.ListShoppingAmount) ?? [];
+    public static List<ShoppingAmount> ReadAmounts(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return [];
+        }
+
+        return JsonSerializer.Deserialize(json, AmountJson.Default.ListShoppingAmount) ?? [];
+    }
 
     public static string WriteAmounts(List<ShoppingAmount> amounts) => JsonSerializer.Serialize(amounts, AmountJson.Default.ListShoppingAmount);
 

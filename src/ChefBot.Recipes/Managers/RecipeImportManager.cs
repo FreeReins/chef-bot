@@ -318,8 +318,16 @@ internal sealed class RecipeImportManager(
 
     /// <summary>The cookbook imported recipes go in, as a list for <see cref="Recipe.CookbookIds"/>: empty for none.</summary>
     /// <exception cref="Contracts.NotFoundException">The cookbook doesn't exist.</exception>
-    private async Task<List<Guid>> ImportCookbookAsync(Guid? cookbookId, CancellationToken cancellationToken) =>
-        cookbookId is Guid id ? [(await recipeValidation.CookbookAsync(id, cancellationToken)).Id] : [];
+    private async Task<List<Guid>> ImportCookbookAsync(Guid? cookbookId, CancellationToken cancellationToken)
+    {
+        if (cookbookId is not Guid id)
+        {
+            return [];
+        }
+
+        var cookbook = await recipeValidation.CookbookAsync(id, cancellationToken);
+        return [cookbook.Id];
+    }
 
     /// <summary>Recipes missing details that have no suggestion for how they are now, whatever became of it.</summary>
     private static List<Recipe> SweepCandidates(IReadOnlyList<Recipe> library, IReadOnlyDictionary<Guid, RecipeSuggestion> saved) =>

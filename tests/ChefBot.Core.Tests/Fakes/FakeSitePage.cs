@@ -17,8 +17,14 @@ internal sealed class FakeSitePage(SchemaRecipe schema) : IRecipePageReader
 
     public Uri PageToFetch(Uri url) => new(url, url.AbsolutePath.TrimEnd('/') + "/print");
 
-    public RecipeText? Read(Uri url, IDocument page, ClassifierWords words) =>
-        schema.FromPage(page, words) is { } recipe
-            ? recipe with { Ingredients = page.QuerySelectorAll("li.ingredient").Select(item => item.TextContent.Trim()).ToList() }
-            : null;
+    public RecipeText? Read(Uri url, IDocument page, ClassifierWords words)
+    {
+        if (schema.FromPage(page, words) is not { } recipe)
+        {
+            return null;
+        }
+
+        var ingredients = page.QuerySelectorAll("li.ingredient").Select(item => item.TextContent.Trim()).ToList();
+        return recipe with { Ingredients = ingredients };
+    }
 }

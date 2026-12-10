@@ -14,7 +14,19 @@ internal sealed class RecordingHandler : HttpMessageHandler
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        Requests.Add((request, request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken)));
-        return Reply is null ? new HttpResponseMessage(Status) : new HttpResponseMessage(Status) { Content = new StringContent(Reply) };
+        var body = string.Empty;
+        if (request.Content is not null)
+        {
+            body = await request.Content.ReadAsStringAsync(cancellationToken);
+        }
+
+        Requests.Add((request, body));
+        var response = new HttpResponseMessage(Status);
+        if (Reply is not null)
+        {
+            response.Content = new StringContent(Reply);
+        }
+
+        return response;
     }
 }

@@ -74,9 +74,18 @@ internal static class OperationsMapping
             task,
             AiTasks.Label(task),
             AiTasks.Description(task),
-            settings.Routes.FirstOrDefault(route => route.Task == task) is { } route
-                ? settings.Models.FirstOrDefault(model => model.Id == route.ModelId)?.Name
-                : null)).ToList());
+            RoutedModelName(settings, task))).ToList());
+
+    /// <summary>The name of the model a task is routed to; null when it isn't routed.</summary>
+    private static string? RoutedModelName(AiSettings settings, AiTask task)
+    {
+        if (settings.Routes.FirstOrDefault(route => route.Task == task) is not { } route)
+        {
+            return null;
+        }
+
+        return settings.Models.FirstOrDefault(model => model.Id == route.ModelId)?.Name;
+    }
 
     public static AiModelResponse ToResponse(this AiModel model) =>
         new(model.Id, model.Name, model.Provider, model.Model, model.Endpoint, model.ApiKey.Length > 0);

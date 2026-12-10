@@ -37,10 +37,15 @@ internal static partial class JsonValues
     public static string? Text(JsonElement? value) => value is { ValueKind: JsonValueKind.String } text ? text.GetString() : null;
 
     /// <summary>The objects in an array property, or nothing when it is missing.</summary>
-    public static IEnumerable<JsonElement> Rows(JsonElement element, string name) =>
-        Property(element, name) is { ValueKind: JsonValueKind.Array } list
-            ? list.EnumerateArray().Where(row => row.ValueKind == JsonValueKind.Object)
-            : [];
+    public static IEnumerable<JsonElement> Rows(JsonElement element, string name)
+    {
+        if (Property(element, name) is not { ValueKind: JsonValueKind.Array } list)
+        {
+            return [];
+        }
+
+        return list.EnumerateArray().Where(row => row.ValueKind == JsonValueKind.Object);
+    }
 
     /// <summary>A number, or the first number in text such as "4 servings". Null when there is none or it isn't positive.</summary>
     public static decimal? PositiveAmount(JsonElement? value)
