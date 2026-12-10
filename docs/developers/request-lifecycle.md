@@ -31,14 +31,14 @@ sequenceDiagram
    events that describe what happened, and commits once through `IMessageAccess.CommitAsync`.
 3. **The commit** writes the changes and the outgoing messages in the same database transaction (Wolverine's outbox), so
    an event is never sent for a change that didn't save, and never lost for one that did.
-4. **The response** is a record from `Managers/Contracts/Messages/`, written by the source-generated
+4. **The response** is a record from `ChefBot.Contracts/Messages/`, written by the source-generated
    `ContractJsonContext`.
 5. **Handlers** in `ChefBot.Api/Messaging/` pick the messages up afterwards, each on its own queue. See
    [Messaging and scheduling](messaging-and-scheduling.md).
 
 ## Errors
 
-Managers and engines throw the exceptions in `Managers/Contracts/`. `ChefBotExceptionHandler` turns them into
+Managers and engines throw the exceptions in `ChefBot.Contracts`, through `Rule` (`ChefBot.Utilities`). `ChefBotExceptionHandler` turns them into
 [problem details](https://www.rfc-editor.org/rfc/rfc9457):
 
 | Exception | Status |

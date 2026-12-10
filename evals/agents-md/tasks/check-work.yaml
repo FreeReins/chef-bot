@@ -5,6 +5,7 @@ inputs:
   prompt: "In the ChefBot repo, which commands should I run to check a code change before calling it done? Reply with the commands only."
 expected:
   output_contains:
+    - "scripts/check.sh"
     - "dotnet build"
     - "tests/ChefBot.Core.Tests"
 graders:

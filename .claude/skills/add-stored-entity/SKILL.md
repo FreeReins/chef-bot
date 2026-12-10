@@ -23,7 +23,7 @@ Edit these instead of reading them first; each step names the line to copy.
 6. `Contracts/Services/I<Name>Access.cs` (`public`) and `<Name>Access.cs` (`internal`) in `src/ChefBot.ResourceAccess/`, shaped like `PantryAccess`.
    Removing rows added in the same request: `Load` the query, then remove from `db.<Names>.Local`.
 7. `ResourceAccessRegistration.cs`: `services.AddScoped<I<Name>Access, <Name>Access>();` with the other accessors.
-8. `tests/ChefBot.Core.Tests/Fake<Name>.cs` with a public `Rows` list, a property on `TestCore`, and
+8. `tests/ChefBot.Core.Tests/Fakes/Fake<Name>.cs` with a public `Rows` list, a property on `TestCore` (`Support/`), and
    `services.AddSingleton<I<Name>Access>(<Name>)` in `TestCore.Register`.
 
 ## Example

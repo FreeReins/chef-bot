@@ -17,6 +17,16 @@ public interface IRecipeManager
     /// </summary>
     Task<RecipePageResponse> SearchAsync(RecipeSearchRequest request, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// <see cref="SearchAsync(RecipeSearchRequest, CancellationToken)"/>, with the cookbook named rather than chosen by
+    /// id, as an AI assistant gives it. The name replaces the request's <see cref="RecipeSearchRequest.Cookbook"/>.
+    /// </summary>
+    /// <param name="request">The search.</param>
+    /// <param name="cookbookName">Only recipes in the cookbook with this name, in any case; null or empty for any.</param>
+    /// <param name="cancellationToken">Stops the search.</param>
+    /// <exception cref="NotFoundException">There is no cookbook with that name.</exception>
+    Task<RecipePageResponse> SearchAsync(RecipeSearchRequest request, string? cookbookName, CancellationToken cancellationToken);
+
     /// <summary>What the library can be filtered by: its tags, the people who have favourites, and the cookbooks.</summary>
     Task<RecipeFiltersResponse> GetFiltersAsync(CancellationToken cancellationToken);
 

@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
 using ChefBot.Contracts.Services;
 using ModelContextProtocol.Server;
@@ -23,10 +22,9 @@ public sealed class RecipeTools(IRecipeManager recipes, IRecipeImportManager imp
         [Description("Only recipes ready within this many minutes.")] int? readyWithinMinutes = null,
         [Description("Only recipes in the cookbook with this name, from list_cookbooks.")] string? cookbook = null,
         CancellationToken cancellationToken = default) =>
-        McpErrors.Explain(async () => await recipes.SearchAsync(
-            new RecipeSearchRequest(
-                query, course, page, pageSize, tags, favouritesOnly, null, slowCookerOnly, readyWithinMinutes,
-                Cookbook: await CookbookIdAsync(cookbook, cancellationToken)),
+        McpErrors.Explain(() => recipes.SearchAsync(
+            new RecipeSearchRequest(query, course, page, pageSize, tags, favouritesOnly, null, slowCookerOnly, readyWithinMinutes),
+            cookbook,
             cancellationToken));
 
     [McpServerTool(Name = "list_cookbooks", ReadOnly = true, Idempotent = true)]
@@ -47,22 +45,5 @@ public sealed class RecipeTools(IRecipeManager recipes, IRecipeImportManager imp
         [Description("The recipe page's address, such as https://example.com/recipes/soup.")] string url,
         [Description("A cookbook to put the recipe in, by name, from list_cookbooks. Leave empty for none.")] string? cookbook = null,
         CancellationToken cancellationToken = default) =>
-        McpErrors.Explain(async () => await imports.ImportFromWebAsync(
-            new WebRecipeRequest(url, await CookbookIdAsync(cookbook, cancellationToken)), cancellationToken));
-
-    /// <summary>The id of the cookbook with this name, in any case; null when no name is given.</summary>
-    /// <exception cref="NotFoundException">There is no cookbook with that name.</exception>
-    private async Task<Guid?> CookbookIdAsync(string? name, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            return null;
-        }
-
-        var all = await recipes.ListCookbooksAsync(cancellationToken);
-        return all.FirstOrDefault(cookbook => string.Equals(cookbook.Name, name.Trim(), StringComparison.OrdinalIgnoreCase))?.Id
-            ?? throw new NotFoundException(all.Count == 0
-                ? $"There is no cookbook called {name.Trim()}; the household has no cookbooks. Leave the cookbook out."
-                : $"There is no cookbook called {name.Trim()}. The cookbooks are: {string.Join(", ", all.Select(cookbook => cookbook.Name))}.");
-    }
+        McpErrors.Explain(() => imports.ImportFromWebAsync(url, cookbook, cancellationToken));
 }

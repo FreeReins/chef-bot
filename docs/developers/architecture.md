@@ -1,7 +1,7 @@
 # Architecture
 
-ChefBot is three projects and a database. The core is split into layers by what changes for different reasons, and
-calls only go down.
+ChefBot is a web page, an API and a back end split into projects, over one PostgreSQL database. The back end is split
+by what changes for different reasons, and calls only go down.
 
 ```mermaid
 flowchart TB
@@ -12,33 +12,47 @@ flowchart TB
     handlers["Messaging/ handlers"]
     tools["Mcp/ tools"]
   end
-  api -->|"I*Manager interfaces only"| managers
-  subgraph core["ChefBot.Core"]
-    managers["Managers<br/>one per area: run a use case, commit once, publish events"]
-    engines["Engines<br/>planning, shopping, suggestions, validation, security…"]
-    access["ResourceAccess<br/>database, web, webhook, backups, config files"]
-    managers --> engines
-    managers --> access
-    engines -. "ValidationEngine only" .-> access
+  api -->|"I*Manager interfaces (ChefBot.Contracts)"| subsystems
+  subgraph subsystems["Subsystems: managers + their engines"]
+    planning["ChefBot.Planning<br/>plans, shopping, pantry"]
+    recipes["ChefBot.Recipes<br/>library, imports, journal"]
+    accounts["ChefBot.Accounts<br/>people, sign-in, tokens"]
+    operations["ChefBot.Operations<br/>inbox, reminders, backups, AI"]
   end
+  subsystems --> engines["ChefBot.Engines<br/>what 2+ subsystems share"]
+  subsystems --> access
+  engines --> access["ChefBot.ResourceAccess<br/>database, web, webhook, backups, config files"]
+  access --> base["ChefBot.Contracts, ChefBot.Utilities"]
   access --> db[("PostgreSQL")]
   access --> outside["Webhook, to-do apps,<br/>recipe sites, backup folder"]
 ```
+
+`ChefBot.Core` sits between the API and the subsystems: it only wires them together (`CoreRegistration`) and sets up
+the message bus. Subsystems never reference each other; they react to each other through
+[messages](messaging-and-scheduling.md).
 
 ## The projects
 
 | Project | Holds |
 |---|---|
-| `ChefBot.Core` | Everything below the API. Only `Managers/Contracts/` and `CoreRegistration` are public |
-| `ChefBot.Api` | The core's clients: HTTP endpoints, message handlers, MCP tools, sign-in, HTTPS, live updates. Serves the web page |
+| `ChefBot.Contracts` | The manager interfaces, the records that are the HTTP JSON and the messages, the exceptions |
+| `ChefBot.Utilities` | The ingredient catalog, units, text, clock, settings options, `Rule` guard clauses |
+| `ChefBot.ResourceAccess` | Accessors, EF Core entities and migrations, backups |
+| `ChefBot.Engines` | Only what two or more subsystems use: shared lookups, `MealRequirements`, `AiModels` |
+| `ChefBot.Planning` | `PlanManager`, `PlanViewManager`, `PlanSettingsManager`, `ShoppingManager`, `PantryManager` |
+| `ChefBot.Recipes` | `RecipeManager`, `RecipeImportManager`, `JournalManager` |
+| `ChefBot.Accounts` | `AccountManager` |
+| `ChefBot.Operations` | `NotificationManager`, `MaintenanceManager` |
+| `ChefBot.Core` | `CoreRegistration`: composition, message bus, error policies |
+| `ChefBot.Api` | The core's clients: HTTP endpoints, message handlers, MCP tools, sign-in, HTTPS, live updates, the bundled PostgreSQL. Serves the web page |
 | `ChefBot.Web` | The web page, a thin client over the API |
 
-## The layers in the core
+## The layers
 
 The design follows *volatility-based decomposition*: each layer hides a different kind of change.
 
-- **Managers** (`PlanManager`, `PantryManager`, `RecipeManager`, `AccountManager`, `MaintenanceManager`) hide
-  *how a use case runs*: they load through accessors, hand data to engines, save, commit once and publish events.
+- **Managers** hide *how a use case runs*: they load through accessors, hand data to engines, save, commit once and
+  publish events.
 - **Engines** hide *how the work is done*: choosing a week, building a shopping list, ranking swaps, reading recipe
   files and pages, checking rules. They take everything as arguments, so they test without a database.
 - **Resource accessors** hide *where things live*: PostgreSQL through EF Core, the web, the webhook, the backup folder,
@@ -47,18 +61,25 @@ The design follows *volatility-based decomposition*: each layer hides a differen
 
 Rules that keep it this way:
 
-- Calls only go down. No manager calls a manager, no engine calls an engine, and only `ValidationEngine` among engines
-  reads through accessors. [`ArchitectureTests`](https://github.com/FreeReins/chef-bot/blob/main/tests/ChefBot.Core.Tests/ArchitectureTests.cs) fails the build
-  when a call goes the wrong way.
-- Managers that need to react to each other do it with [messages](messaging-and-scheduling.md), never direct calls.
+- Project references only point down, so the compiler refuses a call the wrong way. Inside a project, no manager calls
+  a manager, no engine calls an engine, and only the `*ValidationEngine`s read through accessors.
+  [`ArchitectureTests`](https://github.com/FreeReins/chef-bot/blob/main/tests/ChefBot.Core.Tests/Shared/ArchitectureTests.cs)
+  fails the tests when a call goes the wrong way.
+- An endpoint, handler or MCP tool calls one manager.
 - One way to do each thing: ingredient needs come only from `MealRequirements`, and every plan change goes through
   `PlanManager`, which ends with `ReconcileAsync`. See [The planner](planner.md).
 
-Each layer keeps the types its callers use in its own `Contracts/` folder: `Contracts/Services/` for interfaces and
-`Contracts/Messages/` for the records passed through them. The records in `Managers/Contracts/Messages/` are the HTTP
-JSON bodies, so their shapes are kept stable.
+Contracts in the lower projects are public; implementations are internal. The records in
+`ChefBot.Contracts/Messages/` are the HTTP JSON bodies, so their shapes are kept stable.
 
 [Where things go](https://github.com/FreeReins/chef-bot/blob/main/CONTRIBUTING.md#where-things-go) in CONTRIBUTING.md has the full table.
+
+## Mapping
+
+Entities are mapped to the accessors' plain contracts by [Castaway](https://github.com/FreeReins/Castaway), a source
+generator: `[MapsTo(typeof(Recipe))]` on an entity writes the mapping at build time, `[MapIgnore]` leaves a property
+out and `[MapWith]` names a converter. The few entities that need more, such as `RecipeEntity` and `MealPlanEntity`,
+are mapped by hand. Each subsystem's `Mapping/` folder turns those contracts into the public responses.
 
 ## Why one process
 
@@ -68,5 +89,5 @@ advisory lock, LISTEN/NOTIFY and a broadcast respectively.
 
 ## Size
 
-No source file is over 400 lines (`FileSizeTests`). Big classes are split by area into partial files such as
-`PlanManager.Shopping.cs`, so a change usually means opening one small file.
+No source file is over 400 lines (`FileSizeTests`). A class that grows past that is split by responsibility into a
+new class with its own name, so a change usually means opening one small file.

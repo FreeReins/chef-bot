@@ -11,7 +11,7 @@ namespace ChefBot.Api.Database;
 /// the server on 127.0.0.1 with pg_ctl, and stops it once ChefBot has stopped. Nothing outside the computer can
 /// reach it, and only ChefBot knows the password.
 /// </summary>
-public sealed partial class BundledDatabase
+public sealed class BundledDatabase
 {
     private const string User = "chefbot";
     private const string DatabaseName = "chefbot";
@@ -25,6 +25,7 @@ public sealed partial class BundledDatabase
     private readonly string binaries;
     private readonly string folder;
     private readonly string password;
+    private readonly BundledDatabaseLog log;
     private bool started;
 
     private BundledDatabase(DatabaseOptions options, string binaries, string folder, string password)
@@ -33,6 +34,7 @@ public sealed partial class BundledDatabase
         this.binaries = binaries;
         this.folder = folder;
         this.password = password;
+        log = new BundledDatabaseLog(LogFile);
     }
 
     /// <summary>The PostgreSQL data folder.</summary>
@@ -106,7 +108,7 @@ public sealed partial class BundledDatabase
         }
         else
         {
-            RotateLog();
+            log.Rotate();
             logger.LogInformation("Starting the bundled PostgreSQL {Version} on 127.0.0.1:{Port}.", bundledVersion, options.Port);
             // Not captured: the server pg_ctl starts would keep the output open, and its own output goes to the log.
             var start = await RunAsync(
@@ -114,13 +116,13 @@ public sealed partial class BundledDatabase
             if (start.ExitCode != 0)
             {
                 throw new InvalidOperationException(
-                    $"ChefBot's bundled PostgreSQL didn't start. The end of its log ({LogFile}):{Environment.NewLine}{LogTail()}");
+                    $"ChefBot's bundled PostgreSQL didn't start. The end of its log ({LogFile}):{Environment.NewLine}{log.Tail()}");
             }
         }
 
         started = true;
         await CreateChefBotDatabaseAsync(cancellationToken);
-        StartForwardingLog(logger);
+        log.StartForwarding(logger);
     }
 
     /// <summary>Stops the server quickly and cleanly. Safe to call more than once, and when it never started.</summary>
@@ -132,7 +134,7 @@ public sealed partial class BundledDatabase
         }
 
         started = false;
-        StopForwardingLog();
+        log.StopForwarding();
         var stop = await RunAsync("pg_ctl", ["stop", "--wait", "--timeout=30", "-D", DataFolder, "-m", "fast"], CancellationToken.None);
         if (stop.ExitCode == 0)
         {

@@ -43,6 +43,9 @@ internal sealed class RecipeManager(
         return library.Select(recipe => recipe.ToResponse(favoured(recipe), rated(recipe), suggested(recipe), names)).ToList();
     }
 
+    public async Task<RecipePageResponse> SearchAsync(RecipeSearchRequest request, string? cookbookName, CancellationToken cancellationToken) =>
+        await SearchAsync(request with { Cookbook = await recipeValidation.CookbookNamedAsync(cookbookName, cancellationToken) }, cancellationToken);
+
     public async Task<RecipePageResponse> SearchAsync(RecipeSearchRequest request, CancellationToken cancellationToken)
     {
         var page = Math.Max(request.Page, 1);

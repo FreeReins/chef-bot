@@ -2,84 +2,69 @@
 
 ChefBot is a self-hosted .NET 10 meal planner: Wolverine HTTP API, EF Core on PostgreSQL, and a Svelte 5 page
 in `src/ChefBot.Web/`. [CONTRIBUTING.md](CONTRIBUTING.md) is the full guide; read its "Where things go" before
-adding a class. Before changing the web page, read [src/ChefBot.Web/AGENTS.md](src/ChefBot.Web/AGENTS.md); before
-changing the docs in `docs/`, read [docs/AGENTS.md](docs/AGENTS.md).
+adding a class. Before changing the web page, `docs/` or a subsystem, read the `AGENTS.md` in its folder.
 
 ## Check your work
 
 ```sh
 scripts/check.sh                  # build + all tests: one line when clean, only the problems otherwise
 scripts/check.sh ShoppingTests    # build + one test class
+scripts/check.sh Planning         # build + one subsystem's tests
 scripts/check.sh --build          # build only
 ```
 
-It wraps `dotnet build ChefBot.slnx` and `dotnet run --project tests/ChefBot.Core.Tests`; prefer it, since their raw
-output is long. A change is done when the build has no warnings and the tests pass. To find code without reading
-whole files, use the `scout` agent.
+It wraps `dotnet build ChefBot.slnx` and `dotnet run --project tests/ChefBot.Core.Tests` (`--treenode-filter
+"/*/*/ShoppingTests/*"` for one class), whose output is long. A change is done when the build has no warnings and
+the tests pass. Use the `scout` agent to find code. Don't run `./dev.sh`, `./dev-fresh.sh` or `dotnet watch`
+(they never exit), or `podman build --target test`.
 
-The Core restructure into subsystem projects is in progress: `/restructure` runs its next session, and
-`.claude/restructure/STATUS.md` shows where it is. Don't run `./dev.sh`, `./dev.sh test`,
-`./dev-fresh.sh` or `dotnet watch`: they never exit. Don't check work with `podman build --target test`.
+## Where code goes
 
-## Checklists
+Project references only point down: subsystem → `ChefBot.Engines` → `ChefBot.ResourceAccess` → `ChefBot.Contracts`,
+`ChefBot.Utilities`. `ChefBot.Core` only composes them; `ChefBot.Api` holds endpoints, message handlers and MCP tools.
 
-For a new stored table, a new manager operation or endpoint, a new web screen, or a docs change, follow
-`.claude/skills/add-stored-entity`, `add-core-operation`, `add-web-screen` or `update-docs` (`SKILL.md` in each).
+| Subsystem | Managers | Tests (`tests/ChefBot.Core.Tests/`) |
+|---|---|---|
+| `src/ChefBot.Planning` | Plan, PlanView, PlanSettings, Shopping, Pantry | `Planning/` |
+| `src/ChefBot.Recipes` | Recipe, RecipeImport, Journal | `Recipes/` |
+| `src/ChefBot.Accounts` | Account | `Accounts/` |
+| `src/ChefBot.Operations` | Notification, Maintenance | `Operations/` |
 
 ## Rules the code doesn't make obvious
 
-- `ChefBot.Core` is layered and calls only go down: endpoints and handlers call one manager
-  (`src/ChefBot.Contracts/Services/I*Manager`); managers call engines and accessors; only the `*ValidationEngine`s
-  among engines call accessors. No manager calls a manager, no engine calls an engine. `ArchitectureTests` enforces it.
-- `ChefBot.Contracts`, `ChefBot.Utilities`, `ChefBot.Engines` and `ChefBot.ResourceAccess/Contracts/` are `public`;
-  everything else is `internal` apart from each project's `*Registration`. Records in `src/ChefBot.Contracts/Messages/`
-  are the HTTP JSON: keep their shapes stable, give public types an XML summary.
-- Accessors take and return the contracts in `src/ChefBot.ResourceAccess/Contracts/Messages/`, never EF entities. Managers
-  commit once through `IMessageAccess.CommitAsync`.
-- Managers react to each other only through messages: `IMessageAccess.PublishAsync`, handled in
-  `src/ChefBot.Api/Messaging/<Message>Handler.cs` (or `<Message><Subscriber>Handler.cs` when an event has several),
-  which calls the other manager. Each handler names its queue with `[StickyHandler(MessageQueues.…)]` and must be
-  safe to run twice. Handlers log expected failures and never retry by hand: retries and dead-lettering come from
-  the error policies in `CoreRegistration`. Every message gets a `[MessageIdentity("chefbot.<name>.v1")]`, is
-  listed in `ContractJsonContext`, and only gains fields; a breaking change is a new `.v2`.
-- Ingredient needs come only from `MealRequirements`. Anything that changes a plan goes through `PlanManager`,
-  which ends with `ReconcileAsync` so leftovers and the shopping list stay in step, or publishes an event whose
-  `plans`-queue handler calls `CatchUpAsync` (`MealAdded`).
+- An endpoint, handler or MCP tool method calls exactly one manager (`ChefBot.Contracts/Services/I*Manager`).
+  Managers call engines and accessors; only `*ValidationEngine`s call accessors. No manager calls a manager, no
+  engine calls an engine. A subsystem never references another: managers react to each other only through messages.
+- Contracts are `public` with an XML summary; implementations are `internal`. Records in `ChefBot.Contracts/Messages/`
+  are the HTTP JSON: keep their shapes stable.
+- No hand-written `partial`: split a class over 400 lines by responsibility into a new class.
+- Accessors take and return the contracts in `ChefBot.ResourceAccess/Contracts/Messages/`, never EF entities.
+  Managers commit once through `IMessageAccess.CommitAsync`.
+- A message is handled in `src/ChefBot.Api/Messaging/<Message>Handler.cs` (`<Message><Subscriber>Handler.cs` when
+  an event has several), which names its queue with `[StickyHandler(MessageQueues.…)]`, calls one manager and is
+  safe to run twice. Handlers log expected failures and never retry by hand (`CoreRegistration` has the error
+  policies). Every message gets a `[MessageIdentity("chefbot.<name>.v1")]`, is listed in `ContractJsonContext`, and
+  only gains fields; a breaking change is a new `.v2`.
+- Anything that changes a plan goes through `PlanManager` (see `src/ChefBot.Planning/AGENTS.md`).
 - Admin-only endpoints use `[Authorize(Policy = Sessions.AdminPolicy)]`; managers don't check roles.
-- The schema comes from EF Core migrations, applied at startup. After changing an entity, add one:
-  `dotnet tool restore`, then `dotnet ef migrations add <Name> --project src/ChefBot.ResourceAccess --output-dir
-  Persistence/Migrations`, and change the new class from `public` to `internal`. Never edit or delete a
-  migration that has been released. A new stored entity also goes in `BackupTables.All`.
-- ChefBot ships as one container (and a Windows app) that runs its own PostgreSQL (`src/ChefBot.Api/Database/`):
-  never add a second container or volume. Files ChefBot writes go under `Data:Root` via `CoreRegistration.StoragePath`.
-- A setting people should change goes in `deploy/podman/chefbot.env.example`. A port: update the unit in
-  `deploy/podman/install.sh`, `deploy/compose/compose.yaml`, `deploy/windows/Package.wxs`, and the install guides in
-  `docs/getting-started/`. An
-  HTTP API change: update `docs/reference/api.md`. A user-visible change: update its page in `docs/` (see
-  `docs/AGENTS.md`, which maps features to pages).
+- After changing an entity, add an EF Core migration: `dotnet tool restore`, then `dotnet ef migrations add <Name>
+  --project src/ChefBot.ResourceAccess --output-dir Persistence/Migrations`, and make the new class `internal`.
+  Never edit or delete a released migration. A new stored entity also goes in `BackupTables.All`.
+- ChefBot ships as one container (and a Windows app) running its own PostgreSQL: never add a second container or
+  volume. Files ChefBot writes go under `Data:Root` via `CoreRegistration.StoragePath`.
+- A setting people should change goes in `deploy/podman/chefbot.env.example`. A port: update
+  `deploy/podman/install.sh`, `deploy/compose/compose.yaml`, `deploy/windows/Package.wxs` and
+  `docs/getting-started/`. An HTTP API change: `docs/reference/api.md`. A user-visible change: its page in `docs/`.
 - User-facing messages are plain sentences saying what happened and what to do next.
 
-## Tests
+## Tests and style
 
-TUnit, beside the existing ones in `tests/ChefBot.Core.Tests/`: engines directly, managers with the `Fake*`
-accessors through `TestCore` (`new TestCore().PlanManager()`). Assertions are awaited:
-`await Assert.That(actual).IsEqualTo(expected);`.
+TUnit, in the subsystem's test folder: engines directly, managers with the `Fake*` accessors through `TestCore`
+(`new TestCore().PlanManager()`). Assertions are awaited: `await Assert.That(actual).IsEqualTo(expected);`.
 
-## Reading the code cheaply
+File-scoped namespaces matching folders, nullable reference types, one top-level type per file. The web page is one
+component per screen: `src/ChefBot.Web/src/tabs/<Tab>.svelte`. `config/ingredients.json` is large: search it.
 
-- Skip `README.md` and `docs/` unless editing them; `docs/AGENTS.md` says which page covers what. Skip
-  `node_modules/`, `bin/`, `obj/` and `TestResults/`.
-- In Core, start from the manager interface in `src/ChefBot.Contracts/Services/`, then open only the engines and
-  accessors that manager uses. Big classes are split by area into `<Type>.<Area>.cs` partial files
-  (`PlanManager.Shopping.cs`): open only the area you need. Files stay under 400 lines (`FileSizeTests`).
-- The web page is one component per screen: `src/ChefBot.Web/src/tabs/<Tab>.svelte` (Recipes.svelte, ...),
-  `screens/` for setup and sign-in, `settings/<Section>Panel.svelte`.
-- `config/ingredients.json` is a large catalog. Search it; don't read it whole.
-
-## Style
-
-File-scoped namespaces, nullable reference types, `var` where the type is obvious. One top-level type per file,
-named after it, in its layer's folder, with the namespace matching the folder. The build and
-`.claude/hooks/dotnet-format.sh` report mistakes.
-
-To measure and tune this file, follow [.claude/skills/tune-agents-md/SKILL.md](.claude/skills/tune-agents-md/SKILL.md).
+For a new stored table, manager operation or endpoint, web screen, or docs change, follow the skill
+`.claude/skills/add-stored-entity`, `add-core-operation`, `add-web-screen` or `update-docs`. To measure this file,
+follow `.claude/skills/tune-agents-md/SKILL.md`.

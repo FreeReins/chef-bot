@@ -5,7 +5,7 @@ is made, and how backups relate to it.
 
 ## What's stored
 
-| Area | Tables (entities in `ResourceAccess/Persistence/`) |
+| Area | Tables (entities in `ChefBot.ResourceAccess/Persistence/`) |
 |---|---|
 | Recipes | `Recipe`, `RecipeIngredient`, `RecipeImage`, `RecipeImageData`, `RecipeFavourite`, `RecipeReview`, `RecipeSuggestion` (an AI model's suggestions, one per recipe, with its changes as `jsonb`), `Cookbook` (a named group of recipes; each recipe lists the cookbooks it is in as a `uuid[]` column, `CookbookIds`, so removing a cookbook takes its id off those recipes and leaves them in the library) |
 | Plans | `MealPlan`, `PlannedMeal`, `PlannedMealIngredient`, `ShoppingItem`, `PlanStyle` |
@@ -22,10 +22,10 @@ doesn't change it. Backups from before it read it as false.
 
 ## The boundary
 
-Entities never leave `ResourceAccess/`. Accessors map them to plain contracts in
-`ResourceAccess/Contracts/Messages/` and hand out copies, never tracked entities. The
+Entities never leave `ChefBot.ResourceAccess`. Accessors map them to plain contracts in
+`ChefBot.ResourceAccess/Contracts/Messages/` and hand out copies, never tracked entities. The
 [Castaway](https://www.nuget.org/packages/Castaway) mapper writes that mapping at build time from `[MapsTo]` on each
-entity; the few that need more (`MealPlan`, `Recipe`) are hand-written beside them. Managers map those to the public records in `Managers/Contracts/Messages/` (`Mapping.cs`).
+entity; the few that need more (`MealPlan`, `Recipe`) are hand-written beside them. Managers map those to the public records in `ChefBot.Contracts/Messages/` (each subsystem's `Mapping/` folder).
 
 ## Creating the schema
 

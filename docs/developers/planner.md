@@ -69,15 +69,17 @@ doesn't hold.
 
 ## Where to look
 
+Paths are in `src/ChefBot.Planning/` unless they name another project.
+
 | Concern | File |
 |---|---|
-| Slots, rules, leftovers, schedule | `Engines/PlanningEngine*.cs` |
+| Slots, rules, leftovers, schedule | `Engines/PlanningEngine.cs`, `Engines/MealPlacement.cs`, `Engines/WeeklySchedule.cs` |
 | The search | `Engines/WeekSelector.cs` |
-| The score | `Engines/WeekScorer.cs`, `Utilities/ScoreWeights.cs` |
-| What meals need | `Engines/MealRequirements.cs` |
+| The score | `Engines/WeekScorer.cs`, `ChefBot.Utilities/ScoreWeights.cs` |
+| What meals need | `ChefBot.Engines/MealRequirements.cs` |
 | Shopping list | `Engines/ShoppingEngine.cs` |
 | Swaps | `Engines/SuggestionEngine.cs` |
-| Use cases | `Managers/PlanManager*.cs` |
+| Use cases | `Managers/PlanManager.cs` (changes), `Managers/PlanViewManager.cs` (reads), `Managers/PlanSettingsManager.cs` |
 
 Tests: `WeekPlannerTests`, `ShoppingTests` and others in
-[`tests/ChefBot.Core.Tests`](https://github.com/FreeReins/chef-bot/blob/main/tests/ChefBot.Core.Tests).
+[`tests/ChefBot.Core.Tests/Planning`](https://github.com/FreeReins/chef-bot/blob/main/tests/ChefBot.Core.Tests/Planning).

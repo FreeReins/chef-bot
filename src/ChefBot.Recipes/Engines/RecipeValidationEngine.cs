@@ -144,6 +144,22 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
         (await cookbooks.FindAsync(id, cancellationToken))
             .OrNotFound("That cookbook no longer exists. Reload the page and choose another.");
 
+    /// <summary>The id of the cookbook with this name, in any case; null when no name is given.</summary>
+    /// <exception cref="NotFoundException">There is no cookbook with that name.</exception>
+    public async Task<Guid?> CookbookNamedAsync(string? name, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return null;
+        }
+
+        var all = await cookbooks.ListAsync(cancellationToken);
+        var id = all.FirstOrDefault(cookbook => string.Equals(cookbook.Name, name.Trim(), StringComparison.OrdinalIgnoreCase))?.Id;
+        return id.OrNotFound(all.Count == 0
+            ? $"There is no cookbook called {name.Trim()}; the household has no cookbooks. Leave the cookbook out."
+            : $"There is no cookbook called {name.Trim()}. The cookbooks are: {string.Join(", ", all.Select(cookbook => cookbook.Name))}.");
+    }
+
     /// <summary>
     /// Checks a cookbook's name and description, and returns them tidied: the name has words and no other cookbook
     /// has it in any case; an empty description becomes null.

@@ -114,6 +114,9 @@ internal sealed class RecipeImportManager(
         return new WebImportResponse(recipe.ToResponse([], null, cookbookNames: await cookbooks.CookbookNamesAsync(cancellationToken)), reader.Name);
     }
 
+    public async Task<WebImportResponse> ImportFromWebAsync(string url, string? cookbookName, CancellationToken cancellationToken) =>
+        await ImportFromWebAsync(new WebRecipeRequest(url, await recipeValidation.CookbookNamedAsync(cookbookName, cancellationToken)), cancellationToken);
+
     public async Task<RecipePhotoResponse> ReadRecipePhotoAsync(RecipePhotoRequest request, CancellationToken cancellationToken)
     {
         var photos = RecipeValidationEngine.RecipePhotos(request.Photos);

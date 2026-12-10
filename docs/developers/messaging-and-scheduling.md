@@ -9,7 +9,7 @@ means slow or failing outside services (a webhook, a photo site) never hold up a
   subscriber handles an event on its own, so one event with three handlers is handled three times.
 - **Commands** ask for one thing to be done: `FetchRecipeImages`, `CheckWeeklySchedule`, `SuggestRecipeDetails`.
 
-Records live in `Managers/Contracts/Messages/`, each with `[MessageIdentity("chefbot.<name>.v1")]` and a line in
+Records live in `ChefBot.Contracts/Messages/`, each with `[MessageIdentity("chefbot.<name>.v1")]` and a line in
 `ContractJsonContext`. They're stored, so their shapes are a contract: they only gain fields, and a breaking change
 gets a `.v2` identity.
 
