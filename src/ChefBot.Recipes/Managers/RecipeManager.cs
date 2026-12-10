@@ -43,9 +43,6 @@ internal sealed class RecipeManager(
         return library.Select(recipe => recipe.ToResponse(favoured(recipe), rated(recipe), suggested(recipe), names)).ToList();
     }
 
-    public async Task<RecipePageResponse> SearchAsync(RecipeSearchRequest request, string? cookbookName, CancellationToken cancellationToken) =>
-        await SearchAsync(request with { Cookbook = await recipeValidation.CookbookNamedAsync(cookbookName, cancellationToken) }, cancellationToken);
-
     public async Task<RecipePageResponse> SearchAsync(RecipeSearchRequest request, CancellationToken cancellationToken)
     {
         var page = Math.Max(request.Page, 1);
@@ -62,7 +59,9 @@ internal sealed class RecipeManager(
             request.SlowCooker,
             request.ReadyWithin is > 0 ? request.ReadyWithin : null,
             request.WithSuggestions,
-            request.Cookbook);
+            string.IsNullOrWhiteSpace(request.CookbookName)
+                ? request.Cookbook
+                : await recipeValidation.CookbookNamedAsync(request.CookbookName, cancellationToken));
 
         var found = await recipes.SearchActiveAsync(query, cancellationToken);
         var librarySize = await recipes.CountActiveAsync(cancellationToken);

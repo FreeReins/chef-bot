@@ -23,8 +23,8 @@ public sealed class RecipeTools(IRecipeManager recipes, IRecipeImportManager imp
         [Description("Only recipes in the cookbook with this name, from list_cookbooks.")] string? cookbook = null,
         CancellationToken cancellationToken = default) =>
         McpErrors.Explain(() => recipes.SearchAsync(
-            new RecipeSearchRequest(query, course, page, pageSize, tags, favouritesOnly, null, slowCookerOnly, readyWithinMinutes),
-            cookbook,
+            new RecipeSearchRequest(
+                query, course, page, pageSize, tags, favouritesOnly, null, slowCookerOnly, readyWithinMinutes, CookbookName: cookbook),
             cancellationToken));
 
     [McpServerTool(Name = "list_cookbooks", ReadOnly = true, Idempotent = true)]

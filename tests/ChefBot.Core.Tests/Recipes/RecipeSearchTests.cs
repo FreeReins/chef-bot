@@ -133,9 +133,9 @@ public class RecipeSearchTests
         var weeknight = await recipes.CreateCookbookAsync(new CookbookDraft("Weeknight"), default);
         await recipes.AddToCookbookAsync(weeknight.Id, new CookbookRecipesRequest([curry.Id]), default);
 
-        var page = await recipes.SearchAsync(Search(), " WEEKNIGHT ", CancellationToken.None);
-        var any = await recipes.SearchAsync(Search(), "", CancellationToken.None);
-        var missing = await TestData.Caught<NotFoundException>(() => recipes.SearchAsync(Search(), "Brunch", CancellationToken.None));
+        var page = await recipes.SearchAsync(Search() with { CookbookName = " WEEKNIGHT " }, CancellationToken.None);
+        var any = await recipes.SearchAsync(Search() with { CookbookName = "" }, CancellationToken.None);
+        var missing = await TestData.Caught<NotFoundException>(() => recipes.SearchAsync(Search() with { CookbookName = "Brunch" }, CancellationToken.None));
 
         await Assert.That(Names(page)).IsEquivalentTo(["Chicken Curry"]);
         await Assert.That(any.Total).IsEqualTo(4);
