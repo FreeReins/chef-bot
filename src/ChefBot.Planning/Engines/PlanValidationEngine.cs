@@ -74,7 +74,7 @@ internal sealed class PlanValidationEngine(IPlanAccess plans, ICookbookAccess co
             $"Choose a day for this {request.Slot.ToString().ToLowerInvariant()}.");
 
         Rule.Require(
-            request.Date is not (DateOnly date) || date >= request.WeekStart && date <= WeekLayout.WeekEnd(request.WeekStart),
+            request.Date is not (DateOnly date) || date >= request.WeekStart && date <= request.WeekStart.WeekEnd(),
             "Choose a day inside the plan's week.");
 
         Rule.Require(request.Servings is not (< 1 or > MaxServings), $"Make it for between 1 and {MaxServings} servings.");
@@ -113,7 +113,7 @@ internal sealed class PlanValidationEngine(IPlanAccess plans, ICookbookAccess co
             $"{meal.Title} is already marked as {meal.Status.ToString().ToLowerInvariant()}. Undo that first to move it.");
 
         Rule.Require(
-            date >= plan.WeekStart && date <= WeekLayout.WeekEnd(plan.WeekStart),
+            date >= plan.WeekStart && date <= plan.WeekStart.WeekEnd(),
             "Meals can only move to another day of the same week.");
 
         var other = plan.Meals.FirstOrDefault(other => other.Id != meal.Id && other.Slot == meal.Slot && other.Date == date && !other.IsLeftover);

@@ -130,7 +130,7 @@ internal sealed class ShoppingValidationEngine(IPantryAccess pantry, IShoppingLi
 
             var homeAssistant = target.Kind == ShoppingTargetKind.HomeAssistant;
             Rule.Require(
-                !homeAssistant || WebAddress.IsHttp(url),
+                !homeAssistant || url.IsHttpAddress(),
                 $"Enter the address {name} is reached at, such as http://homeassistant.local:8123.");
             Rule.Require(
                 !homeAssistant || (target.List?.Trim() ?? string.Empty).StartsWith("todo.", StringComparison.Ordinal),
@@ -139,7 +139,7 @@ internal sealed class ShoppingValidationEngine(IPantryAccess pantry, IShoppingLi
                 target.Kind is not (ShoppingTargetKind.HomeAssistant or ShoppingTargetKind.Todoist) || hasToken,
                 $"Enter an access token for {name}. {TokenHelp(target.Kind)}");
             Rule.Require(
-                target.Kind != ShoppingTargetKind.Webhook || WebAddress.IsHttp(url),
+                target.Kind != ShoppingTargetKind.Webhook || url.IsHttpAddress(),
                 $"Enter the webhook address for {name}: a full http or https address.");
         }
 

@@ -65,9 +65,9 @@ ChefBot.Contracts, ChefBot.Utilities
 | Project | Holds | Visibility |
 |---|---|---|
 | `ChefBot.Contracts` | The manager interfaces (`Services/I*Manager`), their requests and responses, which are the HTTP JSON bodies, the commands and events sent through the message bus (`Messages/`), `ChefBotException` and the exceptions built on it, `ContractJsonContext`, `MessageQueues` | public |
-| `ChefBot.Utilities` | `IngredientCatalog`, `TextNormalizer`, `Units`, `WeekLayout`, `DailyTime`, `Rule` (the guard clauses that throw ChefBot's exceptions), the settings options, password hashing, `PlanWriteLock` | public |
+| `ChefBot.Utilities` | `IngredientCatalog`, `Rule` (the guard clauses that throw ChefBot's exceptions), the settings options, password hashing, `PlanWriteLock`, and extension methods for plain values: `TextExtensions`, `UnitExtensions`, `WeekExtensions`, `DailyTimeExtensions`, ... | public |
 | `ChefBot.ResourceAccess` | The accessor interfaces (`Contracts/Services/`) and the plain data they take and return (`Contracts/Messages/`); the accessors, EF Core entities, `ChefBotDbContext` and migrations (`Persistence/`), backups (`BackupTables`) | contracts public, the rest internal |
-| `ChefBot.Engines` | What two or more subsystems use: `ValidationEngine` (shared load-or-throw lookups), `MealRequirements`, `AiModels`, `PantryFreshness` | public |
+| `ChefBot.Engines` | What two or more subsystems use: `ValidationEngine` (shared load-or-throw lookups), `AiModelEngine` (which model does a task), and `MealRequirements`, the shopping and reminder engines' shared calculation | public |
 | `ChefBot.Planning` | Plans, shopping, stores, the pantry, plan styles, planner settings, the calendar feed: `PlanManager`, `PlanViewManager`, `PlanSettingsManager`, `ShoppingManager`, `PantryManager` | internal |
 | `ChefBot.Recipes` | The recipe library, imports and the food journal: `RecipeManager`, `RecipeImportManager`, `JournalManager` | internal |
 | `ChefBot.Accounts` | Setup, sign-in, people, security settings, API tokens: `AccountManager` | internal |
@@ -84,8 +84,9 @@ Inside a subsystem project:
 | Folder | Holds | Rules |
 |---|---|---|
 | `Managers/` | The manager classes, one per area of use | Orchestrate a use case: load through accessors, hand the data to engines, save, and commit once through `IMessageAccess.CommitAsync`, which also sends what they published. Never call another manager |
-| `Engines/` | The engines (verbs: `PlanningEngine`, `TransformationEngine`, `NotificationEngine`, ...), the subsystem's `<Area>ValidationEngine`s, and plain calculations (`PantrySnapshot`, `WeekScorer`, `CookingSteps`, ...), which are functions and value types, not engines | Never call a manager or another engine. Only the `*ValidationEngine`s read through accessors, for rules that depend on what is stored; the others take everything as arguments and can be tested without a database |
+| `Engines/` | The engines (verbs: `PlanningEngine`, `TransformationEngine`, `MealPlacementEngine`, ...), the subsystem's `<Area>ValidationEngine`s, and engine internals: classes only engines use (`WeekScorer`, `WeekSelector`, `RecipeMatcher`, `AmountTotals`, `MealPlacement`, ...), which split a large engine's business logic or share it between two engines | Never call a manager or another engine. Only the `*ValidationEngine`s read through accessors, for rules that depend on what is stored; the others take everything as arguments and can be tested without a database. Managers and mappers never call an engine internal: what they need is an engine method |
 | `Engines/Contracts/` | The records engines take and return (`PlanRequest`, `PlanDraft`, ...), and plug-in interfaces such as `IRecipeFileFormat` and `IRecipePageReader` | |
+| `Extensions/` | `<Type>Extensions`: logic on data that holds no business rule, such as parsing, lookups and derived values (`PantrySnapshotExtensions`, `CookingStepExtensions`, `RecipeExtensions`) | Used by anything in the subsystem. Extensions every project needs go in `ChefBot.Utilities`, and extensions of a data contract next to it |
 | `Mapping/` | `<Subsystem>Mapping`: static extension methods from data contracts to responses (split by aggregate when one grows, as `RecipeMapping` and `JournalMapping`) | Mappers two subsystems need go in `ChefBot.Engines/Mapping/` |
 
 Placement:
@@ -105,6 +106,11 @@ Placement:
 
 Rules of thumb:
 
+- **A class is either data or a part of the architecture.** Data is a record or plain class with no logic: requests,
+  responses, data contracts, engine contracts. The parts are managers, engines, accessors and utilities. Logic about
+  data with no business rule in it (parsing, formatting, lookups, values derived from other fields) goes in a static
+  `<Type>Extensions` class, using C# 14 extension properties where the logic was a property. A business rule, which
+  is a decision about meals, recipes, people or the household, goes in an engine, never in an extension method.
 - An endpoint, handler or MCP tool method binds the request, calls one manager method and returns what it gives
   back. When it would need a second manager, the first one gets a method that does both. Admin-only endpoints
   carry `[Authorize(Policy = Sessions.AdminPolicy)]`; nothing checks for admins inside the core.
@@ -140,7 +146,7 @@ Rules of thumb:
   lists it automatically.
 - Recipe web pages are pluggable the same way. `SchemaOrgPage` reads any site from its schema.org data; a site
   that needs more gets its own `IRecipePageReader` (see [Adding a recipe site](docs/developers/adding-a-recipe-site.md)). Pages
-  and photos are downloaded through `PublicWeb.Handler` (`ChefBot.ResourceAccess`), which refuses private network
+  and photos are downloaded through clients set up with `OnlyToPublicWeb()` (`PublicWebExtensions`, `ChefBot.ResourceAccess`), which refuses private network
   addresses, so a link can't reach the database or the home network. Keep any new download of an address someone
   else chose on it.
 - Something new to store: add the entity in `ChefBot.ResourceAccess/Persistence/`, the data contract in

@@ -1,5 +1,6 @@
 using ChefBot.Contracts.Messages;
 using ChefBot.Planning.Engines;
+using ChefBot.Recipes.Engines;
 using ChefBot.Recipes.Engines.Transformation;
 using ChefBot.ResourceAccess;
 using ChefBot.ResourceAccess.Contracts.Messages;
@@ -25,7 +26,7 @@ public class SampleRecipeTests
     public async Task Every_sample_has_nothing_left_to_fill_in()
     {
         var gaps = Samples
-            .SelectMany(recipe => RecipeCompleteness.Gaps(recipe).Select(gap => $"{recipe.Name}: {gap}"))
+            .SelectMany(recipe => new RecipeHealthEngine().Gaps(recipe).Select(gap => $"{recipe.Name}: {gap}"))
             .ToList();
 
         await Assert.That(Samples.Count).IsGreaterThan(0);

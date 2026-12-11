@@ -59,7 +59,7 @@ internal sealed class OperationsValidationEngine(IBackupAccess backups)
     public static string Webhook(string? url)
     {
         var trimmed = url?.Trim() ?? string.Empty;
-        Rule.Require(trimmed.Length == 0 || WebAddress.IsHttp(trimmed), "The webhook must be a full http or https address.");
+        Rule.Require(trimmed.Length == 0 || trimmed.IsHttpAddress(), "The webhook must be a full http or https address.");
         return trimmed;
     }
 
@@ -154,11 +154,11 @@ internal sealed class OperationsValidationEngine(IBackupAccess backups)
 
             var endpoint = model.Endpoint?.Trim() ?? string.Empty;
             Rule.Require(
-                model.Provider != AiProvider.OpenAiCompatible || WebAddress.IsHttp(endpoint),
+                model.Provider != AiProvider.OpenAiCompatible || endpoint.IsHttpAddress(),
                 $"Enter the address {name} is reached at, ending in /v1, such as http://ollama.local:11434/v1.");
 
             Rule.Require(
-                model.Provider != AiProvider.Anthropic || endpoint.Length == 0 || WebAddress.IsHttp(endpoint),
+                model.Provider != AiProvider.Anthropic || endpoint.Length == 0 || endpoint.IsHttpAddress(),
                 $"The address for {name} must be a full http or https address, or empty to use Anthropic's own.");
 
             bool hasKey;
@@ -187,7 +187,7 @@ internal sealed class OperationsValidationEngine(IBackupAccess backups)
             var chosen = choice.Model?.Trim() ?? string.Empty;
             Rule.Require(
                 chosen.Length == 0 || names.Contains(chosen),
-                $"There is no AI model called {chosen} for {AiTasks.Label(choice.Task)}. Choose one of the models above.");
+                $"There is no AI model called {chosen} for {choice.Task.Label()}. Choose one of the models above.");
         }
 
         return request;

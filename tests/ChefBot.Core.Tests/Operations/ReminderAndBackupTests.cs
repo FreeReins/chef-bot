@@ -2,8 +2,8 @@ using System.IO.Compression;
 using System.Text;
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Planning.Engines;
 using ChefBot.Planning.Engines.Contracts;
+using ChefBot.Planning.Extensions;
 using ChefBot.ResourceAccess;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;
@@ -128,9 +128,9 @@ public class ReminderAndBackupTests
         var later = new DateTimeOffset(2026, 11, 10, 7, 45, 0, offset);
         var today = new DateOnly(2026, 11, 10);
 
-        await Assert.That(DailyTime.IsDue("07:30", null, morning)).IsFalse();
-        await Assert.That(DailyTime.IsDue("07:30", today.AddDays(-1), later)).IsTrue();
-        await Assert.That(DailyTime.IsDue("07:30", today, later)).IsFalse();
+        await Assert.That("07:30".IsDailyRunDue(null, morning)).IsFalse();
+        await Assert.That("07:30".IsDailyRunDue(today.AddDays(-1), later)).IsTrue();
+        await Assert.That("07:30".IsDailyRunDue(today, later)).IsFalse();
     }
 
     [Test]
@@ -139,7 +139,7 @@ public class ReminderAndBackupTests
         var refused = false;
         try
         {
-            DailyTime.Parse("half past seven");
+            "half past seven".ParseDailyTime();
         }
         catch (RuleViolationException)
         {
@@ -147,7 +147,7 @@ public class ReminderAndBackupTests
         }
 
         await Assert.That(refused).IsTrue();
-        await Assert.That(DailyTime.Format(DailyTime.Parse("07:05"))).IsEqualTo("07:05");
+        await Assert.That(("07:05".ParseDailyTime()).ToDailyTime()).IsEqualTo("07:05");
     }
 
     [Test]

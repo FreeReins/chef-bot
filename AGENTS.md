@@ -34,6 +34,8 @@ Project references only point down: subsystem → `ChefBot.Engines` → `ChefBot
 - An endpoint, handler or MCP tool method calls exactly one manager (`ChefBot.Contracts/Services/I*Manager`).
   Managers call engines and accessors; only `*ValidationEngine`s call accessors. No manager calls a manager, no
   engine calls an engine. A subsystem never references another: managers react to each other only through messages.
+- A class is data (a record, no logic) or a manager, engine, accessor or utility. Logic on data with no business rule
+  goes in a `<Type>Extensions` class; business rules go in engines. Managers and mappers never call engine internals.
 - Contracts are `public` with an XML summary; implementations are `internal`. Records in `ChefBot.Contracts/Messages/`
   are the HTTP JSON: keep their shapes stable.
 - No hand-written `partial`: split a class over 400 lines by responsibility into a new class.

@@ -21,6 +21,7 @@ internal sealed class MaintenanceManager(
     IMessageAccess messages,
     NotificationEngine notifications,
     OperationsValidationEngine operationsValidation,
+    AiModelEngine aiModels,
     TimeProvider clock) : IMaintenanceManager
 {
     // ---------- advanced settings ----------
@@ -83,7 +84,7 @@ internal sealed class MaintenanceManager(
 
         try
         {
-            if (!current.Enabled || !DailyTime.IsDue(current.Time, current.LastRunOn, clock.GetLocalNow()))
+            if (!current.Enabled || !current.Time.IsDailyRunDue(current.LastRunOn, clock.GetLocalNow()))
             {
                 return null;
             }
@@ -171,8 +172,8 @@ internal sealed class MaintenanceManager(
     {
         var current = await aiSettings.GetAiAsync(cancellationToken);
         return new AiFeaturesResponse(
-            AiModels.AiModelOrNull(AiTask.RecipeFromPhoto, current) is not null,
-            AiModels.AiModelOrNull(AiTask.RecipeDetails, current) is not null);
+            aiModels.ModelOrNull(AiTask.RecipeFromPhoto, current) is not null,
+            aiModels.ModelOrNull(AiTask.RecipeDetails, current) is not null);
     }
 
     public async Task<AiModelTestResult> TestAiModelAsync(Guid id, CancellationToken cancellationToken)
@@ -180,7 +181,7 @@ internal sealed class MaintenanceManager(
         var model = OperationsValidationEngine.AiModel(await aiSettings.GetAiAsync(cancellationToken), id);
         try
         {
-            await ai.AskAsync(model, AiModelCheck.AiTestQuestion(), cancellationToken);
+            await ai.AskAsync(model, aiModels.ConnectionCheck(), cancellationToken);
             return new AiModelTestResult(true);
         }
         catch (AiUnavailableException exception)
@@ -198,7 +199,7 @@ internal sealed class MaintenanceManager(
         current.DueAt = null;
         if (current.Enabled)
         {
-            current.DueAt = DailyTime.NextCheck(current.Time, current.LastRunOn, clock.GetUtcNow(), clock.LocalTimeZone);
+            current.DueAt = current.Time.NextDailyCheck(current.LastRunOn, clock.GetUtcNow(), clock.LocalTimeZone);
         }
 
         if (current.DueAt is { } due)

@@ -1,5 +1,6 @@
 using ChefBot.Contracts.Messages;
 using ChefBot.Planning.Engines;
+using ChefBot.Planning.Extensions;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
 using ChefBot.Utilities;
@@ -19,10 +20,6 @@ internal sealed class Purchases(
     IngredientEngine ingredientEngine,
     TimeProvider clock)
 {
-    /// <summary>Whether something bought at <paramref name="store"/> is wanted: everything when no store is asked for.</summary>
-    public static bool AtStore(string store, string? wanted) =>
-        wanted is null || string.Equals(store, wanted.Trim(), StringComparison.OrdinalIgnoreCase);
-
     /// <summary>Ticks a plan's shopping item off and puts it in the pantry.</summary>
     public async Task StockAsync(ShoppingItem item, PurchaseDetails details, CancellationToken cancellationToken)
     {
@@ -48,7 +45,7 @@ internal sealed class Purchases(
         {
             var stores = await shoppingSettings.ListStoresAsync(cancellationToken);
             var month = clock.Today().Month;
-            list = list.Where(item => AtStore(shopping.StoreFor(item, month, stores), request.Store)).ToList();
+            list = list.Where(item => request.Includes(shopping.StoreFor(item, month, stores))).ToList();
         }
 
         foreach (var item in list)

@@ -16,7 +16,7 @@ public class FileSizeTests
     private static readonly Dictionary<string, int> Allowed = new()
     {
         // Page layout for one document; not yet split.
-        ["src/ChefBot.Recipes/Engines/Transformation/RecipePdfWriter.cs"] = 426,
+        ["src/ChefBot.Recipes/Engines/Transformation/RecipePdfExtensions.cs"] = 426,
 
         // Screens with their markup and styles; their logic could move to src/lib/.
         ["src/ChefBot.Web/src/tabs/RecipeCook.svelte"] = 454,

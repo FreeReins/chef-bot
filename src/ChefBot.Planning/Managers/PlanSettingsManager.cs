@@ -18,6 +18,7 @@ internal sealed class PlanSettingsManager(
     IKnownPlanStyleAccess knownStyles,
     IMessageAccess messages,
     CalendarEngine calendar,
+    ScheduleEngine weeklySchedule,
     PlanValidationEngine planValidation,
     IngredientCatalog catalog,
     PlanWriteLock writeLock,
@@ -108,7 +109,7 @@ internal sealed class PlanSettingsManager(
     public async Task<PlannerSettingsResponse> GetPlannerSettingsAsync(CancellationToken cancellationToken)
     {
         var current = await plannerSettings.GetPlannerAsync(cancellationToken);
-        return current.ToResponse(WeeklySchedule.NextScheduledStaging(current, clock.GetLocalNow()));
+        return current.ToResponse(weeklySchedule.NextScheduledStaging(current, clock.GetLocalNow()));
     }
 
     public async Task<PlannerSettingsResponse> SavePlannerSettingsAsync(PlannerSettingsRequest request, CancellationToken cancellationToken)
@@ -127,11 +128,11 @@ internal sealed class PlanSettingsManager(
         await ScheduleWeeklyCheckAsync(cancellationToken);
         await messages.CommitAsync(cancellationToken);
         fresh.IsSaved = true;
-        return fresh.ToResponse(WeeklySchedule.NextScheduledStaging(fresh, clock.GetLocalNow()));
+        return fresh.ToResponse(weeklySchedule.NextScheduledStaging(fresh, clock.GetLocalNow()));
     }
 
     public async Task<DateTimeOffset?> NextScheduledStagingAsync(CancellationToken cancellationToken) =>
-        WeeklySchedule.NextScheduledStaging(await plannerSettings.GetPlannerAsync(cancellationToken), clock.GetLocalNow());
+        weeklySchedule.NextScheduledStaging(await plannerSettings.GetPlannerAsync(cancellationToken), clock.GetLocalNow());
 
     /// <remarks>
     /// One scheduled <see cref="CheckWeeklySchedule"/> at a time, due when the schedule next fires. The one saved as due
@@ -147,7 +148,7 @@ internal sealed class PlanSettingsManager(
         }
 
         var schedule = await plannerSettings.GetPlannerAsync(cancellationToken);
-        if (WeeklySchedule.ScheduledWeekDue(schedule, clock.GetLocalNow(), state.LastStagedWeek) is DateOnly week)
+        if (weeklySchedule.ScheduledWeekDue(schedule, clock.GetLocalNow(), state.LastStagedWeek) is DateOnly week)
         {
             // Recorded with the event, so a week that can't be planned (say, no recipes yet) isn't tried again and again.
             state.LastStagedWeek = week;
@@ -193,8 +194,8 @@ internal sealed class PlanSettingsManager(
     private async Task ScheduleWeeklyCheckAsync(CancellationToken cancellationToken)
     {
         var state = await plannerSettings.GetScheduleAsync(cancellationToken);
-        var next = WeeklySchedule.NextScheduledStaging(await plannerSettings.GetPlannerAsync(cancellationToken), clock.GetLocalNow());
-        state.WeeklyDueAt = next is { } at ? DailyTime.Seconds(at.ToUniversalTime()) : null;
+        var next = weeklySchedule.NextScheduledStaging(await plannerSettings.GetPlannerAsync(cancellationToken), clock.GetLocalNow());
+        state.WeeklyDueAt = next is { } at ? at.ToUniversalTime().ToWholeSecond() : null;
         await plannerSettings.SaveScheduleAsync(state, cancellationToken);
         if (state.WeeklyDueAt is { } due)
         {

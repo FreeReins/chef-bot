@@ -8,10 +8,10 @@ namespace ChefBot.ResourceAccess;
 internal sealed class NotificationSettingsAccess(ChefBotDbContext db) : INotificationSettingsAccess
 {
     public async Task<NotificationSettings> GetNotificationsAsync(CancellationToken cancellationToken) =>
-        await SettingsRows.FindAsync<NotificationSettingsEntity>(db, cancellationToken) is { } row
+        await db.FindSettingsRowAsync<NotificationSettingsEntity>(cancellationToken) is { } row
             ? row.ToContract()
             : new NotificationSettings();
 
     public Task SaveNotificationsAsync(NotificationSettings settings, CancellationToken cancellationToken) =>
-        SettingsRows.SaveAsync(db, settings.ToEntity(), cancellationToken);
+        db.SaveSettingsRowAsync(settings.ToEntity(), cancellationToken);
 }

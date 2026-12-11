@@ -111,9 +111,9 @@ public class IngredientTests
     [Test]
     public async Task Parses_amount_unit_and_name()
     {
-        var rice = IngredientLineParser.Parse("1 1/2 cups brown rice");
-        var chicken = IngredientLineParser.Parse("2 lbs of chicken thighs");
-        var carrots = IngredientLineParser.Parse("3 carrots");
+        var rice = "1 1/2 cups brown rice".ParseIngredientLine();
+        var chicken = "2 lbs of chicken thighs".ParseIngredientLine();
+        var carrots = "3 carrots".ParseIngredientLine();
 
         await Assert.That(rice.Quantity == 1.5m).IsTrue();
         await Assert.That(rice.Unit).IsEqualTo("cup");
@@ -140,7 +140,7 @@ public class IngredientTests
     [Arguments("2 T olive oil", 2, "tbsp", "olive oil")]
     public async Task Reads_fractions_ranges_and_prep_notes(string line, double quantity, string unit, string name)
     {
-        var parsed = IngredientLineParser.Parse(line);
+        var parsed = line.ParseIngredientLine();
 
         await Assert.That(parsed.Quantity).IsEqualTo((decimal)quantity);
         await Assert.That(parsed.Unit).IsEqualTo(unit);
@@ -150,7 +150,7 @@ public class IngredientTests
     [Test]
     public async Task Lines_without_an_amount_are_all_name()
     {
-        var salt = IngredientLineParser.Parse("salt to taste");
+        var salt = "salt to taste".ParseIngredientLine();
 
         await Assert.That(salt.Quantity is null).IsTrue();
         await Assert.That(salt.Name).IsEqualTo("salt to taste");

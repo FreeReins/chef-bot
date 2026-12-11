@@ -31,7 +31,7 @@ internal sealed class AccountValidationEngine(IAccountAccess accounts)
     /// <summary>Checks the details for a new account and returns its normalized username.</summary>
     public async Task<string> NewAccountAsync(NewAccount account, CancellationToken cancellationToken)
     {
-        var username = Usernames.Normalize(account.Username);
+        var username = account.Username.NormalizeUsername();
         Rule.Require(
             ValidUsername.IsMatch(username),
             "A username needs 3 to 32 characters: letters, numbers, dots, dashes or underscores.");

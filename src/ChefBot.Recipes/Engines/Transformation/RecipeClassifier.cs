@@ -26,7 +26,7 @@ internal static class RecipeClassifier
     }
 
     /// <summary>Surrounds normalized text with spaces so whole words can be found with a plain search.</summary>
-    private static string Pad(string text) => $" {TextNormalizer.Normalize(text)} ";
+    private static string Pad(string text) => $" {text.NormalizeText()} ";
 
     private static bool ContainsAny(IReadOnlyCollection<string> paddedLabels, IEnumerable<string> words) =>
         words.Where(word => !string.IsNullOrWhiteSpace(word))

@@ -1,5 +1,5 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Recipes.Engines;
+using ChefBot.Recipes.Extensions;
 
 namespace ChefBot.Core.Tests.Recipes;
 
@@ -21,7 +21,7 @@ public class CookingStepsTests
     [Arguments("Let it sit for a 10-minute rest.", "10-minute", 600)]
     public async Task Reads_the_time_a_step_gives(string step, string text, int seconds)
     {
-        var timers = CookingSteps.Timers(step);
+        var timers = step.Timers();
 
         await Assert.That(timers.Count).IsEqualTo(1);
         await Assert.That(timers[0].Text).IsEqualTo(text);
@@ -31,7 +31,7 @@ public class CookingStepsTests
     [Test]
     public async Task Keeps_separate_times_apart()
     {
-        var timers = CookingSteps.Timers("Simmer 10 minutes, then add the kale and cook 5 minutes more.");
+        var timers = "Simmer 10 minutes, then add the kale and cook 5 minutes more.".Timers();
 
         await Assert.That(timers.Select(timer => timer.Seconds)).IsEquivalentTo([600, 300]);
     }
@@ -42,7 +42,7 @@ public class CookingStepsTests
     [Arguments("Serves 4.")]
     public async Task Finds_no_timer_where_there_is_no_time(string step)
     {
-        await Assert.That(CookingSteps.Timers(step)).IsEmpty();
+        await Assert.That(step.Timers()).IsEmpty();
     }
 
     [Test]
@@ -55,7 +55,7 @@ public class CookingStepsTests
     [Arguments("Let the dough rise until doubled, about 1 hour.", HeadStartKind.Wait, "Let the dough rise until doubled, about 1 hour")]
     public async Task Finds_what_to_start_ahead(string step, HeadStartKind kind, string text)
     {
-        var headStart = CookingSteps.HeadStart(step);
+        var headStart = step.HeadStart();
 
         await Assert.That(headStart).IsEqualTo(new RecipeHeadStartResponse(kind, text));
     }
@@ -67,7 +67,7 @@ public class CookingStepsTests
     [Arguments("Bring the sauce to a boil.")]
     public async Task Leaves_short_or_immediate_work_in_its_step(string step)
     {
-        await Assert.That(CookingSteps.HeadStart(step)).IsNull();
+        await Assert.That(step.HeadStart()).IsNull();
     }
 
     [Test]
@@ -82,7 +82,7 @@ public class CookingStepsTests
             "Finish with sesame oil.",
         ];
 
-        var read = CookingSteps.Read(steps, ingredients);
+        var read = steps.ReadSteps(ingredients);
 
         await Assert.That(read[0].Ingredients).IsEquivalentTo([0, 1]);
         await Assert.That(read[1].Ingredients).IsEquivalentTo([4, 5]);

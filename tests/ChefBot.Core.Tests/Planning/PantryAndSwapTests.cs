@@ -1,6 +1,7 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Planning.Engines;
-using ChefBot.Engines;
+using ChefBot.Planning.Engines.Contracts;
+using ChefBot.Planning.Extensions;
+using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Tests.Planning;
 

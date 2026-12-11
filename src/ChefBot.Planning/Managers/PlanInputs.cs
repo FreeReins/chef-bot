@@ -1,5 +1,6 @@
 using ChefBot.Planning.Engines;
 using ChefBot.Planning.Engines.Contracts;
+using ChefBot.Planning.Extensions;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
 using ChefBot.Utilities;
@@ -24,7 +25,7 @@ internal sealed class PlanInputs(
     TimeProvider clock)
 {
     public async Task<PantrySnapshot> SnapshotAsync(CancellationToken cancellationToken) =>
-        new(await pantry.ListAsync(cancellationToken), clock.Today(), (await advancedSettings.GetAdvancedAsync(cancellationToken)).ExpiringSoonDays);
+        (await pantry.ListAsync(cancellationToken)).ToPantrySnapshot(clock.Today(), (await advancedSettings.GetAdvancedAsync(cancellationToken)).ExpiringSoonDays);
 
     /// <summary>The style with this id, or else the household's default: its default style, then the first starter style.</summary>
     public async Task<PlanStyle> StyleAsync(Guid? id, CancellationToken cancellationToken)

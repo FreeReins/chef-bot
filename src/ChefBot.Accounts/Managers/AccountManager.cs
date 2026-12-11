@@ -53,7 +53,7 @@ internal sealed class AccountManager(
         var password = request.Password ?? string.Empty;
         var rules = await securitySettings.GetSecurityAsync(cancellationToken);
         var refused = new NotSignedInException(security.RefusedMessage(rules));
-        var user = await accounts.FindUserByUsernameAsync(Usernames.Normalize(request.Username), cancellationToken);
+        var user = await accounts.FindUserByUsernameAsync(request.Username.NormalizeUsername(), cancellationToken);
         if (user is null)
         {
             passwords.VerifyNothing(password);
@@ -197,7 +197,7 @@ internal sealed class AccountManager(
 
     public async Task<IssuedLink?> CreateRecoveryLinkAsync(string username, CancellationToken cancellationToken)
     {
-        var user = await accounts.FindUserByUsernameAsync(Usernames.Normalize(username), cancellationToken);
+        var user = await accounts.FindUserByUsernameAsync(username.NormalizeUsername(), cancellationToken);
         if (user is null)
         {
             return null;

@@ -172,7 +172,7 @@ internal sealed class NotificationManager(
         }
 
         ReminderRun? run = null;
-        if (DailyTime.IsDue(current.DailyTime, current.LastDailyRunOn, clock.GetLocalNow()))
+        if (current.DailyTime.IsDailyRunDue(current.LastDailyRunOn, clock.GetLocalNow()))
         {
             run = await QueueTodayAsync(current, cancellationToken);
         }
@@ -227,7 +227,7 @@ internal sealed class NotificationManager(
     /// </summary>
     private async Task ScheduleRemindersAsync(NotificationSettings current)
     {
-        var next = DailyTime.NextCheck(current.DailyTime, current.LastDailyRunOn, clock.GetUtcNow(), clock.LocalTimeZone);
+        var next = current.DailyTime.NextDailyCheck(current.LastDailyRunOn, clock.GetUtcNow(), clock.LocalTimeZone);
         current.RemindersDueAt = next;
         await messages.ScheduleAsync(new SendDueReminders(next), next);
     }

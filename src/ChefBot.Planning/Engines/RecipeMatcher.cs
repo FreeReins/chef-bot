@@ -60,12 +60,12 @@ internal static class RecipeMatcher
         SameWords(ingredient.CatalogName, value) || ContainsWords(ingredient.Key, value) || ContainsWords(ingredient.DisplayName, value);
 
     private static bool SameWords(string? text, string value) =>
-        text is not null && TextNormalizer.Normalize(text) == TextNormalizer.Normalize(value);
+        text is not null && text.NormalizeText() == value.NormalizeText();
 
     private static bool ContainsWords(string? text, string value)
     {
-        var words = TextNormalizer.Normalize(value);
-        return words.Length > 0 && $" {TextNormalizer.Normalize(text)} ".Contains($" {words} ", StringComparison.Ordinal);
+        var words = value.NormalizeText();
+        return words.Length > 0 && $" {text.NormalizeText()} ".Contains($" {words} ", StringComparison.Ordinal);
     }
 
     /// <summary>"in the Weeknight cookbook", "in the Weeknight or Grandma's cookbooks".</summary>

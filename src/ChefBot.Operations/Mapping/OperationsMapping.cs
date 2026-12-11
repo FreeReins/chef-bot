@@ -72,8 +72,8 @@ internal static class OperationsMapping
         settings.Models.FirstOrDefault(model => model.IsDefault)?.Name,
         Enum.GetValues<AiTask>().Select(task => new AiTaskResponse(
             task,
-            AiTasks.Label(task),
-            AiTasks.Description(task),
+            task.Label(),
+            task.Description(),
             RoutedModelName(settings, task))).ToList());
 
     /// <summary>The name of the model a task is routed to; null when it isn't routed.</summary>

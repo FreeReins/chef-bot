@@ -3,7 +3,8 @@ using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
 using ChefBot.Planning.Engines;
 using ChefBot.Planning.Engines.Contracts;
-using ChefBot.Recipes.Engines.Transformation;
+using ChefBot.Planning.Extensions;
+using ChefBot.Recipes.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Tests.Recipes;
@@ -200,8 +201,8 @@ public class CookbookTests
         var filed = TestData.NewRecipe("Mystery", RecipeCourse.Main, false, "zorblax fruit");
         filed.CookbookIds = [Guid.NewGuid()];
 
-        await Assert.That(RecipeHealth.Issues(filed)).IsEquivalentTo(RecipeHealth.Issues(bare));
-        await Assert.That(RecipeHealth.Issues(filed)).Contains(RecipeIssue.NoTags);
+        await Assert.That(new RecipeHealthEngine().Issues(filed)).IsEquivalentTo(new RecipeHealthEngine().Issues(bare));
+        await Assert.That(new RecipeHealthEngine().Issues(filed)).Contains(RecipeIssue.NoTags);
     }
 
     [Test]

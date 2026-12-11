@@ -1,5 +1,4 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;
 
@@ -63,7 +62,7 @@ internal static class ShoppingMapping
                 Name = name,
                 IsMain = store.IsMain,
                 Position = index,
-                Items = (store.Items ?? []).Select(TextNormalizer.Normalize).Where(item => item.Length > 0).Distinct().ToList(),
+                Items = (store.Items ?? []).Select(text => text.NormalizeText()).Where(item => item.Length > 0).Distinct().ToList(),
                 SeasonalProduce = store.SeasonalProduce,
                 Months = months,
             };

@@ -26,6 +26,7 @@ internal sealed class RecipeManager(
     TransformationEngine transformation,
     ValidationEngine validation,
     RecipeValidationEngine recipeValidation,
+    RecipeHealthEngine recipeHealth,
     TimeProvider clock) : IRecipeManager
 {
     /// <summary>The page size used when a search asks for none.</summary>
@@ -40,7 +41,7 @@ internal sealed class RecipeManager(
         var rated = await reviews.RatedAsync(library, cancellationToken);
         var suggested = await suggestions.SuggestedAsync(library, cancellationToken);
         var names = await cookbooks.CookbookNamesAsync(cancellationToken);
-        return library.Select(recipe => recipe.ToResponse(favoured(recipe), rated(recipe), suggested(recipe), names)).ToList();
+        return library.Select(recipe => recipe.ToResponse(favoured(recipe), rated(recipe), recipeHealth.Issues(recipe), suggested(recipe), names)).ToList();
     }
 
     public async Task<RecipePageResponse> SearchAsync(RecipeSearchRequest request, CancellationToken cancellationToken)
@@ -111,12 +112,12 @@ internal sealed class RecipeManager(
         var library = (await recipes.ListActiveAsync(cancellationToken))
             .Where(recipe => cookbook is null || recipe.CookbookIds.Contains(cookbook.Id))
             .ToList();
-        var issues = library.ToDictionary(recipe => recipe.Id, RecipeHealth.Issues);
-        var checks = RecipeHealth.All
+        var issues = library.ToDictionary(recipe => recipe.Id, recipeHealth.Issues);
+        var checks = RecipeHealthEngine.All
             .Select(issue => new RecipeHealthCheck(issue, library.Where(recipe => issues[recipe.Id].Contains(issue)).Select(Ref).ToList()))
             .ToList();
-        var duplicates = RecipeHealth.Duplicates(library).Select(group => new RecipeDuplicateGroup(group.Select(Ref).ToList())).ToList();
-        var rareTags = RecipeHealth.RareTags(library).Select(used => new RecipeRareTag(used.Tag, Ref(used.Recipe))).ToList();
+        var duplicates = recipeHealth.Duplicates(library).Select(group => new RecipeDuplicateGroup(group.Select(Ref).ToList())).ToList();
+        var rareTags = recipeHealth.RareTags(library).Select(used => new RecipeRareTag(used.Tag, Ref(used.Recipe))).ToList();
         return new RecipeHealthResponse(
             library.Count,
             issues.Values.Count(found => found.Count == 0),
@@ -150,7 +151,7 @@ internal sealed class RecipeManager(
 
         await recipes.SaveAsync(recipe, cancellationToken);
         await messages.CommitAsync(cancellationToken, new RecipesAdded([recipe.Id], clock.Today(), clock.GetUtcNow()));
-        return recipe.ToResponse([], null, cookbookNames: await cookbooks.CookbookNamesAsync(cancellationToken));
+        return recipe.ToResponse([], null, recipeHealth.Issues(recipe), cookbookNames: await cookbooks.CookbookNamesAsync(cancellationToken));
     }
 
     public async Task<RecipeResponse> UpdateAsync(Guid id, RecipeDraft draft, CancellationToken cancellationToken)
@@ -331,7 +332,7 @@ internal sealed class RecipeManager(
 
     /// <summary>A recipe in full, with who has it as a favourite and how it is rated.</summary>
     private Task<RecipeResponse> ResponseAsync(Recipe recipe, CancellationToken cancellationToken) =>
-        recipe.ResponseAsync(favourites, reviews, suggestions, cookbooks, cancellationToken);
+        recipe.ResponseAsync(recipeHealth.Issues(recipe), favourites, reviews, suggestions, cookbooks, cancellationToken);
 
     /// <summary>A recipe that can be planned.</summary>
     /// <exception cref="NotFoundException">There is no such recipe, or it has been archived.</exception>

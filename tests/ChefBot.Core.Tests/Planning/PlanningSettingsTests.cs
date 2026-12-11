@@ -91,8 +91,8 @@ public class PlanningSettingsTests
     {
         var later = new PlannerSettings { ScheduleDay = DayOfWeek.Saturday, ScheduleTime = "11:00" };
 
-        await Assert.That(WeeklySchedule.ScheduledWeekDue(later, SaturdayTen, null) is null).IsTrue();
-        await Assert.That(WeeklySchedule.ScheduledWeekDue(later, SaturdayTen.AddHours(1), null)).IsEqualTo(NextSunday);
+        await Assert.That(new ScheduleEngine().ScheduledWeekDue(later, SaturdayTen, null) is null).IsTrue();
+        await Assert.That(new ScheduleEngine().ScheduledWeekDue(later, SaturdayTen.AddHours(1), null)).IsEqualTo(NextSunday);
     }
 
     [Test]

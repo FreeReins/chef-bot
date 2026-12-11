@@ -2,6 +2,7 @@ using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
 using ChefBot.Planning.Engines;
 using ChefBot.Planning.Engines.Contracts;
+using ChefBot.Planning.Extensions;
 using ChefBot.Planning.Mapping;
 using ChefBot.ResourceAccess;
 using ChefBot.ResourceAccess.Contracts.Messages;
@@ -202,7 +203,7 @@ public class PlanStyleTests
         var tuesday = TestData.Dinners(plan)[1];
         var tuesdayDate = tuesday.Date!.Value;
 
-        var swapped = MealPlacement.Move(plan, sunday, tuesdayDate);
+        var swapped = new MealPlacementEngine().Move(plan, sunday, tuesdayDate);
 
         await Assert.That(swapped).IsEqualTo(tuesday);
         await Assert.That(sunday.Date).IsEqualTo(tuesdayDate);

@@ -6,7 +6,8 @@ using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Planning.Engines;
+using ChefBot.Planning.Engines.Contracts;
+using ChefBot.Planning.Extensions;
 using ChefBot.ResourceAccess;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -22,7 +23,7 @@ public class JsonShapeTests
     private static readonly Assembly Contracts = typeof(ContractJsonContext).Assembly;
 
     /// <summary>The projects that may hold JSON contexts: the contracts, the utilities, the accessors and the core.</summary>
-    private static readonly Assembly[] Projects = [Contracts, typeof(Utilities.Units).Assembly, typeof(ResourceAccessRegistration).Assembly, typeof(CoreRegistration).Assembly];
+    private static readonly Assembly[] Projects = [Contracts, typeof(Utilities.UtilitiesRegistration).Assembly, typeof(ResourceAccessRegistration).Assembly, typeof(CoreRegistration).Assembly];
 
     private static IEnumerable<Type> ContractTypes() =>
         Contracts.GetExportedTypes().Where(type => type.Namespace == "ChefBot.Contracts.Messages" && !(type.IsAbstract && type.IsSealed));

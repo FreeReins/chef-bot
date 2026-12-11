@@ -54,7 +54,7 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
         }
 
         Rule.Require(
-            string.IsNullOrWhiteSpace(recipe.SourceUrl) || WebAddress.IsHttp(recipe.SourceUrl.Trim()),
+            string.IsNullOrWhiteSpace(recipe.SourceUrl) || recipe.SourceUrl.Trim().IsHttpAddress(),
             "The source link must be a full web address starting with http:// or https://.");
     }
 
@@ -70,7 +70,7 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
             trimmed = "https://" + trimmed;
         }
 
-        var address = WebAddress.IsHttp(trimmed) && Uri.TryCreate(trimmed, UriKind.Absolute, out var parsed) && parsed.Host.Contains('.')
+        var address = trimmed.IsHttpAddress() && Uri.TryCreate(trimmed, UriKind.Absolute, out var parsed) && parsed.Host.Contains('.')
             ? parsed
             : null;
         return address.OrRuleViolation("Enter the full address of a recipe page, such as https://example.com/recipes/soup.");
@@ -100,7 +100,7 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
 
         Rule.Require(data.Length <= MaxImageBytes, $"That image is larger than {MaxImageBytes / 1024 / 1024} MB. Choose a smaller one.");
 
-        return ImageFormat.Detect(data)
+        return data.ImageMediaType()
             .OrRuleViolation("That file isn't a photo ChefBot can show. Choose a JPEG, PNG, WebP or GIF image.");
     }
 

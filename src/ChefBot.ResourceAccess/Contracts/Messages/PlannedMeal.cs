@@ -1,5 +1,4 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Utilities;
 
 namespace ChefBot.ResourceAccess.Contracts.Messages;
 
@@ -36,9 +35,4 @@ public sealed class PlannedMeal
 
     /// <summary>Ingredients of a free-form meal. Empty when the meal follows a recipe.</summary>
     public List<PlannedMealIngredient> CustomIngredients { get; set; } = [];
-
-    public bool IsLeftover => LeftoverOfMealId is not null;
-
-    /// <summary>What goes into this meal, whichever way it is defined.</summary>
-    public IReadOnlyList<IIngredientRef> Ingredients => Recipe is not null ? Recipe.Ingredients : CustomIngredients;
 }

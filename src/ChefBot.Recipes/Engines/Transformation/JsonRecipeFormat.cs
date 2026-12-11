@@ -2,7 +2,6 @@ using ChefBot.Contracts;
 using ChefBot.Recipes.Engines.Contracts;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;
-using static ChefBot.Recipes.Engines.Transformation.JsonValues;
 
 namespace ChefBot.Recipes.Engines.Transformation;
 
@@ -23,7 +22,7 @@ internal sealed class JsonRecipeFormat(SchemaRecipe schema) : IRecipeFileFormat
     /// <exception cref="RuleViolationException">The file isn't JSON or holds no recipes at all.</exception>
     public RecipeFile Read(string text, ClassifierWords words)
     {
-        using var document = Parse(text, "JSON recipe");
+        using var document = text.ParseJsonFile("JSON recipe");
         var entries = SchemaRecipe.Entries(document.RootElement).ToList();
         Rule.Require(entries.Count != 0, "No recipes were found in that file. Each recipe needs a name and a list of ingredients.");
 

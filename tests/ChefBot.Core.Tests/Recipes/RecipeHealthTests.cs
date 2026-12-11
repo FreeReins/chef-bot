@@ -1,5 +1,5 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Recipes.Engines.Transformation;
+using ChefBot.Recipes.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Tests.Recipes;
@@ -18,7 +18,7 @@ public class RecipeHealthTests
         return recipe;
     }
 
-    private static string Issues(Recipe recipe) => string.Join(", ", RecipeHealth.Issues(recipe));
+    private static string Issues(Recipe recipe) => string.Join(", ", new RecipeHealthEngine().Issues(recipe));
 
     [Test]
     public async Task A_complete_recipe_has_no_issues_and_lines_that_need_no_amount_are_not_counted()

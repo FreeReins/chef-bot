@@ -1,6 +1,7 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Recipes.Engines.Transformation;
+using ChefBot.Recipes.Engines;
+using ChefBot.Recipes.Extensions;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Tests.Recipes;
@@ -34,14 +35,14 @@ public class RecipeCompletenessTests
         var soup = SparseSoup();
         core.Recipes.Rows.Add(soup);
         core.Settings.Ai = new AiSettings { Models = [new AiModel { Name = "Claude", Provider = AiProvider.Anthropic, Model = "claude-opus-5-5", ApiKey = "k", IsDefault = true }] };
-        core.Ai.Answers[RecipeCompleteness.SchemaName] = Answer;
+        core.Ai.Answers[RecipeHealthEngine.SchemaName] = Answer;
         return (core, soup);
     }
 
     [Test]
     public async Task Gaps_name_what_a_recipe_is_missing()
     {
-        var gaps = RecipeCompleteness.Gaps(SparseSoup());
+        var gaps = new RecipeHealthEngine().Gaps(SparseSoup());
 
         await Assert.That(string.Join("; ", gaps)).IsEqualTo("times; tags; clear steps (they are short or missing); amounts on ingredient lines 3");
     }
@@ -49,7 +50,7 @@ public class RecipeCompletenessTests
     [Test]
     public async Task Only_gaps_are_filled_and_nothing_the_recipe_has_is_replaced()
     {
-        var changes = RecipeCompleteness.Changes(SparseSoup(), Answer);
+        var changes = new RecipeHealthEngine().Changes(SparseSoup(), Answer);
 
         await Assert.That(string.Join(", ", changes.Select(change => change.Field)))
             .IsEqualTo("PrepMinutes, CookMinutes, TotalMinutes, Tags, Instructions, IngredientAmount, NewIngredient, Notes");
@@ -125,7 +126,7 @@ public class RecipeCompletenessTests
         await core.RecipeImportManager().DismissSuggestionAsync(soup.Id, default);
         await Assert.That(core.Suggestions.Rows.Single().Status).IsEqualTo(RecipeSuggestionStatus.Dismissed);
 
-        core.Ai.Answers[RecipeCompleteness.SchemaName] = """{"description":"","tags":[],"instructions":[],"ingredientAmounts":[],"missingIngredients":[],"tips":""}""";
+        core.Ai.Answers[RecipeHealthEngine.SchemaName] = """{"description":"","tags":[],"instructions":[],"ingredientAmounts":[],"missingIngredients":[],"tips":""}""";
         var nothing = await core.RecipeImportManager().SuggestDetailsAsync(soup.Id, default);
         await Assert.That(nothing.Status).IsEqualTo(RecipeSuggestionStatus.NothingToAdd);
         await Assert.That(nothing.Changes).IsEmpty();
@@ -142,7 +143,7 @@ public class RecipeCompletenessTests
         complete.Instructions = ["Rinse the rice well under cold water until the water runs clear.", "Simmer it covered in the water for eighteen minutes, then rest it off the heat for five minutes before fluffing."];
         var looked = TestData.NewRecipe("Toast", RecipeCourse.Breakfast, false, "bread");
         core.Recipes.Rows.AddRange([complete, looked]);
-        core.Suggestions.Rows.Add(new RecipeSuggestion { RecipeId = looked.Id, BasedOn = RecipeCompleteness.Fingerprint(looked), Status = RecipeSuggestionStatus.Dismissed });
+        core.Suggestions.Rows.Add(new RecipeSuggestion { RecipeId = looked.Id, BasedOn = looked.SuggestionFingerprint(), Status = RecipeSuggestionStatus.Dismissed });
 
         var status = await core.RecipeImportManager().GetDetailsSweepAsync(default);
         var sweep = await core.RecipeImportManager().StartDetailsSweepAsync(default);

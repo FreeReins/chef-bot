@@ -187,8 +187,13 @@ internal sealed class TestCore
         services.AddSingleton(TestData.Suggestions);
         services.AddSingleton<PlanningEngine>();
         services.AddSingleton<CalendarEngine>();
+        services.AddSingleton<ScheduleEngine>();
+        services.AddSingleton<MealPlacementEngine>();
         services.AddSingleton<HistoryEngine>();
         services.AddSingleton<AchievementEngine>();
+        services.AddSingleton<RecipeHealthEngine>();
+        services.AddSingleton<RecipePhotoEngine>();
+        services.AddSingleton<AiModelEngine>();
         services.AddSingleton(TestData.Notifications);
         services.AddSingleton<SecurityEngine>();
         services.AddTransient<ValidationEngine>();

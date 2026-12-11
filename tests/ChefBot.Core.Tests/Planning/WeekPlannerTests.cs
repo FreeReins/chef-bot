@@ -2,6 +2,7 @@ using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
 using ChefBot.Planning.Engines;
 using ChefBot.Planning.Engines.Contracts;
+using ChefBot.Planning.Extensions;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Tests.Planning;
@@ -132,7 +133,7 @@ public class WeekPlannerTests
         var sunday = TestData.Dinners(plan)[0];
         var replacement = TestData.Library.First(recipe => recipe.Course == RecipeCourse.Main && plan.Meals.All(meal => meal.RecipeId != recipe.Id));
 
-        MealPlacement.UseRecipe(sunday, replacement, plan.People);
+        new MealPlacementEngine().UseRecipe(sunday, replacement, plan.People);
         MealPlacement.PlaceLeftovers(plan, PlannerSettings.DefaultMaxLeftoverDays);
 
         var monday = plan.Meals.Single(meal => meal.Slot == MealSlot.Lunch && meal.Date == TestData.Sunday.AddDays(1));
@@ -162,9 +163,9 @@ public class WeekPlannerTests
         var offset = TimeSpan.FromHours(-6);
         var saturdayNine = new DateTimeOffset(2026, 11, 7, 9, 0, 0, offset);
 
-        var before = WeeklySchedule.NextOccurrence(schedule, new DateTimeOffset(2026, 11, 7, 8, 0, 0, offset));
-        var after = WeeklySchedule.NextOccurrence(schedule, new DateTimeOffset(2026, 11, 7, 10, 0, 0, offset));
-        var midweek = WeeklySchedule.NextOccurrence(schedule, new DateTimeOffset(2026, 11, 4, 12, 0, 0, offset));
+        var before = new ScheduleEngine().NextOccurrence(schedule, new DateTimeOffset(2026, 11, 7, 8, 0, 0, offset));
+        var after = new ScheduleEngine().NextOccurrence(schedule, new DateTimeOffset(2026, 11, 7, 10, 0, 0, offset));
+        var midweek = new ScheduleEngine().NextOccurrence(schedule, new DateTimeOffset(2026, 11, 4, 12, 0, 0, offset));
 
         await Assert.That(before == saturdayNine).IsTrue();
         await Assert.That(after == saturdayNine.AddDays(7)).IsTrue();

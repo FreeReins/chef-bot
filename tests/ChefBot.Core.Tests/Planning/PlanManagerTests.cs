@@ -147,10 +147,10 @@ public class PlanManagerTests
     {
         var schedule = new PlannerSettings();
 
-        await Assert.That(WeeklySchedule.ScheduledWeekDue(schedule, SaturdayTen.AddHours(-2), null) is null).IsTrue();
-        await Assert.That(WeeklySchedule.ScheduledWeekDue(schedule, SaturdayTen, null)).IsEqualTo(NextSunday);
-        await Assert.That(WeeklySchedule.ScheduledWeekDue(schedule, SaturdayTen.AddDays(1), null)).IsEqualTo(NextSunday);
-        await Assert.That(WeeklySchedule.ScheduledWeekDue(schedule, SaturdayTen.AddDays(2), null) is null).IsTrue();
-        await Assert.That(WeeklySchedule.ScheduledWeekDue(schedule, SaturdayTen, NextSunday) is null).IsTrue();
+        await Assert.That(new ScheduleEngine().ScheduledWeekDue(schedule, SaturdayTen.AddHours(-2), null) is null).IsTrue();
+        await Assert.That(new ScheduleEngine().ScheduledWeekDue(schedule, SaturdayTen, null)).IsEqualTo(NextSunday);
+        await Assert.That(new ScheduleEngine().ScheduledWeekDue(schedule, SaturdayTen.AddDays(1), null)).IsEqualTo(NextSunday);
+        await Assert.That(new ScheduleEngine().ScheduledWeekDue(schedule, SaturdayTen.AddDays(2), null) is null).IsTrue();
+        await Assert.That(new ScheduleEngine().ScheduledWeekDue(schedule, SaturdayTen, NextSunday) is null).IsTrue();
     }
 }

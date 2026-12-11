@@ -91,7 +91,7 @@ public class RecipeDocumentExportTests
     [Arguments("[link](x)", @"\[link\](x)")]
     public async Task Markdown_shows_the_recipes_own_words_as_written(string text, string expected)
     {
-        await Assert.That(RecipeMarkdownWriter.Escape(text)).IsEqualTo(expected);
+        await Assert.That(text.EscapeMarkdown()).IsEqualTo(expected);
     }
 
     [Test]
@@ -140,7 +140,7 @@ public class RecipeDocumentExportTests
     [Test]
     public async Task Characters_the_pdf_fonts_lack_are_spelled_out_or_marked()
     {
-        await Assert.That(Encoding.Latin1.GetString(RecipePdfWriter.Encode("⅓ cup — 寿司"))).IsEqualTo("1/3 cup \u0097 ??");
+        await Assert.That(Encoding.Latin1.GetString("⅓ cup — 寿司".EncodeWinAnsi())).IsEqualTo("1/3 cup \u0097 ??");
     }
 
     [Test]
@@ -148,12 +148,12 @@ public class RecipeDocumentExportTests
     {
         var text = string.Join(' ', Enumerable.Repeat("Simmer gently until the sauce thickens", 10));
 
-        var lines = RecipePdfWriter.Wrap(text, RecipePdfWriter.Font.Regular, 11, 200);
+        var lines = text.WrapToWidth(RecipePdfExtensions.Font.Regular, 11, 200);
 
         await Assert.That(lines.Count).IsGreaterThan(1);
         foreach (var line in lines)
         {
-            await Assert.That(RecipePdfWriter.Measure(line, RecipePdfWriter.Font.Regular, 11)).IsLessThanOrEqualTo(200);
+            await Assert.That(line.MeasureWidth(RecipePdfExtensions.Font.Regular, 11)).IsLessThanOrEqualTo(200);
         }
 
         await Assert.That(string.Join(' ', lines)).IsEqualTo(text);
@@ -164,7 +164,7 @@ public class RecipeDocumentExportTests
     {
         var word = new string('m', 60);
 
-        var lines = RecipePdfWriter.Wrap(word, RecipePdfWriter.Font.Bold, 11, 100);
+        var lines = word.WrapToWidth(RecipePdfExtensions.Font.Bold, 11, 100);
 
         await Assert.That(lines.Count).IsGreaterThan(1);
         await Assert.That(string.Concat(lines)).IsEqualTo(word);

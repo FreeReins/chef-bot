@@ -8,7 +8,7 @@ namespace ChefBot.ResourceAccess;
 internal sealed class SecuritySettingsAccess(ChefBotDbContext db) : ISecuritySettingsAccess
 {
     public async Task<SecuritySettings> GetSecurityAsync(CancellationToken cancellationToken) =>
-        await SettingsRows.FindAsync<SecuritySettingsEntity>(db, cancellationToken) is { } row
+        await db.FindSettingsRowAsync<SecuritySettingsEntity>(cancellationToken) is { } row
             ? new SecuritySettings
             {
                 MaxFailedSignIns = row.MaxFailedSignIns,
@@ -19,7 +19,7 @@ internal sealed class SecuritySettingsAccess(ChefBotDbContext db) : ISecuritySet
             : new SecuritySettings();
 
     public Task SaveSecurityAsync(SecuritySettings settings, CancellationToken cancellationToken) =>
-        SettingsRows.SaveAsync(db, new SecuritySettingsEntity
+        db.SaveSettingsRowAsync(new SecuritySettingsEntity
         {
             MaxFailedSignIns = settings.MaxFailedSignIns,
             LockoutMinutes = settings.LockoutMinutes,

@@ -218,6 +218,6 @@ public class WebRecipeTests
     [Arguments("2001:4860:4860::8888", true)]       // an ordinary public address under 2001::/16
     public async Task Only_public_internet_addresses_are_downloaded_from(string address, bool isPublic)
     {
-        await Assert.That(PublicWeb.IsPublic(IPAddress.Parse(address))).IsEqualTo(isPublic);
+        await Assert.That(IPAddress.Parse(address).IsPublic()).IsEqualTo(isPublic);
     }
 }

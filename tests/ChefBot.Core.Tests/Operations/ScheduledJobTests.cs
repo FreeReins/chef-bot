@@ -13,9 +13,9 @@ public class ScheduledJobTests
     [Test]
     public async Task The_next_check_is_now_when_due_otherwise_the_next_time_the_clock_comes_round()
     {
-        var due = DailyTime.NextCheck("07:30", lastRunOn: null, At(Tuesday, 9).AddTicks(1234), TimeZoneInfo.Utc);
-        var later = DailyTime.NextCheck("07:30", lastRunOn: null, At(Tuesday, 6), TimeZoneInfo.Utc);
-        var done = DailyTime.NextCheck("07:30", lastRunOn: Tuesday, At(Tuesday, 9), TimeZoneInfo.Utc);
+        var due = "07:30".NextDailyCheck(lastRunOn: null, At(Tuesday, 9).AddTicks(1234), TimeZoneInfo.Utc);
+        var later = "07:30".NextDailyCheck(lastRunOn: null, At(Tuesday, 6), TimeZoneInfo.Utc);
+        var done = "07:30".NextDailyCheck(lastRunOn: Tuesday, At(Tuesday, 9), TimeZoneInfo.Utc);
 
         await Assert.That(due).IsEqualTo(At(Tuesday, 9));
         await Assert.That(later).IsEqualTo(At(Tuesday, 7, 30));

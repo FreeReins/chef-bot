@@ -5,8 +5,8 @@ using ChefBot.Utilities;
 namespace ChefBot.Planning.Engines;
 
 /// <summary>
-/// Places and sizes single meals: sizing them for the people a plan is for, keeping leftover lunches following their
-/// dinners, adding a recipe to a week and moving a meal to another day. Reads and saves nothing.
+/// What <see cref="PlanningEngine"/> and <see cref="MealPlacementEngine"/> both need to place meals: a fresh meal of a
+/// recipe, the portions it is made in, and leftover lunches following their dinners. Reads and saves nothing.
 /// </summary>
 internal static class MealPlacement
 {
@@ -28,9 +28,9 @@ internal static class MealPlacement
                 .OrderByDescending(meal => meal.Date)
                 .ToList();
 
-            foreach (var day in WeekLayout.Weekdays)
+            foreach (var day in DayOfWeek.Weekdays)
             {
-                var date = WeekLayout.DateFor(plan.WeekStart, day);
+                var date = plan.WeekStart.DateFor(day);
                 if (plan.Meals.Any(meal => meal.Slot == MealSlot.Lunch && meal.Date == date))
                 {
                     continue;
@@ -52,89 +52,12 @@ internal static class MealPlacement
         }
     }
 
-    /// <summary>Makes a meal a fresh cooking of <paramref name="recipe"/>, for <paramref name="people"/>.</summary>
-    public static void UseRecipe(PlannedMeal meal, Recipe recipe, int people)
-    {
-        meal.Recipe = recipe;
-        meal.RecipeId = recipe.Id;
-        meal.Title = recipe.Name;
-        meal.CustomIngredients.Clear();
-        ResetAsFreshMeal(meal, people);
-    }
-
-    /// <summary>Makes a meal a free-form one, such as a grain, protein and vegetable bowl, for <paramref name="people"/>.</summary>
-    public static void UseCustom(PlannedMeal meal, string title, IEnumerable<PlannedMealIngredient> ingredients, int people)
-    {
-        meal.Recipe = null;
-        meal.RecipeId = null;
-        meal.Title = title;
-        meal.CustomIngredients.Clear();
-        meal.CustomIngredients.AddRange(ingredients);
-        ResetAsFreshMeal(meal, people);
-    }
-
-    /// <summary>
-    /// Plans the week for a different number of people: every meal still to be made is sized for them. Dinners that
-    /// feed leftover lunches are sized again by <see cref="PlaceLeftovers"/>. Changes <paramref name="plan"/> in place.
-    /// </summary>
-    public static void Resize(MealPlan plan, int people)
-    {
-        plan.People = people;
-        foreach (var meal in plan.Meals.Where(meal => meal is { IsLeftover: false, Status: MealStatus.Planned, PortionsChosen: false }))
-        {
-            meal.Portions = PortionsFor(meal.Slot, people);
-        }
-    }
-
     /// <summary>
     /// The portions a fresh meal is made in: one for each person at breakfast, lunch and dinner. Snacks, sweets and
     /// drinks are made once, as the recipe is written.
     /// </summary>
     public static int PortionsFor(MealSlot slot, int people) =>
         slot is MealSlot.Breakfast or MealSlot.Lunch or MealSlot.Dinner ? people : 0;
-
-    /// <summary>
-    /// Adds <paramref name="recipe"/> to the plan as a fresh meal on <paramref name="date"/> (none for any day). With
-    /// <paramref name="servings"/> it is made for that many and keeps that size; without, it is sized for the plan's people.
-    /// </summary>
-    public static PlannedMeal AddRecipe(MealPlan plan, Recipe recipe, DateOnly? date, MealSlot slot, int? servings)
-    {
-        var meal = ForRecipe(recipe, slot, date, PortionsFor(slot, plan.People));
-        ChoosePortions(meal, servings);
-        plan.Meals.Add(meal);
-        return meal;
-    }
-
-    /// <summary>Fixes the meal at <paramref name="servings"/> portions. Null leaves it sized for the plan's people.</summary>
-    public static void ChoosePortions(PlannedMeal meal, int? servings)
-    {
-        if (servings is int chosen)
-        {
-            meal.Portions = chosen;
-            meal.PortionsChosen = true;
-        }
-    }
-
-    /// <summary>
-    /// A staged plan for the week with no meals yet, in <paramref name="style"/>, for when a recipe is added before the
-    /// week is planned.
-    /// </summary>
-    public static MealPlan EmptyPlan(DateOnly weekStart, PlanStyle style, int people, DateTimeOffset createdAt) => new()
-    {
-        WeekStart = weekStart,
-        CreatedAt = createdAt,
-        StyleName = style.Name,
-        LeftoverLunches = style.LeftoverLunches,
-        People = people,
-    };
-
-    private static void ResetAsFreshMeal(PlannedMeal meal, int people)
-    {
-        meal.Portions = PortionsFor(meal.Slot, people);
-        meal.PortionsChosen = false;
-        meal.LeftoverOfMealId = null;
-        meal.Status = MealStatus.Planned;
-    }
 
     private static PlannedMeal LeftoverOf(PlannedMeal dinner, DateOnly date) => new()
     {
@@ -145,23 +68,6 @@ internal static class MealPlacement
         Title = $"Leftovers: {dinner.Title}",
         LeftoverOfMealId = dinner.Id,
     };
-
-    /// <summary>
-    /// Moves a meal to another day. A meal of the same kind already on that day takes the moved meal's old day, so
-    /// the two swap. Returns the meal that was swapped, if any. Leftover lunches follow once the plan is reconciled.
-    /// </summary>
-    public static PlannedMeal? Move(MealPlan plan, PlannedMeal meal, DateOnly date)
-    {
-        var other = plan.Meals.FirstOrDefault(other =>
-            other.Id != meal.Id && other.Slot == meal.Slot && other.Date == date && !other.IsLeftover);
-        if (other is not null)
-        {
-            other.Date = meal.Date;
-        }
-
-        meal.Date = date;
-        return other;
-    }
 
     /// <summary>A fresh planned meal of <paramref name="recipe"/>.</summary>
     public static PlannedMeal ForRecipe(Recipe recipe, MealSlot slot, DateOnly? date, int portions) => new()

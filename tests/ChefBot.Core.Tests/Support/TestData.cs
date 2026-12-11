@@ -1,8 +1,9 @@
 using ChefBot.Contracts.Messages;
+using ChefBot.Operations.Engines;
 using ChefBot.Planning.Engines;
 using ChefBot.Planning.Engines.Contracts;
+using ChefBot.Planning.Extensions;
 using ChefBot.Recipes.Engines.Transformation;
-using ChefBot.Operations.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;
 
@@ -109,7 +110,7 @@ internal static class TestData
     public static PantryItem Stocked(string name, decimal? quantity = null, string unit = "", DateOnly? expiresOn = null) =>
         Ingredients.ToPantryItem(name, quantity, unit, Sunday, expiresOn);
 
-    public static PantrySnapshot PantryOf(params PantryItem[] items) => new(items, Sunday, AdvancedSettings.DefaultExpiringSoonDays);
+    public static PantrySnapshot PantryOf(params PantryItem[] items) => items.ToPantrySnapshot(Sunday, AdvancedSettings.DefaultExpiringSoonDays);
 
     public static List<PlannedMeal> Dinners(MealPlan plan) =>
         plan.Meals.Where(meal => meal.Slot == MealSlot.Dinner).OrderBy(meal => meal.Date).ToList();

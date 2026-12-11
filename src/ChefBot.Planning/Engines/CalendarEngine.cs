@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using ChefBot.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Messages;
+using ChefBot.Utilities;
 
 namespace ChefBot.Planning.Engines;
 
@@ -136,9 +137,9 @@ internal sealed class CalendarEngine
 
     private static TimeOnly StartOf(MealSlot slot, CalendarSettings times) => slot switch
     {
-        MealSlot.Breakfast => CalendarSettings.Time(times.BreakfastTime, new TimeOnly(8, 0)),
-        MealSlot.Lunch => CalendarSettings.Time(times.LunchTime, new TimeOnly(12, 30)),
-        _ => CalendarSettings.Time(times.DinnerTime, new TimeOnly(18, 30)),
+        MealSlot.Breakfast => times.BreakfastTime.ParseDailyTimeOr(new TimeOnly(8, 0)),
+        MealSlot.Lunch => times.LunchTime.ParseDailyTimeOr(new TimeOnly(12, 30)),
+        _ => times.DinnerTime.ParseDailyTimeOr(new TimeOnly(18, 30)),
     };
 
     private static string Floating(DateTime time) => time.ToString("yyyyMMdd'T'HHmmss", CultureInfo.InvariantCulture);

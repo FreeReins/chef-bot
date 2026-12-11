@@ -29,7 +29,7 @@ public sealed partial class IngredientCatalog
     {
         var terms = new Dictionary<string, CatalogEntry>(StringComparer.Ordinal);
         var normalized = entries
-            .Select(entry => entry with { Name = TextNormalizer.Normalize(entry.Name) })
+            .Select(entry => entry with { Name = entry.Name.NormalizeText() })
             .Where(entry => entry.Name.Length > 0)
             .ToList();
 
@@ -42,7 +42,7 @@ public sealed partial class IngredientCatalog
 
         foreach (var entry in normalized)
         {
-            foreach (var alias in entry.Aliases.Select(TextNormalizer.Normalize).Where(alias => alias.Length > 0))
+            foreach (var alias in entry.Aliases.Select(text => text.NormalizeText()).Where(alias => alias.Length > 0))
             {
                 terms.TryAdd(alias, entry);
             }
@@ -89,12 +89,12 @@ public sealed partial class IngredientCatalog
         var display = text.Trim();
         if (Match(display) is not { } match)
         {
-            return new IngredientIdentity(TextNormalizer.Normalize(display), null, display);
+            return new IngredientIdentity(display.NormalizeText(), null, display);
         }
 
         // Text that is just the term ("Cod") keeps the way it was typed.
         var (entry, term) = match;
-        var shown = TextNormalizer.Normalize(display) == term ? display : term;
+        var shown = display.NormalizeText() == term ? display : term;
         return entry.Group == IngredientGroup.Protein || entry.KeepSpecificName
             ? new IngredientIdentity(term, entry.Name, shown)
             : new IngredientIdentity(entry.Name, entry.Name, entry.Name);
@@ -103,7 +103,7 @@ public sealed partial class IngredientCatalog
     /// <summary>The catalog entry mentioned in the text and the name or alias it was found by.</summary>
     private (CatalogEntry Entry, string Term)? Match(string? text)
     {
-        var normalized = TextNormalizer.Normalize(text);
+        var normalized = text.NormalizeText();
         if (normalized.Length == 0)
         {
             return null;

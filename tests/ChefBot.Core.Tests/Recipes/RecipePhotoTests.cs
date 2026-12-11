@@ -1,6 +1,6 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Recipes.Engines.Transformation;
+using ChefBot.Recipes.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Tests.Recipes;
@@ -26,7 +26,7 @@ public class RecipePhotoTests
             Models = [claude, ollama],
             Routes = photoModel ? [new AiRoute { Task = AiTask.RecipeFromPhoto, ModelId = ollama.Id }] : [],
         };
-        core.Ai.Answers[RecipePhotoPrompt.SchemaName] = Card;
+        core.Ai.Answers[RecipePhotoEngine.SchemaName] = Card;
         return core;
     }
 
@@ -89,7 +89,7 @@ public class RecipePhotoTests
     public async Task A_photo_without_a_recipe_says_what_to_try()
     {
         var core = WithModels();
-        core.Ai.Answers[RecipePhotoPrompt.SchemaName] = """{"found":false,"name":"","ingredients":[]}""";
+        core.Ai.Answers[RecipePhotoEngine.SchemaName] = """{"found":false,"name":"","ingredients":[]}""";
 
         var error = (await TestData.Caught<RuleViolationException>(() => core.RecipeImportManager().ReadRecipePhotoAsync(new([Jpeg]), default)))!;
 
@@ -110,7 +110,7 @@ public class RecipePhotoTests
     [Test]
     public async Task An_unknown_course_falls_back_to_the_household_words()
     {
-        var text = RecipePhotoPrompt.ReadPhotoAnswer(
+        var text = new RecipePhotoEngine().ReadAnswer(
             """{"found":true,"name":"Overnight oats","course":"Brunch","ingredients":["1 cup oats"],"tags":["breakfast"],"servings":"2"}""",
             new ClassifierWords())!;
 

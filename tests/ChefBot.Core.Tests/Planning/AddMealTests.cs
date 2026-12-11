@@ -147,9 +147,9 @@ public class AddMealTests
     {
         var plan = TestData.PlanWeek(NextSunday).Plan;
         var dinner = TestData.Dinners(plan).First();
-        MealPlacement.ChoosePortions(dinner, 7);
+        new MealPlacementEngine().ChoosePortions(dinner, 7);
 
-        MealPlacement.Resize(plan, 3);
+        new MealPlacementEngine().Resize(plan, 3);
         MealPlacement.PlaceLeftovers(plan, maxLeftoverDays: 3);
 
         await Assert.That(dinner.Portions).IsEqualTo(7);

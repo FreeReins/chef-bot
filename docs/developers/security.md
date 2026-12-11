@@ -67,7 +67,7 @@ them to BREACH-style attacks.
 
 ## Requests ChefBot makes for someone
 
-Recipe pages and photos come from addresses someone typed in. `PublicWeb.Handler` refuses private, loopback and
+Recipe pages and photos come from addresses someone typed in. Clients set up with `OnlyToPublicWeb()` (`PublicWebExtensions`) refuse private, loopback and
 reserved addresses, after resolving the name, so a link can't reach the database or the home network. Any new
 download of an address someone else chose must go through it.
 

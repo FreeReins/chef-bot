@@ -8,7 +8,7 @@ namespace ChefBot.ResourceAccess;
 internal sealed class PlannerSettingsAccess(ChefBotDbContext db) : IPlannerSettingsAccess
 {
     public async Task<PlannerSettings> GetPlannerAsync(CancellationToken cancellationToken) =>
-        await SettingsRows.FindAsync<PlannerSettingsEntity>(db, cancellationToken) is { } row
+        await db.FindSettingsRowAsync<PlannerSettingsEntity>(cancellationToken) is { } row
             ? new PlannerSettings
             {
                 People = row.People,
@@ -21,7 +21,7 @@ internal sealed class PlannerSettingsAccess(ChefBotDbContext db) : IPlannerSetti
             : new PlannerSettings();
 
     public Task SavePlannerAsync(PlannerSettings settings, CancellationToken cancellationToken) =>
-        SettingsRows.SaveAsync(db, new PlannerSettingsEntity
+        db.SaveSettingsRowAsync(new PlannerSettingsEntity
         {
             People = settings.People,
             ScheduleEnabled = settings.ScheduleEnabled,
@@ -31,23 +31,23 @@ internal sealed class PlannerSettingsAccess(ChefBotDbContext db) : IPlannerSetti
         }, cancellationToken);
 
     public async Task<ScheduleState> GetScheduleAsync(CancellationToken cancellationToken) =>
-        await SettingsRows.FindAsync<ScheduleStateEntity>(db, cancellationToken) is { } row
+        await db.FindSettingsRowAsync<ScheduleStateEntity>(cancellationToken) is { } row
             ? row.ToContract()
             : new ScheduleState();
 
     public Task SaveScheduleAsync(ScheduleState state, CancellationToken cancellationToken) =>
-        SettingsRows.SaveAsync(db, state.ToEntity(), cancellationToken);
+        db.SaveSettingsRowAsync(state.ToEntity(), cancellationToken);
 
     public async Task<CalendarFeed> GetCalendarFeedAsync(CancellationToken cancellationToken) =>
-        await SettingsRows.FindAsync<CalendarFeedEntity>(db, cancellationToken) is { } row
+        await db.FindSettingsRowAsync<CalendarFeedEntity>(cancellationToken) is { } row
             ? row.ToContract()
             : new CalendarFeed();
 
     public Task SaveCalendarFeedAsync(CalendarFeed feed, CancellationToken cancellationToken) =>
-        SettingsRows.SaveAsync(db, feed.ToEntity(), cancellationToken);
+        db.SaveSettingsRowAsync(feed.ToEntity(), cancellationToken);
 
     public async Task<CalendarSettings> GetCalendarTimesAsync(CancellationToken cancellationToken) =>
-        await SettingsRows.FindAsync<CalendarSettingsEntity>(db, cancellationToken) is { } row
+        await db.FindSettingsRowAsync<CalendarSettingsEntity>(cancellationToken) is { } row
             ? new CalendarSettings
             {
                 BreakfastTime = row.BreakfastTime,
@@ -60,7 +60,7 @@ internal sealed class PlannerSettingsAccess(ChefBotDbContext db) : IPlannerSetti
             : new CalendarSettings();
 
     public Task SaveCalendarTimesAsync(CalendarSettings settings, CancellationToken cancellationToken) =>
-        SettingsRows.SaveAsync(db, new CalendarSettingsEntity
+        db.SaveSettingsRowAsync(new CalendarSettingsEntity
         {
             BreakfastTime = settings.BreakfastTime,
             LunchTime = settings.LunchTime,

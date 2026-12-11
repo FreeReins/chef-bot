@@ -17,7 +17,7 @@ public class DurationParserTests
     [Arguments("About 20 mins", 20)]
     public async Task Reads_times_as_minutes(string text, int minutes)
     {
-        await Assert.That(DurationParser.Minutes(text)).IsEqualTo(minutes);
+        await Assert.That(text.ParseMinutes()).IsEqualTo(minutes);
     }
 
     [Test]
@@ -28,6 +28,6 @@ public class DurationParserTests
     [Arguments("0")]
     public async Task Gives_nothing_for_text_without_a_time(string? text)
     {
-        await Assert.That(DurationParser.Minutes(text)).IsNull();
+        await Assert.That(text.ParseMinutes()).IsNull();
     }
 }

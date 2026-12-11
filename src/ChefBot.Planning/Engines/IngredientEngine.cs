@@ -26,7 +26,7 @@ internal sealed class IngredientEngine(IngredientCatalog catalog)
             CatalogName = ingredient.CatalogName,
             DisplayName = ingredient.DisplayName,
             Quantity = quantity,
-            Unit = Units.Normalize(unit),
+            Unit = unit.NormalizeUnit(),
             PurchasedOn = purchasedOn,
             ExpiresOn = expiresOn ?? estimated,
         };

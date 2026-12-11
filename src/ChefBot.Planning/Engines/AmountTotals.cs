@@ -20,7 +20,7 @@ internal static class AmountTotals
         var known = amounts.Where(amount => amount.Quantity is not null).ToList();
         if (known.Count == 0)
         {
-            return (null, Units.Normalize(amounts.FirstOrDefault().Unit), []);
+            return (null, amounts.FirstOrDefault().Unit.NormalizeUnit(), []);
         }
 
         var size = SizeOf(entry, ingredient);
@@ -28,19 +28,19 @@ internal static class AmountTotals
         var totals = new List<(string Unit, decimal Quantity)>();
         foreach (var (quantity, written) in known)
         {
-            var unit = Units.Normalize(written);
+            var unit = written.NormalizeUnit();
             if (size is not null && ToCount(size, quantity!.Value, unit) is decimal items)
             {
                 count = (count ?? 0m) + items;
                 continue;
             }
 
-            var index = totals.FindIndex(total => Units.Comparable(total.Unit, unit));
+            var index = totals.FindIndex(total => total.Unit.IsComparableUnit(unit));
             if (index < 0)
             {
                 totals.Add((unit, quantity!.Value));
             }
-            else if (Units.TryConvert(quantity!.Value, unit, totals[index].Unit, out var converted))
+            else if ((quantity!.Value).TryConvertUnit(unit, totals[index].Unit, out var converted))
             {
                 totals[index] = (totals[index].Unit, totals[index].Quantity + converted);
             }
@@ -49,10 +49,10 @@ internal static class AmountTotals
         var all = new List<ShoppingAmount>();
         if (count is decimal whole)
         {
-            all.Add(new ShoppingAmount(Math.Ceiling(whole), Units.Normalize(size!.CountUnit)));
+            all.Add(new ShoppingAmount(Math.Ceiling(whole), (size!.CountUnit).NormalizeUnit()));
         }
 
-        all.AddRange(totals.Select(total => Units.Readable(total.Quantity, total.Unit)).Select(readable => new ShoppingAmount(readable.Quantity, readable.Unit)));
+        all.AddRange(totals.Select(total => total.Quantity.ToReadableAmount(total.Unit)).Select(readable => new ShoppingAmount(readable.Quantity, readable.Unit)));
         return (all[0].Quantity, all[0].Unit, all.Skip(1).ToList());
     }
 
@@ -62,20 +62,20 @@ internal static class AmountTotals
     /// </summary>
     public static bool TryConvert(CatalogEntry? entry, IIngredientRef ingredient, decimal quantity, string unit, string target, out decimal result)
     {
-        if (Units.TryConvert(quantity, unit, target, out result))
+        if (quantity.TryConvertUnit(unit, target, out result))
         {
             return true;
         }
 
         if (SizeOf(entry, ingredient) is { } size)
         {
-            if (Units.Same(target, size.CountUnit) && ToCount(size, quantity, Units.Normalize(unit)) is decimal items)
+            if (target.IsSameUnit(size.CountUnit) && ToCount(size, quantity, unit.NormalizeUnit()) is decimal items)
             {
                 result = items;
                 return true;
             }
 
-            if (Units.Same(unit, size.CountUnit) && Units.TryConvert(quantity * size.Quantity, size.Unit, target, out result))
+            if (unit.IsSameUnit(size.CountUnit) && (quantity * size.Quantity).TryConvertUnit(size.Unit, target, out result))
             {
                 return true;
             }
@@ -95,11 +95,11 @@ internal static class AmountTotals
     /// <summary>How many whole items an amount is, or null when it is in a unit the size can't be compared with.</summary>
     private static decimal? ToCount(CatalogSize size, decimal quantity, string unit)
     {
-        if (Units.Same(unit, size.CountUnit))
+        if (unit.IsSameUnit(size.CountUnit))
         {
             return quantity;
         }
 
-        return Units.TryConvert(quantity, unit, size.Unit, out var measured) ? measured / size.Quantity : null;
+        return quantity.TryConvertUnit(unit, size.Unit, out var measured) ? measured / size.Quantity : null;
     }
 }
