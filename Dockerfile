@@ -54,7 +54,10 @@ FROM build AS test
 RUN dotnet run --project tests/ChefBot.Core.Tests --configuration Release --no-build
 
 FROM build AS publish
-RUN dotnet publish src/ChefBot.Api/ChefBot.Api.csproj --configuration Release --no-build --output /app
+# ReadyToRun compiles ChefBot and its packages ahead of time for this platform, so the code is read from the DLLs
+# instead of being compiled into memory at runtime. That needs a runtime identifier, so this builds once more.
+RUN dotnet publish src/ChefBot.Api/ChefBot.Api.csproj --configuration Release --use-current-runtime --self-contained false \
+    -p:PublishReadyToRun=true --output /app
 
 # PostgreSQL, for the database ChefBot runs itself (src/ChefBot.Api/Database). It comes from PostgreSQL's own apt
 # repository, because the base image is Ubuntu 24.04, which only has 16; its key is checked against this checksum.

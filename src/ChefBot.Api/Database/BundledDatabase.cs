@@ -71,6 +71,8 @@ public sealed class BundledDatabase
             Database = DatabaseName,
             Username = User,
             Password = password,
+            // EF Core and Wolverine each keep a pool: two of 8 stay under the server's max_connections (ServerSettings).
+            MaxPoolSize = 8,
         }.ConnectionString;
 
         return new BundledDatabase(options, binaries, folder, password);
@@ -228,7 +230,14 @@ public sealed class BundledDatabase
         "listen_addresses = '127.0.0.1'",
         $"port = {options.Port}",
         "unix_socket_directories = ''",
-        "max_connections = 50",
+        // Sized for one household. EF Core and Wolverine each pool up to 8 connections (Configure), leaving room for
+        // backups and psql.
+        "max_connections = 20",
+        "shared_buffers = 32MB",
+        "maintenance_work_mem = 16MB",
+        "autovacuum_max_workers = 1",
+        "max_parallel_workers = 0",
+        "max_parallel_workers_per_gather = 0",
         // ChefBot's queries are small; the container image leaves out the JIT compiler.
         "jit = off",
         "log_line_prefix = '%m [%p] '",
