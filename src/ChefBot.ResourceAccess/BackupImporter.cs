@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using System.Text.Json;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.ResourceAccess;
@@ -58,25 +57,29 @@ internal sealed class BackupImporter(string folder)
 
     public void Discard(string temporaryName) => File.Delete(Path.Combine(folder, temporaryName));
 
-    /// <summary>Reads every table as a restore would, so a file that can't be restored is turned away now.</summary>
+    /// <summary>
+    /// Reads every table as a restore would, so a file that can't be restored is turned away now. A row at a time:
+    /// nothing read is kept.
+    /// </summary>
     private static async Task<ReceivedBackup> CheckAsync(string temporaryName, string path, CancellationToken cancellationToken)
     {
         await using var file = File.OpenRead(path);
         await using var zip = new GZipStream(file, CompressionMode.Decompress);
-        using var backup = await JsonDocument.ParseAsync(zip, cancellationToken: cancellationToken);
-        var root = backup.RootElement;
-        if (root.ValueKind != JsonValueKind.Object)
+        var reader = new BackupFileReader(zip);
+        var tables = BackupTables.All.ToDictionary(table => table.Name);
+        var users = 0;
+        while (await reader.NextTableAsync(cancellationToken) is { } name)
         {
-            throw new InvalidDataException("The file isn't a ChefBot backup.");
+            if (tables.TryGetValue(name, out var table))
+            {
+                var rows = await table.CheckAsync(reader, cancellationToken);
+                if (name == "users")
+                {
+                    users = rows;
+                }
+            }
         }
 
-        foreach (var table in BackupTables.All)
-        {
-            table.Read(root);
-        }
-
-        DateTimeOffset? createdAt = root.TryGetProperty("createdAt", out var made) && made.TryGetDateTimeOffset(out var at) ? at : null;
-        var users = root.TryGetProperty("users", out var list) && list.ValueKind == JsonValueKind.Array ? list.GetArrayLength() : 0;
-        return new ReceivedBackup(temporaryName, createdAt, users);
+        return new ReceivedBackup(temporaryName, reader.CreatedAt, users);
     }
 }

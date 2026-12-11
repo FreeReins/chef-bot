@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Data;
 using System.IO.Compression;
 using System.Text.Json;
@@ -18,6 +19,9 @@ internal sealed class BackupAccess(ChefBotDbContext db, string folder) : IBackup
 {
     private const string Pattern = "chefbot-backup-*.json.gz";
 
+    /// <summary>One per backup folder, so backups made in this process never overlap.</summary>
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> Gates = new(StringComparer.Ordinal);
+
     /// <summary>How a backup file is created: readable only by ChefBot's own user, outside Windows.</summary>
     internal static FileStreamOptions PrivateFile
     {
@@ -33,9 +37,17 @@ internal sealed class BackupAccess(ChefBotDbContext db, string folder) : IBackup
         }
     }
 
+    public async Task<IDisposable> HoldAsync(CancellationToken cancellationToken)
+    {
+        var gate = Gates.GetOrAdd(Path.GetFullPath(folder), _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken);
+        return new Hold(gate);
+    }
+
     public async Task<StoredBackup> CreateAsync(string name, CancellationToken cancellationToken)
     {
         CreateFolder(folder);
+        RemoveLeftovers();
 
         // Written under another name and renamed once complete, so a backup that fails part way (a database error,
         // a restart) never leaves a cut-off file that looks like a good one. The name doesn't match Pattern.
@@ -56,12 +68,12 @@ internal sealed class BackupAccess(ChefBotDbContext db, string folder) : IBackup
                 writer.WriteString("createdAt", DateTimeOffset.UtcNow);
                 foreach (var table in BackupTables.All)
                 {
-                    // One table's rows in memory at a time.
+                    // One row in memory at a time, so the photos never are all at once.
                     await table.WriteAsync(db, writer, cancellationToken);
-                    await writer.FlushAsync(cancellationToken);
                 }
 
                 writer.WriteEndObject();
+                await writer.FlushAsync(cancellationToken);
             }
 
             File.Move(partial, path, overwrite: true);
@@ -122,24 +134,14 @@ internal sealed class BackupAccess(ChefBotDbContext db, string folder) : IBackup
 
     public async Task RestoreAsync(string name, CancellationToken cancellationToken)
     {
-        List<BackupRows> restored;
-        await using (var file = File.OpenRead(Path.Combine(folder, name)))
-        await using (var zip = new GZipStream(file, CompressionMode.Decompress))
-        {
-            using var backup = await JsonDocument.ParseAsync(zip, cancellationToken: cancellationToken);
-            if (backup.RootElement.ValueKind != JsonValueKind.Object)
-            {
-                throw new InvalidDataException("The backup file is empty.");
-            }
-
-            restored = BackupTables.All.Select(table => table.Read(backup.RootElement)).ToList();
-        }
-
-        // One transaction: either everything is replaced, or nothing changes.
+        // One transaction: either everything is replaced, or nothing changes, even when the file turns out to be
+        // damaged part way through. The rows are read and inserted a batch at a time, so a backup with hundreds of
+        // MB of photos is never in memory all at once.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        foreach (var rows in restored)
+        var tables = new Dictionary<string, BackupRows>();
+        foreach (var table in BackupTables.All)
         {
-            await rows.BeforeRestoreAsync(db, cancellationToken);
+            tables[table.Name] = await table.StartRestoreAsync(db, cancellationToken);
         }
 
         // These aren't backed up, and point at users. Access links are made again. API tokens aren't backed up, so
@@ -153,14 +155,76 @@ internal sealed class BackupAccess(ChefBotDbContext db, string folder) : IBackup
         }
 
         db.ChangeTracker.Clear();
-        foreach (var rows in restored)
+
+        // In the file's order, as long as the tables a table points at are already in. ChefBot writes them in that
+        // order, so its own backups take one pass; a file whose tables were reordered, say by a tool that sorts JSON
+        // keys, is read again for the tables that had to wait.
+        var dependencies = BackupTables.Dependencies(db.Model);
+        var firstPass = true;
+        while (tables.Count > 0)
         {
-            rows.AddTo(db);
+            var inserted = await InsertReadyTablesAsync(name, tables, dependencies, firstPass, cancellationToken);
+            if (!inserted && !firstPass)
+            {
+                throw new InvalidDataException("The backup's tables point at each other in a loop.");
+            }
+            firstPass = false;
         }
 
-        await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         db.ChangeTracker.Clear();
+    }
+
+    /// <summary>
+    /// Reads the backup file once, inserting each table still to come whose tables it points at are in, and removes
+    /// it from <paramref name="tables"/>. After the first pass a table the file doesn't hold is removed too, as there
+    /// is nothing to wait for. Says whether any table was inserted.
+    /// </summary>
+    private async Task<bool> InsertReadyTablesAsync(
+        string name,
+        Dictionary<string, BackupRows> tables,
+        IReadOnlyDictionary<string, IReadOnlySet<string>> dependencies,
+        bool firstPass,
+        CancellationToken cancellationToken)
+    {
+        await using var file = File.OpenRead(Path.Combine(folder, name));
+        await using var zip = new GZipStream(file, CompressionMode.Decompress);
+        var reader = new BackupFileReader(zip);
+        var inFile = new HashSet<string>();
+        var inserted = false;
+        while (await reader.NextTableAsync(cancellationToken) is { } tableName)
+        {
+            inFile.Add(tableName);
+            if (tables.TryGetValue(tableName, out var rows) && !dependencies[tableName].Any(tables.ContainsKey))
+            {
+                await rows.InsertAsync(reader, db, cancellationToken);
+                tables.Remove(tableName);
+                inserted = true;
+            }
+        }
+
+        if (firstPass)
+        {
+            foreach (var missing in tables.Keys.Where(table => !inFile.Contains(table)).ToList())
+            {
+                tables.Remove(missing);
+            }
+        }
+
+        return inserted;
+    }
+
+    /// <summary>
+    /// Deletes the files a backup was being written to when ChefBot stopped part way: they would otherwise stay
+    /// forever. Only while holding the backup folder, so none of them is still being written. Uploads cut off the same
+    /// way aren't touched: they aren't made under the hold, so one may still be arriving.
+    /// </summary>
+    private void RemoveLeftovers()
+    {
+        foreach (var leftover in new DirectoryInfo(folder).GetFiles("chefbot-backup-*.partial"))
+        {
+            leftover.Delete();
+        }
     }
 
     /// <summary>
@@ -182,4 +246,18 @@ internal sealed class BackupAccess(ChefBotDbContext db, string folder) : IBackup
 
     internal static StoredBackup Describe(FileInfo file) =>
         new(file.Name, new DateTimeOffset(file.LastWriteTimeUtc, TimeSpan.Zero), file.Length);
+
+    /// <summary>The backup folder held by one backup, until disposed.</summary>
+    private sealed class Hold(SemaphoreSlim gate) : IDisposable
+    {
+        private int released;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref released, 1) == 0)
+            {
+                gate.Release();
+            }
+        }
+    }
 }

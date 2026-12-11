@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using ChefBot.ResourceAccess.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace ChefBot.ResourceAccess;
 
@@ -12,7 +13,8 @@ internal static class BackupTables
     /// Every table a backup holds, parents before children. Each one is a property of the backup file's JSON,
     /// under the name given, so names never change. A new table is one line here and its
     /// <c>[JsonSerializable(typeof(List&lt;...&gt;))]</c> on <see cref="BackupJson"/>. Restoring clears the
-    /// tables in reverse order. Rows reached through <c>Include</c> are written inside their parent.
+    /// tables in reverse order, then inserts them in the order the file lists them, which is this one: a table comes
+    /// after the tables it points at, so a restore takes one pass over the file. Rows reached through <c>Include</c> are written inside their parent.
     /// </summary>
     public static readonly IReadOnlyList<BackupTable> All =
     [
@@ -87,11 +89,46 @@ internal static class BackupTables
         new BackupTable<InboxEntryEntity>("inboxEntries", BackupJson.Default.ListInboxEntryEntity),
     ];
 
+    /// <summary>
+    /// For each table, the other tables it has a foreign key to, its children's included: those whose rows a restore
+    /// inserts first.
+    /// </summary>
+    public static IReadOnlyDictionary<string, IReadOnlySet<string>> Dependencies(IModel model)
+    {
+        var tableOf = new Dictionary<Type, string>();
+        foreach (var table in All)
+        {
+            var parents = new Queue<Type>([table.EntityType]);
+            while (parents.TryDequeue(out var parent))
+            {
+                tableOf[parent] = table.Name;
+                foreach (var child in model.FindEntityType(parent)!.GetNavigations().Where(navigation => navigation.IsCollection))
+                {
+                    parents.Enqueue(child.TargetEntityType.ClrType);
+                }
+            }
+        }
+
+        var dependencies = All.ToDictionary(table => table.Name, _ => new HashSet<string>());
+        foreach (var (type, name) in tableOf)
+        {
+            foreach (var key in model.FindEntityType(type)!.GetForeignKeys())
+            {
+                if (tableOf.TryGetValue(key.PrincipalEntityType.ClrType, out var principal) && principal != name)
+                {
+                    dependencies[name].Add(principal);
+                }
+            }
+        }
+
+        return dependencies.ToDictionary(entry => entry.Key, entry => (IReadOnlySet<string>)entry.Value);
+    }
+
     /// <summary>A planned meal points at its recipe by id; the recipe itself is written once, under recipes.
     /// Older backups wrote each meal's recipe as well.</summary>
-    private static void DropMealRecipes(List<MealPlanEntity> plans)
+    private static void DropMealRecipes(MealPlanEntity plan)
     {
-        foreach (var meal in plans.SelectMany(plan => plan.Meals))
+        foreach (var meal in plan.Meals)
         {
             meal.Recipe = null;
         }
@@ -104,60 +141,118 @@ internal static class BackupTables
     /// carries. An account removed since the backup has no current version; its sessions ended when it was
     /// removed, unless its password also changed between the backup and the removal.
     /// </summary>
-    private static async Task EndSessionsAsync(ChefBotDbContext db, List<UserEntity> users, CancellationToken cancellationToken)
+    private static async Task<Action<UserEntity>> EndSessionsAsync(ChefBotDbContext db, CancellationToken cancellationToken)
     {
         var currentVersions = await db.Users.AsNoTracking().ToDictionaryAsync(user => user.Id, user => user.SessionVersion, cancellationToken);
-        foreach (var user in users)
-        {
-            user.SessionVersion = Math.Max(user.SessionVersion, currentVersions.GetValueOrDefault(user.Id)) + 1;
-        }
+        return user => user.SessionVersion = Math.Max(user.SessionVersion, currentVersions.GetValueOrDefault(user.Id)) + 1;
     }
 
     /// <summary>A table of <typeparamref name="TEntity"/> rows.</summary>
     /// <param name="name">The table's property in the backup file's JSON.</param>
     /// <param name="json">How a list of its rows is written, made at build time.</param>
     /// <param name="query">Includes the rows' children, which are written inside them.</param>
-    /// <param name="prepare">Tidies rows just read from the database or from a backup file.</param>
-    /// <param name="beforeRestore">Adjusts the backup's rows from the current ones, before they are cleared.</param>
+    /// <param name="prepare">Tidies a row just read from the database or from a backup file.</param>
+    /// <param name="beforeRestore">
+    /// Reads what it needs from the current rows, before they are cleared, and gives how to adjust each restored row.
+    /// </param>
     private sealed class BackupTable<TEntity>(
         string name,
         JsonTypeInfo<List<TEntity>> json,
         Func<IQueryable<TEntity>, IQueryable<TEntity>>? query = null,
-        Action<List<TEntity>>? prepare = null,
-        Func<ChefBotDbContext, List<TEntity>, CancellationToken, Task>? beforeRestore = null) : BackupTable
+        Action<TEntity>? prepare = null,
+        Func<ChefBotDbContext, CancellationToken, Task<Action<TEntity>>>? beforeRestore = null) : BackupTable
         where TEntity : class
     {
+        /// <summary>Bytes the writer holds before they go to the file: about one row, however big the table.</summary>
+        private const int FlushAt = 64 * 1024;
+
+        /// <summary>Rows inserted together on restore; fewer when they are big, such as photos.</summary>
+        private const int BatchRows = 500;
+
+        /// <summary>The most JSON, in bytes, behind the rows inserted together on restore.</summary>
+        private const long BatchBytes = 8 * 1024 * 1024;
+
+        private readonly JsonTypeInfo<TEntity> row = (JsonTypeInfo<TEntity>)json.Options.GetTypeInfo(typeof(TEntity));
+
         public override string Name => name;
 
         public override Type EntityType => typeof(TEntity);
 
         public override async Task WriteAsync(ChefBotDbContext db, Utf8JsonWriter writer, CancellationToken cancellationToken)
         {
+            // Row by row, flushed as it goes: the photo table alone can be hundreds of MB, and a writer over a stream
+            // keeps everything written until it is flushed.
             var rows = db.Set<TEntity>().AsNoTracking();
-            var list = await (query?.Invoke(rows) ?? rows).ToListAsync(cancellationToken);
-            prepare?.Invoke(list);
             writer.WritePropertyName(name);
-            JsonSerializer.Serialize(writer, list, json);
+            writer.WriteStartArray();
+            await foreach (var entity in (query?.Invoke(rows) ?? rows).AsAsyncEnumerable().WithCancellation(cancellationToken))
+            {
+                prepare?.Invoke(entity);
+                JsonSerializer.Serialize(writer, entity, row);
+                if (writer.BytesPending >= FlushAt)
+                {
+                    await writer.FlushAsync(cancellationToken);
+                }
+            }
+
+            writer.WriteEndArray();
         }
 
-        public override BackupRows Read(JsonElement backup)
+        public override async Task<int> CheckAsync(BackupFileReader reader, CancellationToken cancellationToken)
         {
-            var list = backup.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Array
-                ? value.Deserialize(json) ?? []
-                : [];
-            prepare?.Invoke(list);
-            return new Rows(list, beforeRestore);
+            var count = 0;
+            await foreach (var entity in reader.RowsAsync(row, cancellationToken))
+            {
+                prepare?.Invoke(entity);
+                count++;
+            }
+
+            return count;
+        }
+
+        public override async Task<BackupRows> StartRestoreAsync(ChefBotDbContext db, CancellationToken cancellationToken)
+        {
+            var adjust = prepare;
+            if (beforeRestore is not null)
+            {
+                adjust += await beforeRestore(db, cancellationToken);
+            }
+
+            return new Rows(row, adjust);
         }
 
         public override Task ClearAsync(ChefBotDbContext db, CancellationToken cancellationToken) =>
             db.Set<TEntity>().ExecuteDeleteAsync(cancellationToken);
 
-        private sealed class Rows(List<TEntity> list, Func<ChefBotDbContext, List<TEntity>, CancellationToken, Task>? beforeRestore) : BackupRows
+        private sealed class Rows(JsonTypeInfo<TEntity> row, Action<TEntity>? prepare) : BackupRows
         {
-            public override Task BeforeRestoreAsync(ChefBotDbContext db, CancellationToken cancellationToken) =>
-                beforeRestore?.Invoke(db, list, cancellationToken) ?? Task.CompletedTask;
+            public override async Task InsertAsync(BackupFileReader reader, ChefBotDbContext db, CancellationToken cancellationToken)
+            {
+                var rows = 0;
+                var bytes = 0L;
+                await foreach (var entity in reader.RowsAsync(row, cancellationToken))
+                {
+                    prepare?.Invoke(entity);
+                    db.Add(entity);
+                    rows++;
+                    bytes += reader.RowBytes;
+                    if (rows >= BatchRows || bytes >= BatchBytes)
+                    {
+                        await SaveAsync(db, cancellationToken);
+                        rows = 0;
+                        bytes = 0;
+                    }
+                }
 
-            public override void AddTo(ChefBotDbContext db) => db.AddRange(list);
+                await SaveAsync(db, cancellationToken);
+            }
+
+            /// <summary>Inserts the batch and lets it go, so the next one starts from nothing.</summary>
+            private static async Task SaveAsync(ChefBotDbContext db, CancellationToken cancellationToken)
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                db.ChangeTracker.Clear();
+            }
         }
     }
 }

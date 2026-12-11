@@ -6,21 +6,56 @@ namespace ChefBot.Core.Tests.Fakes;
 /// <summary>Backup files kept in a list, stamped with the test clock, or a failure to write one.</summary>
 internal sealed class FakeBackups(TimeProvider clock) : IBackupAccess
 {
+    private readonly SemaphoreSlim gate = new(1, 1);
+
     public List<StoredBackup> Files { get; } = [];
+
+    /// <summary>Backups written while another was being written: always 0 when they never overlap.</summary>
+    public int Overlaps => overlaps;
+
+    private int overlaps;
+
+    /// <summary>Held up until set, to keep a backup running; done at once when null.</summary>
+    public TaskCompletionSource? Writing { get; set; }
+
+    private int running;
+
+    public async Task<IDisposable> HoldAsync(CancellationToken cancellationToken)
+    {
+        await gate.WaitAsync(cancellationToken);
+        return new Released(gate);
+    }
 
     /// <summary>Thrown by the next backup instead of writing one.</summary>
     public Exception? Failure { get; set; }
 
-    public Task<StoredBackup> CreateAsync(string name, CancellationToken cancellationToken)
+    public async Task<StoredBackup> CreateAsync(string name, CancellationToken cancellationToken)
     {
         if (Failure is { } failure)
         {
             throw failure;
         }
 
-        var file = new StoredBackup(name, clock.GetUtcNow(), 100);
-        Files.Add(file);
-        return Task.FromResult(file);
+        if (Interlocked.Increment(ref running) > 1)
+        {
+            Interlocked.Increment(ref overlaps);
+        }
+
+        try
+        {
+            if (Writing is { } writing)
+            {
+                await writing.Task;
+            }
+
+            var file = new StoredBackup(name, clock.GetUtcNow(), 100);
+            Files.Add(file);
+            return file;
+        }
+        finally
+        {
+            Interlocked.Decrement(ref running);
+        }
     }
 
     public IReadOnlyList<StoredBackup> List() => Files.ToList();
@@ -55,4 +90,9 @@ internal sealed class FakeBackups(TimeProvider clock) : IBackupAccess
     }
 
     public void Discard(string temporaryName) => Waiting.Remove(temporaryName);
+
+    private sealed class Released(SemaphoreSlim gate) : IDisposable
+    {
+        public void Dispose() => gate.Release();
+    }
 }

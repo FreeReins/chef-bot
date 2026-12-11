@@ -66,6 +66,8 @@ internal sealed class MaintenanceManager(
 
     public async Task<BackupFile?> BackUpNowAsync(RunBackup command, CancellationToken cancellationToken)
     {
+        // A press while another backup runs waits for it here, then finds itself covered.
+        using var hold = await backups.HoldAsync(cancellationToken);
         if (backups.List().Any(file => file.CreatedAt >= command.RequestedAt))
         {
             return null; // already covered: a second press, or the command handled again
@@ -76,6 +78,7 @@ internal sealed class MaintenanceManager(
 
     public async Task<BackupFile?> RunDueBackupAsync(RunDueBackup command, CancellationToken cancellationToken)
     {
+        using var hold = await backups.HoldAsync(cancellationToken);
         var current = await backupSettings.GetBackupsAsync(cancellationToken);
         if (command.DueAt is not null && command.DueAt != current.DueAt)
         {
@@ -150,8 +153,18 @@ internal sealed class MaintenanceManager(
         return await DescribeBackupsAsync(cancellationToken);
     }
 
-    public Task RestoreBackupAsync(string name, CancellationToken cancellationToken) =>
-        backups.RestoreAsync(operationsValidation.ExistingBackup(name), cancellationToken);
+    public async Task RestoreBackupAsync(string name, CancellationToken cancellationToken)
+    {
+        var file = operationsValidation.ExistingBackup(name);
+        try
+        {
+            await backups.RestoreAsync(file, cancellationToken);
+        }
+        catch (Exception exception) when (exception is InvalidDataException or JsonException)
+        {
+            throw Rule.Violation("This backup couldn't be read, so nothing was changed. It may be damaged: download it to check, or restore another.");
+        }
+    }
 
     // ---------- AI models ----------
 
@@ -208,7 +221,10 @@ internal sealed class MaintenanceManager(
         }
     }
 
-    /// <summary>Makes a backup now, then deletes the ones that fall outside the retention rules. The outcome is saved either way.</summary>
+    /// <summary>
+    /// Makes a backup now, then deletes the ones that fall outside the retention rules. The outcome is saved either
+    /// way. Only while holding <see cref="IBackupAccess.HoldAsync"/>, so backups never overlap.
+    /// </summary>
     private async Task<StoredBackup> BackUpAsync(CancellationToken cancellationToken)
     {
         var current = await backupSettings.GetBackupsAsync(cancellationToken);

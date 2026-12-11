@@ -63,6 +63,23 @@ public class SchemaTests
     }
 
     [Test]
+    public async Task Backup_tables_come_after_the_tables_they_point_at()
+    {
+        // So a restore of ChefBot's own backups takes one pass over the file, which lists tables in this order.
+        using var db = Context();
+        var dependencies = BackupTables.Dependencies(db.Model);
+        var position = BackupTables.All.Select((table, index) => (table.Name, index)).ToDictionary();
+
+        var backwards = dependencies
+            .SelectMany(entry => entry.Value.Where(principal => position[principal] > position[entry.Key]).Select(principal => $"{entry.Key} -> {principal}"))
+            .ToList();
+
+        await Assert.That(backwards).IsEmpty().Because("a table must come after the tables it has a foreign key to");
+        await Assert.That(dependencies["mealPlans"].Contains("recipes")).IsTrue();
+        await Assert.That(dependencies["recipeImageData"].Contains("recipes")).IsTrue();
+    }
+
+    [Test]
     public async Task Backup_table_names_are_unique()
     {
         var names = BackupTables.All.Select(table => table.Name).ToList();
