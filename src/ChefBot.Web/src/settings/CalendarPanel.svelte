@@ -46,11 +46,12 @@
   });
 
   async function start(replacing) {
-    if (replacing && !(await ask({
+    const confirmed = !replacing || await ask({
       title: 'Make a new calendar address?',
       message: 'Calendars subscribed to the current address stop updating, and need the new one added instead.',
       confirmLabel: 'Make a new address',
-    }))) return;
+    });
+    if (!confirmed) return;
     return run(async () => {
       feed = await api('POST', '/api/calendar/feed');
       toast(replacing ? 'The calendar has a new address. The old one no longer works.' : 'The calendar feed is on. Copy its address into your calendar app.');
@@ -58,8 +59,9 @@
   }
 
   async function stop() {
-    if (!(await ask({ title: 'Turn the calendar feed off?', message: 'Subscribed calendars stop updating, and its address stops working.',
-      confirmLabel: 'Turn off', danger: true }))) return;
+    const confirmed = await ask({ title: 'Turn the calendar feed off?', message: 'Subscribed calendars stop updating, and its address stops working.',
+      confirmLabel: 'Turn off', danger: true });
+    if (!confirmed) return;
     return run(async () => {
       feed = await api('DELETE', '/api/calendar/feed');
       toast('The calendar feed is off.');

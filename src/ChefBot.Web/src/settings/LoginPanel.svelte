@@ -20,8 +20,9 @@
   }
 
   async function signOutEverywhere() {
-    if (!(await ask({ title: 'Sign out everywhere?', message: 'Every other device you are signed in on, such as a lost phone, is signed out. This one stays signed in, and API tokens keep working.',
-      confirmLabel: 'Sign out everywhere' }))) return;
+    const confirmed = await ask({ title: 'Sign out everywhere?', message: 'Every other device you are signed in on, such as a lost phone, is signed out. This one stays signed in, and API tokens keep working.',
+      confirmLabel: 'Sign out everywhere' });
+    if (!confirmed) return;
     return run(async () => {
       await api('POST', '/api/account/sign-out-everywhere');
       toast('You have been signed out on every other device.');

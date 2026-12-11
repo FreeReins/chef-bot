@@ -109,12 +109,13 @@
   });
 
   async function startSweep() {
-    if (!(await ask({
+    const confirmed = await ask({
       title: `Ask ${sweep.modelName} about ${plural(sweep.sparse, 'recipe')}?`,
       message: `Each recipe that is missing details is sent to ${sweep.modelName}, one at a time in the background. `
         + 'This may cost money with a paid service. Nothing changes until someone applies the suggestions on a recipe.',
       confirmLabel: 'Ask for suggestions',
-    }))) return;
+    });
+    if (!confirmed) return;
     return run(async () => {
       const started = await api('POST', '/api/ai/sweeps/recipe-details');
       toast(`Queued ${plural(started.queued, 'recipe')}. Suggestions appear on each recipe as they're ready.`);

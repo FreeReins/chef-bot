@@ -201,12 +201,12 @@
   });
 
   async function leave() {
-    if (runningCount && !(await ask({
+    const confirmed = !runningCount || await ask({
       title: 'Leave cooking mode?',
       message: `${runningCount === 1 ? 'Your timer keeps' : `Your ${runningCount} timers keep`} counting, but won't ring until you come back to cooking mode.`,
       confirmLabel: 'Leave',
-    }))) return;
-    onclose();
+    });
+    if (confirmed) onclose();
   }
 
   /** Finished: forgets the place, so the next time starts from the ingredients. */

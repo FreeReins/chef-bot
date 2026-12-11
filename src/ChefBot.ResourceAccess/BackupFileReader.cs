@@ -38,7 +38,8 @@ internal sealed class BackupFileReader(Stream source)
     {
         if (!begun)
         {
-            if (await NextTokenAsync(cancellationToken) != JsonTokenType.StartObject)
+            var first = await NextTokenAsync(cancellationToken);
+            if (first != JsonTokenType.StartObject)
             {
                 throw new InvalidDataException("The file isn't a ChefBot backup.");
             }

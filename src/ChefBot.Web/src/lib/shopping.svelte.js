@@ -73,11 +73,12 @@ export const buyPlanItem = (itemId) => run(() => online(
  */
 export async function buyEverything(count, store = null) {
   const what = count === 1 ? 'this item' : `all ${count} items`;
-  if (!(await ask({
+  const confirmed = await ask({
     title: store ? `Mark ${what} from ${store} as bought?` : `Mark ${what} as bought?`,
     message: 'They come off the shopping list and go into your pantry.',
     confirmLabel: 'Mark as bought',
-  }))) return;
+  });
+  if (!confirmed) return;
   await buyAll(store);
 }
 

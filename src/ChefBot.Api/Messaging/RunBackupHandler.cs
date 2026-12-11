@@ -13,7 +13,8 @@ public static class RunBackupHandler
     {
         try
         {
-            if (await maintenance.BackUpNowAsync(command, cancellationToken) is { } backup)
+            var backup = await maintenance.BackUpNowAsync(command, cancellationToken);
+            if (backup is not null)
             {
                 logger.LogInformation("Backup written: {Name}", backup.Name);
             }

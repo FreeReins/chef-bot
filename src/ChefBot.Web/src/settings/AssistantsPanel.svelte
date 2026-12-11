@@ -44,8 +44,9 @@
   }
 
   async function revoke(token) {
-    if (!(await ask({ title: `Revoke ${token.name}?`, message: 'Assistants using this token can no longer reach ChefBot.',
-      confirmLabel: 'Revoke', danger: true }))) return;
+    const confirmed = await ask({ title: `Revoke ${token.name}?`, message: 'Assistants using this token can no longer reach ChefBot.',
+      confirmLabel: 'Revoke', danger: true });
+    if (!confirmed) return;
     run(async () => {
       await api('DELETE', `/api/tokens/${token.id}`);
       tokens = tokens.filter((other) => other.id !== token.id);

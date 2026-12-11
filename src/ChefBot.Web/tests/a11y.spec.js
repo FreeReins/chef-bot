@@ -452,7 +452,8 @@ const VIEWS = [
     name: 'settings: the sections menu open', path: '/settings/login',
     act: async (page) => {
       const menu = page.getByRole('button', { name: /^Settings sections/ });
-      if (await menu.isVisible()) await menu.click();
+      const shown = await menu.isVisible();
+      if (shown) await menu.click();
     },
   },
   {
@@ -460,7 +461,8 @@ const VIEWS = [
     name: 'settings: scrolled past the sections menu', path: '/settings/styles',
     act: async (page) => {
       const menu = page.getByRole('button', { name: /^Settings sections/ });
-      if (!await menu.isVisible()) return;
+      const shown = await menu.isVisible();
+      if (!shown) return;
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       await expect(page.getByRole('button', { name: 'Back to the settings menu' })).toBeVisible();
     },

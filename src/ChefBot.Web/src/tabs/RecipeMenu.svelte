@@ -53,8 +53,9 @@
 
   async function archive() {
     open = false;
-    if (!(await ask({ title: `Archive ${recipe.name}?`, message: "It won't be planned again, and past plans keep showing it.",
-      confirmLabel: 'Archive', danger: true }))) return;
+    const confirmed = await ask({ title: `Archive ${recipe.name}?`, message: "It won't be planned again, and past plans keep showing it.",
+      confirmLabel: 'Archive', danger: true });
+    if (!confirmed) return;
     const name = recipe.name;
     run(async () => {
       await api('DELETE', `/api/recipes/${recipe.id}`);

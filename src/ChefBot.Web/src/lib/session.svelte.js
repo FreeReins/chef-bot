@@ -32,12 +32,13 @@ export async function enterApp() {
 }
 
 export async function signOut() {
-  if (app.outbox.length && !(await ask({
+  const confirmed = !app.outbox.length || await ask({
     title: 'Sign out without sending your changes?',
     message: `${plural(app.outbox.length, 'shopping change')} made offline haven't reached ChefBot yet. Signing out throws them away.`,
     confirmLabel: 'Sign out',
     danger: true,
-  }))) return;
+  });
+  if (!confirmed) return;
   return run(async () => {
     await api('POST', '/api/account/sign-out');
     forgetSnapshot();

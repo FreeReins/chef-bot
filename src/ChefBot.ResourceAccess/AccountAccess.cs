@@ -24,7 +24,8 @@ internal sealed class AccountAccess(ChefBotDbContext db) : IAccountAccess
     public async Task SaveUserAsync(UserAccount user, CancellationToken cancellationToken)
     {
         var fresh = user.ToEntity();
-        if (await db.Users.FindAsync([user.Id], cancellationToken) is { } tracked)
+        var tracked = await db.Users.FindAsync([user.Id], cancellationToken);
+        if (tracked is not null)
         {
             db.CopyInto(tracked, fresh);
         }
@@ -36,7 +37,8 @@ internal sealed class AccountAccess(ChefBotDbContext db) : IAccountAccess
 
     public async Task RemoveUserAsync(Guid id, CancellationToken cancellationToken)
     {
-        if (await db.Users.FindAsync([id], cancellationToken) is { } user)
+        var user = await db.Users.FindAsync([id], cancellationToken);
+        if (user is not null)
         {
             db.Users.Remove(user);
         }
@@ -87,7 +89,8 @@ internal sealed class AccountAccess(ChefBotDbContext db) : IAccountAccess
     public async Task SaveLinkAsync(AccessLink link, CancellationToken cancellationToken)
     {
         var fresh = link.ToEntity();
-        if (await db.AccessLinks.FindAsync([link.Id], cancellationToken) is { } tracked)
+        var tracked = await db.AccessLinks.FindAsync([link.Id], cancellationToken);
+        if (tracked is not null)
         {
             db.CopyInto(tracked, fresh);
         }
@@ -99,7 +102,8 @@ internal sealed class AccountAccess(ChefBotDbContext db) : IAccountAccess
 
     public async Task RemoveLinkAsync(Guid id, CancellationToken cancellationToken)
     {
-        if (await db.AccessLinks.FindAsync([id], cancellationToken) is { } link)
+        var link = await db.AccessLinks.FindAsync([id], cancellationToken);
+        if (link is not null)
         {
             db.AccessLinks.Remove(link);
         }
@@ -115,7 +119,8 @@ internal sealed class AccountAccess(ChefBotDbContext db) : IAccountAccess
     public async Task SaveApiTokenAsync(ApiToken token, CancellationToken cancellationToken)
     {
         var fresh = token.ToEntity();
-        if (await db.ApiTokens.FindAsync([token.Id], cancellationToken) is { } tracked)
+        var tracked = await db.ApiTokens.FindAsync([token.Id], cancellationToken);
+        if (tracked is not null)
         {
             db.CopyInto(tracked, fresh);
         }
@@ -127,7 +132,8 @@ internal sealed class AccountAccess(ChefBotDbContext db) : IAccountAccess
 
     public async Task RemoveApiTokenAsync(Guid id, CancellationToken cancellationToken)
     {
-        if (await db.ApiTokens.FindAsync([id], cancellationToken) is { } token)
+        var token = await db.ApiTokens.FindAsync([id], cancellationToken);
+        if (token is not null)
         {
             db.ApiTokens.Remove(token);
         }

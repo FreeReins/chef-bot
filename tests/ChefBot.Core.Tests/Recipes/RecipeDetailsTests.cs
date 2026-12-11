@@ -190,6 +190,22 @@ public class RecipeDetailsTests
     }
 
     [Test]
+    public async Task A_photo_in_a_format_that_cannot_be_shown_is_downloaded_from_its_alternates()
+    {
+        var (core, stew) = WithWaitingPhoto("https://img/stew.avif");
+        core.Images.Files["https://img/stew.avif"] = "not a photo ChefBot can show"u8.ToArray();
+        core.Images.Files["https://img/stew.png"] = Png;
+        var alternates = new Dictionary<string, IReadOnlyList<string>> { ["https://img/stew.avif"] = ["https://img/stew.png"] };
+
+        var problems = await core.RecipeImportManager().FetchImagesAsync(new FetchRecipeImages(stew.Id, alternates), CancellationToken.None);
+
+        var photo = core.Recipes.Rows.Single().Images.Single();
+        await Assert.That(problems).IsEmpty();
+        await Assert.That(photo.IsStored).IsTrue();
+        await Assert.That(photo.SourceUrl).IsEqualTo("https://img/stew.png");
+    }
+
+    [Test]
     public async Task A_photo_none_of_whose_addresses_can_be_kept_says_why_for_each()
     {
         var (core, stew) = WithWaitingPhoto("https://img/stew-full.png");
@@ -200,7 +216,7 @@ public class RecipeDetailsTests
 
         var photo = core.Recipes.Rows.Single().Images.Single();
         await Assert.That(problems.Single()).Contains("stew-full.png is larger than 5 MB");
-        await Assert.That(problems.Single()).Contains("gone.png: Nothing at");
+        await Assert.That(problems.Single()).Contains("Nothing at https://img/gone.png.");
         await Assert.That(photo.IsStored).IsFalse();
         await Assert.That(photo.SourceUrl).IsEqualTo("https://img/stew-full.png");
     }

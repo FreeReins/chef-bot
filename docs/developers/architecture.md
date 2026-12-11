@@ -40,7 +40,7 @@ the message bus. Subsystems never reference each other; they react to each other
 | `ChefBot.ResourceAccess` | Accessors, EF Core entities and migrations, backups |
 | `ChefBot.Engines` | Only what two or more subsystems use: shared lookups, `MealRequirements`, `AiModelEngine` |
 | `ChefBot.Planning` | `PlanManager`, `PlanViewManager`, `PlanSettingsManager`, `ShoppingManager`, `PantryManager` |
-| `ChefBot.Recipes` | `RecipeManager`, `RecipeImportManager`, `JournalManager` |
+| `ChefBot.Recipes` | `RecipeManager`, `RecipeImportManager`, `RecipeSuggestionManager`, `JournalManager` |
 | `ChefBot.Accounts` | `AccountManager` |
 | `ChefBot.Operations` | `NotificationManager`, `MaintenanceManager` |
 | `ChefBot.Core` | `CoreRegistration`: composition, message bus, error policies |

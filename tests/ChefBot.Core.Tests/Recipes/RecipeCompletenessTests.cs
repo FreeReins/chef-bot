@@ -67,7 +67,7 @@ public class RecipeCompletenessTests
     {
         var (core, soup) = WithSoup();
 
-        var suggestion = await core.RecipeImportManager().SuggestDetailsAsync(soup.Id, default);
+        var suggestion = await core.RecipeSuggestionManager().SuggestDetailsAsync(soup.Id, default);
 
         await Assert.That(suggestion.Status).IsEqualTo(RecipeSuggestionStatus.Waiting);
         await Assert.That(suggestion.ModelName).IsEqualTo("Claude");
@@ -82,13 +82,13 @@ public class RecipeCompletenessTests
     public async Task Applying_makes_only_the_ticked_changes()
     {
         var (core, soup) = WithSoup();
-        var suggestion = await core.RecipeImportManager().SuggestDetailsAsync(soup.Id, default);
+        var suggestion = await core.RecipeSuggestionManager().SuggestDetailsAsync(soup.Id, default);
         var ticked = suggestion.Changes
             .Where(change => change.Field is RecipeField.TotalMinutes or RecipeField.IngredientAmount or RecipeField.NewIngredient or RecipeField.Notes)
             .Select(change => change.Id)
             .ToList();
 
-        var applied = await core.RecipeImportManager().ApplySuggestionAsync(soup.Id, new(ticked), default);
+        var applied = await core.RecipeSuggestionManager().ApplySuggestionAsync(soup.Id, new(ticked), default);
 
         await Assert.That(applied.TotalMinutes).IsEqualTo(35);
         await Assert.That(applied.PrepMinutes).IsNull();
@@ -105,12 +105,12 @@ public class RecipeCompletenessTests
     public async Task Suggestions_for_an_edited_recipe_are_stale_and_refused()
     {
         var (core, soup) = WithSoup();
-        var suggestion = await core.RecipeImportManager().SuggestDetailsAsync(soup.Id, default);
+        var suggestion = await core.RecipeSuggestionManager().SuggestDetailsAsync(soup.Id, default);
         var edited = core.Recipes.Rows.Single();
         await core.RecipeManager().UpdateAsync(soup.Id, new RecipeDraft("Kale Soup", RecipeCourse.Main, ["1 bunch kale", "4 cups broth", "salt"], Description: "Green and quick.", Instructions: [.. edited.Instructions]), default);
 
-        var shown = await core.RecipeImportManager().GetSuggestionAsync(soup.Id, default);
-        var error = (await TestData.Caught<ConflictException>(() => core.RecipeImportManager().ApplySuggestionAsync(soup.Id, new([suggestion.Changes[0].Id]), default)))!;
+        var shown = await core.RecipeSuggestionManager().GetSuggestionAsync(soup.Id, default);
+        var error = (await TestData.Caught<ConflictException>(() => core.RecipeSuggestionManager().ApplySuggestionAsync(soup.Id, new([suggestion.Changes[0].Id]), default)))!;
 
         await Assert.That(shown.Stale).IsTrue();
         await Assert.That(error.Message).Contains("changed after");
@@ -121,13 +121,13 @@ public class RecipeCompletenessTests
     public async Task Dismissing_sets_them_aside_and_nothing_to_add_is_remembered()
     {
         var (core, soup) = WithSoup();
-        await core.RecipeImportManager().SuggestDetailsAsync(soup.Id, default);
+        await core.RecipeSuggestionManager().SuggestDetailsAsync(soup.Id, default);
 
-        await core.RecipeImportManager().DismissSuggestionAsync(soup.Id, default);
+        await core.RecipeSuggestionManager().DismissSuggestionAsync(soup.Id, default);
         await Assert.That(core.Suggestions.Rows.Single().Status).IsEqualTo(RecipeSuggestionStatus.Dismissed);
 
         core.Ai.Answers[RecipeHealthEngine.SchemaName] = """{"description":"","tags":[],"instructions":[],"ingredientAmounts":[],"missingIngredients":[],"tips":""}""";
-        var nothing = await core.RecipeImportManager().SuggestDetailsAsync(soup.Id, default);
+        var nothing = await core.RecipeSuggestionManager().SuggestDetailsAsync(soup.Id, default);
         await Assert.That(nothing.Status).IsEqualTo(RecipeSuggestionStatus.NothingToAdd);
         await Assert.That(nothing.Changes).IsEmpty();
     }
@@ -145,8 +145,8 @@ public class RecipeCompletenessTests
         core.Recipes.Rows.AddRange([complete, looked]);
         core.Suggestions.Rows.Add(new RecipeSuggestion { RecipeId = looked.Id, BasedOn = looked.SuggestionFingerprint(), Status = RecipeSuggestionStatus.Dismissed });
 
-        var status = await core.RecipeImportManager().GetDetailsSweepAsync(default);
-        var sweep = await core.RecipeImportManager().StartDetailsSweepAsync(default);
+        var status = await core.RecipeSuggestionManager().GetDetailsSweepAsync(default);
+        var sweep = await core.RecipeSuggestionManager().StartDetailsSweepAsync(default);
 
         await Assert.That(status).IsEqualTo(new DetailsSweepStatusResponse(1, 0, "Claude"));
         await Assert.That(sweep).IsEqualTo(new DetailsSweepResponse(1, "Claude"));
@@ -159,9 +159,9 @@ public class RecipeCompletenessTests
     {
         var (core, soup) = WithSoup();
 
-        var first = await core.RecipeImportManager().SuggestDetailsForSweepAsync(new(soup.Id), default);
-        var again = await core.RecipeImportManager().SuggestDetailsForSweepAsync(new(soup.Id), default);
-        var gone = await core.RecipeImportManager().SuggestDetailsForSweepAsync(new(Guid.NewGuid()), default);
+        var first = await core.RecipeSuggestionManager().SuggestDetailsForSweepAsync(new(soup.Id), default);
+        var again = await core.RecipeSuggestionManager().SuggestDetailsForSweepAsync(new(soup.Id), default);
+        var gone = await core.RecipeSuggestionManager().SuggestDetailsForSweepAsync(new(Guid.NewGuid()), default);
 
         await Assert.That(first).IsTrue();
         await Assert.That(again).IsFalse();
@@ -174,7 +174,7 @@ public class RecipeCompletenessTests
     {
         var (core, soup) = WithSoup();
         core.Recipes.Rows.Add(TestData.NewRecipe("Rice", RecipeCourse.Main, false, "2 cups rice"));
-        await core.RecipeImportManager().SuggestDetailsAsync(soup.Id, default);
+        await core.RecipeSuggestionManager().SuggestDetailsAsync(soup.Id, default);
 
         var page = await core.RecipeManager().SearchAsync(new RecipeSearchRequest(null, null, 1, 25, WithSuggestions: true), default);
 
@@ -186,7 +186,7 @@ public class RecipeCompletenessTests
     public async Task Archiving_a_recipe_drops_its_suggestions()
     {
         var (core, soup) = WithSoup();
-        await core.RecipeImportManager().SuggestDetailsAsync(soup.Id, default);
+        await core.RecipeSuggestionManager().SuggestDetailsAsync(soup.Id, default);
 
         await core.RecipeManager().ArchiveAsync(soup.Id, default);
 

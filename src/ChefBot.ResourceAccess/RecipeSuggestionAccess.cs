@@ -30,7 +30,8 @@ internal sealed class RecipeSuggestionAccess(ChefBotDbContext db) : IRecipeSugge
     public async Task SaveAsync(RecipeSuggestion suggestion, CancellationToken cancellationToken)
     {
         var fresh = suggestion.ToEntity();
-        if (await TrackedAsync(suggestion.RecipeId, cancellationToken) is { } row)
+        var row = await TrackedAsync(suggestion.RecipeId, cancellationToken);
+        if (row is not null)
         {
             fresh.Id = row.Id;
             db.CopyInto(row, fresh);
@@ -43,7 +44,8 @@ internal sealed class RecipeSuggestionAccess(ChefBotDbContext db) : IRecipeSugge
 
     public async Task RemoveAsync(Guid recipeId, CancellationToken cancellationToken)
     {
-        if (await TrackedAsync(recipeId, cancellationToken) is { } row)
+        var row = await TrackedAsync(recipeId, cancellationToken);
+        if (row is not null)
         {
             db.RecipeSuggestions.Remove(row);
         }

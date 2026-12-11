@@ -85,7 +85,8 @@ internal sealed class PlanManager(
 
     public async Task StageScheduledWeekAsync(DateOnly weekStart, CancellationToken cancellationToken)
     {
-        if (await plans.FindByWeekAsync(weekStart, cancellationToken) is null)
+        var existing = await plans.FindByWeekAsync(weekStart, cancellationToken);
+        if (existing is null)
         {
             var style = await inputs.StyleAsync(id: null, cancellationToken);
             await StageAsync(weekStart, replace: false, favorPantry: false, "schedule", style, [], cancellationToken);
@@ -212,7 +213,8 @@ internal sealed class PlanManager(
     public async Task<bool> CatchUpAsync(Guid planId, CancellationToken cancellationToken)
     {
         using var _ = await writeLock.AcquireAsync(cancellationToken);
-        if (await plans.FindAsync(planId, cancellationToken) is not { } plan)
+        var plan = await plans.FindAsync(planId, cancellationToken);
+        if (plan is null)
         {
             return false;
         }

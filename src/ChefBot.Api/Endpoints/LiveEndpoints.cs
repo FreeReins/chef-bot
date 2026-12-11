@@ -52,7 +52,8 @@ public static class LiveEndpoints
                     continue;
                 }
 
-                if (!await next)
+                var moved = await next;
+                if (!moved)
                 {
                     yield break;
                 }

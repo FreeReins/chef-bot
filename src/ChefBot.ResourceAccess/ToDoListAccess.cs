@@ -56,7 +56,8 @@ internal sealed partial class ToDoListAccess(HttpClient http, TimeProvider clock
         {
             try
             {
-                if (await PostAsync(target, address, body(items[sent]), cancellationToken) is { } problem)
+                var problem = await PostAsync(target, address, body(items[sent]), cancellationToken);
+                if (problem is not null)
                 {
                     return new ToDoDelivery(sent, problem);
                 }

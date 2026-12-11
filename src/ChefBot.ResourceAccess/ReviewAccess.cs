@@ -53,7 +53,8 @@ internal sealed class ReviewAccess(ChefBotDbContext db) : IReviewAccess
 
     public async Task UpdateAsync(RecipeReview review, CancellationToken cancellationToken)
     {
-        if (await db.RecipeReviews.FindAsync([review.Id], cancellationToken) is { } stored)
+        var stored = await db.RecipeReviews.FindAsync([review.Id], cancellationToken);
+        if (stored is not null)
         {
             stored.Stars = review.Stars;
             stored.Notes = review.Notes;
@@ -63,7 +64,8 @@ internal sealed class ReviewAccess(ChefBotDbContext db) : IReviewAccess
 
     public async Task RemoveAsync(Guid id, CancellationToken cancellationToken)
     {
-        if (await db.RecipeReviews.FindAsync([id], cancellationToken) is { } stored)
+        var stored = await db.RecipeReviews.FindAsync([id], cancellationToken);
+        if (stored is not null)
         {
             db.RecipeReviews.Remove(stored);
         }

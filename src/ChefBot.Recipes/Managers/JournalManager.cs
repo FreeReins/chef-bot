@@ -37,7 +37,8 @@ internal sealed class JournalManager(
     {
         var recipe = await ActiveAsync(id, cancellationToken);
         var user = await validation.UserAsync(userId, cancellationToken);
-        if (await favourites.FindAsync(recipe.Id, user.Id, cancellationToken) is null)
+        var favourite = await favourites.FindAsync(recipe.Id, user.Id, cancellationToken);
+        if (favourite is null)
         {
             await favourites.AddAsync(
                 new RecipeFavourite { RecipeId = recipe.Id, UserId = user.Id, CreatedAt = clock.GetUtcNow() }, cancellationToken);
@@ -50,7 +51,8 @@ internal sealed class JournalManager(
     public async Task<RecipeSummaryResponse> RemoveFavouriteAsync(Guid id, Guid userId, CancellationToken cancellationToken)
     {
         var recipe = await ActiveAsync(id, cancellationToken);
-        if (await favourites.FindAsync(recipe.Id, userId, cancellationToken) is { } favourite)
+        var favourite = await favourites.FindAsync(recipe.Id, userId, cancellationToken);
+        if (favourite is not null)
         {
             await favourites.RemoveAsync(favourite.Id, cancellationToken);
             await messages.CommitAsync(cancellationToken, new RecipeUnfavourited(recipe.Id, userId));
@@ -140,7 +142,8 @@ internal sealed class JournalManager(
         var any = false;
         foreach (var id in recipeIds)
         {
-            if (await recipes.FindAsync(id, cancellationToken) is { } recipe)
+            var recipe = await recipes.FindAsync(id, cancellationToken);
+            if (recipe is not null)
             {
                 any |= await AddMomentAsync(
                     new FoodMoment { Kind = kind, OccurredOn = on, OccurredAt = at, RecipeId = recipe.Id, Title = recipe.Name }, sourceId, cancellationToken);
