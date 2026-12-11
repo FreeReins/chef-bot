@@ -68,7 +68,8 @@ internal sealed class NotificationManager(
         var added = false;
         foreach (var user in await accounts.ListUsersAsync(cancellationToken))
         {
-            if (await inbox.HasSourceAsync(user.Id, messageId, cancellationToken))
+            var alreadyAdded = await inbox.HasSourceAsync(user.Id, messageId, cancellationToken);
+            if (alreadyAdded)
             {
                 continue;
             }

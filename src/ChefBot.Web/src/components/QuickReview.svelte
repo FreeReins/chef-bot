@@ -41,7 +41,10 @@
 
   function saveNote(event) {
     event.preventDefault();
-    return pending(event, async () => { if (await save(saved.stars, notes.trim() || null)) noting = false; });
+    return pending(event, async () => {
+      const done = await save(saved.stars, notes.trim() || null);
+      if (done) noting = false;
+    });
   }
 </script>
 

@@ -104,7 +104,8 @@ public sealed class BundledDatabase
         }
 
         await File.WriteAllTextAsync(Path.Combine(DataFolder, SettingsFile), ServerSettings(), cancellationToken);
-        if (await RunAsync("pg_ctl", ["status", "-D", DataFolder], cancellationToken) is { ExitCode: 0 })
+        var status = await RunAsync("pg_ctl", ["status", "-D", DataFolder], cancellationToken);
+        if (status is { ExitCode: 0 })
         {
             logger.LogInformation("Using the bundled PostgreSQL that was already running in {Folder}.", DataFolder);
         }
@@ -259,7 +260,8 @@ public sealed class BundledDatabase
         await connection.OpenAsync(cancellationToken);
         await using var exists = new NpgsqlCommand("SELECT 1 FROM pg_database WHERE datname = @name", connection);
         exists.Parameters.AddWithValue("name", DatabaseName);
-        if (await exists.ExecuteScalarAsync(cancellationToken) is null)
+        var found = await exists.ExecuteScalarAsync(cancellationToken);
+        if (found is null)
         {
             await using var create = new NpgsqlCommand($"CREATE DATABASE {DatabaseName}", connection);
             await create.ExecuteNonQueryAsync(cancellationToken);

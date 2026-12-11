@@ -68,7 +68,8 @@
 
   /** Puts a pantry item on the shopping list, to buy more of it. */
   async function restock(item) {
-    if (await addToShoppingList({ name: item.name, unit: item.unit || null })) {
+    const added = await addToShoppingList({ name: item.name, unit: item.unit || null });
+    if (added) {
       toast(`${item.name} was added to the shopping list.`);
     }
   }

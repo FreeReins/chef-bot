@@ -25,7 +25,8 @@ internal static class DatabaseUpgrade
         // EF reads the history table before creating it, and logs the failed read on a fresh database as an error.
         await database.ExecuteSqlRawAsync(history.GetCreateIfNotExistsScript(), cancellationToken);
         var applied = await database.GetAppliedMigrationsAsync(cancellationToken);
-        if (NeedsAdopting(await TableExistsAsync(database, KnownTable, cancellationToken), applied.Any()))
+        var hasTables = await TableExistsAsync(database, KnownTable, cancellationToken);
+        if (NeedsAdopting(hasTables, applied.Any()))
         {
             await using var transaction = await database.BeginTransactionAsync(cancellationToken);
             await database.ExecuteSqlRawAsync(

@@ -25,7 +25,7 @@ Project references only point down: subsystem → `ChefBot.Engines` → `ChefBot
 | Subsystem | Managers | Tests (`tests/ChefBot.Core.Tests/`) |
 |---|---|---|
 | `src/ChefBot.Planning` | Plan, PlanView, PlanSettings, Shopping, Pantry | `Planning/` |
-| `src/ChefBot.Recipes` | Recipe, RecipeImport, Journal | `Recipes/` |
+| `src/ChefBot.Recipes` | Recipe, RecipeImport, RecipeSuggestion, Journal | `Recipes/` |
 | `src/ChefBot.Accounts` | Account | `Accounts/` |
 | `src/ChefBot.Operations` | Notification, Maintenance | `Operations/` |
 

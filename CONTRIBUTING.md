@@ -69,7 +69,7 @@ ChefBot.Contracts, ChefBot.Utilities
 | `ChefBot.ResourceAccess` | The accessor interfaces (`Contracts/Services/`) and the plain data they take and return (`Contracts/Messages/`); the accessors, EF Core entities, `ChefBotDbContext` and migrations (`Persistence/`), backups (`BackupTables`) | contracts public, the rest internal |
 | `ChefBot.Engines` | What two or more subsystems use: `ValidationEngine` (shared load-or-throw lookups), `AiModelEngine` (which model does a task), and `MealRequirements`, the shopping and reminder engines' shared calculation | public |
 | `ChefBot.Planning` | Plans, shopping, stores, the pantry, plan styles, planner settings, the calendar feed: `PlanManager`, `PlanViewManager`, `PlanSettingsManager`, `ShoppingManager`, `PantryManager` | internal |
-| `ChefBot.Recipes` | The recipe library, imports and the food journal: `RecipeManager`, `RecipeImportManager`, `JournalManager` | internal |
+| `ChefBot.Recipes` | The recipe library, imports and the food journal: `RecipeManager`, `RecipeImportManager`, `RecipeSuggestionManager`, `JournalManager` | internal |
 | `ChefBot.Accounts` | Setup, sign-in, people, security settings, API tokens: `AccountManager` | internal |
 | `ChefBot.Operations` | The inbox, reminders, backups, AI models, advanced settings: `NotificationManager`, `MaintenanceManager` | internal |
 | `ChefBot.Core` | `CoreRegistration` | internal apart from it |

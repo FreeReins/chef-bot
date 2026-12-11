@@ -114,9 +114,10 @@ export const moveMeal = (mealId, date) => run(async () => applyPlan(await api('P
 
 export async function clearPlan() {
   const draft = app.plan.status === 'Staged';
-  if (!(await ask(draft
+  const confirmed = await ask(draft
     ? { title: 'Discard this draft?', message: 'The proposed meals and their shopping list are removed. Your pantry is kept.', confirmLabel: 'Discard draft', danger: true }
-    : { title: 'Clear this plan?', message: 'Meals and the shopping list are removed. Your pantry is kept.', confirmLabel: 'Clear plan', danger: true }))) return;
+    : { title: 'Clear this plan?', message: 'Meals and the shopping list are removed. Your pantry is kept.', confirmLabel: 'Clear plan', danger: true });
+  if (!confirmed) return;
   return run(async () => {
     await api('DELETE', `/api/plans/${app.plan.id}`);
     await loadPlan(null);
@@ -126,8 +127,9 @@ export async function clearPlan() {
 }
 
 export async function regenerate() {
-  if (!(await ask({ title: 'Replan from your pantry?', message: 'This week is planned again around what is in your pantry, so you buy less. Meals already cooked are not kept.',
-    confirmLabel: 'Replan' }))) return;
+  const confirmed = await ask({ title: 'Replan from your pantry?', message: 'This week is planned again around what is in your pantry, so you buy less. Meals already cooked are not kept.',
+    confirmLabel: 'Replan' });
+  if (!confirmed) return;
   return planAction('regenerate');
 }
 

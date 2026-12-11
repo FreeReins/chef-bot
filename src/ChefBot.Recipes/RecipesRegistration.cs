@@ -8,8 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace ChefBot.Recipes;
 
 /// <summary>
-/// Wires up <see cref="IRecipeManager"/>, <see cref="IRecipeImportManager"/>, <see cref="IJournalManager"/> and the
-/// engines, recipe file formats and recipe page readers behind them.
+/// Wires up <see cref="IRecipeManager"/>, <see cref="IRecipeImportManager"/>, <see cref="IRecipeSuggestionManager"/>,
+/// <see cref="IJournalManager"/> and the engines, recipe file formats and recipe page readers behind them.
 /// </summary>
 public static class RecipesRegistration
 {
@@ -34,6 +34,7 @@ public static class RecipesRegistration
         // One per request or message, sharing one database transaction.
         services.AddScoped<IRecipeManager, RecipeManager>();
         services.AddScoped<IRecipeImportManager, RecipeImportManager>();
+        services.AddScoped<IRecipeSuggestionManager, RecipeSuggestionManager>();
         services.AddScoped<IJournalManager, JournalManager>();
         return services;
     }

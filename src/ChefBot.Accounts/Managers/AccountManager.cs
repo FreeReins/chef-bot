@@ -358,8 +358,13 @@ internal sealed class AccountManager(
 
         var now = clock.GetUtcNow();
         var stored = await accounts.FindApiTokenByHashAsync(security.HashToken(token), cancellationToken);
-        if (stored is null || security.IsExpired(stored, now)
-            || await accounts.FindUserAsync(stored.UserId, cancellationToken) is not { } user)
+        if (stored is null || security.IsExpired(stored, now))
+        {
+            return null;
+        }
+
+        var user = await accounts.FindUserAsync(stored.UserId, cancellationToken);
+        if (user is null)
         {
             return null;
         }

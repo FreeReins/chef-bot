@@ -4,7 +4,8 @@ Owns the recipe library (recipes, photos, cookbooks, exports, health checks), ev
 archives, web pages, photos, samples, AI suggestions), and the food journal (favourites, reviews, history,
 achievements).
 
-Managers: `RecipeManager` (the library), `RecipeImportManager` (imports and AI suggestions), `JournalManager`.
+Managers: `RecipeManager` (the library), `RecipeImportManager` (imports), `RecipeSuggestionManager` (AI
+suggestions), `JournalManager`.
 
 - A recipe site gets its own page reader in `Engines/Transformation/`, registered in `RecipesRegistration`
   (`docs/developers/adding-a-recipe-site.md`).

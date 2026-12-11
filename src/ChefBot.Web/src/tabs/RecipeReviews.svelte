@@ -53,8 +53,9 @@
 
   const remove = (review) => pendingClick(async () => {
     const whose = review.userId === me ? 'your' : `${review.reviewedBy}'s`;
-    if (!(await ask({ title: `Delete ${whose} review?`, message: `It comes off ${recipe.name} and its rating for good.`,
-      confirmLabel: 'Delete', danger: true }))) return;
+    const confirmed = await ask({ title: `Delete ${whose} review?`, message: `It comes off ${recipe.name} and its rating for good.`,
+      confirmLabel: 'Delete', danger: true });
+    if (!confirmed) return;
     const answer = await removeReview(recipe.id, review.id);
     if (answer) { show(answer); toast('Review deleted.'); }
   });

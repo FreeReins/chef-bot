@@ -33,8 +33,9 @@
   }
 
   async function removePhoto(image) {
-    if (!(await ask({ title: 'Remove this photo?', message: `It is deleted from ${recipe.name} for good.`,
-      confirmLabel: 'Remove', danger: true }))) return;
+    const confirmed = await ask({ title: 'Remove this photo?', message: `It is deleted from ${recipe.name} for good.`,
+      confirmLabel: 'Remove', danger: true });
+    if (!confirmed) return;
     run(async () => {
       onsaved(await api('DELETE', `/api/recipes/${recipe.id}/images/${image.id}`), null);
       toast('Photo removed.');

@@ -97,6 +97,8 @@ internal sealed class TestCore
 
     public RecipeImportManager RecipeImportManager() => Make<RecipeImportManager>();
 
+    public RecipeSuggestionManager RecipeSuggestionManager() => Make<RecipeSuggestionManager>();
+
     public JournalManager JournalManager() => Make<JournalManager>();
 
     public AccountManager AccountManager() => Make<AccountManager>();
@@ -214,6 +216,7 @@ internal sealed class TestCore
         services.AddTransient<MaintenanceManager>();
         services.AddTransient<RecipeManager>();
         services.AddTransient<RecipeImportManager>();
+        services.AddTransient<RecipeSuggestionManager>();
         services.AddTransient<JournalManager>();
         services.AddTransient<AccountManager>();
         services.AddTransient<NotificationManager>();

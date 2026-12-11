@@ -38,7 +38,8 @@ internal sealed class CookbookAccess(ChefBotDbContext db) : ICookbookAccess
 
     public async Task RemoveAsync(Guid id, CancellationToken cancellationToken)
     {
-        if (await TrackedAsync(id, cancellationToken) is { } tracked)
+        var tracked = await TrackedAsync(id, cancellationToken);
+        if (tracked is not null)
         {
             db.Cookbooks.Remove(tracked);
         }

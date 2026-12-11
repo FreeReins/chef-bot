@@ -17,7 +17,8 @@ internal sealed class ShoppingListAccess(ChefBotDbContext db) : IShoppingListAcc
     public async Task SaveAsync(ManualShoppingItem item, CancellationToken cancellationToken)
     {
         var fresh = item.ToEntity();
-        if (await db.ManualShoppingItems.FindAsync([item.Id], cancellationToken) is { } tracked)
+        var tracked = await db.ManualShoppingItems.FindAsync([item.Id], cancellationToken);
+        if (tracked is not null)
         {
             db.CopyInto(tracked, fresh);
         }
@@ -29,7 +30,8 @@ internal sealed class ShoppingListAccess(ChefBotDbContext db) : IShoppingListAcc
 
     public async Task RemoveAsync(Guid id, CancellationToken cancellationToken)
     {
-        if (await db.ManualShoppingItems.FindAsync([id], cancellationToken) is { } item)
+        var item = await db.ManualShoppingItems.FindAsync([id], cancellationToken);
+        if (item is not null)
         {
             db.ManualShoppingItems.Remove(item);
         }

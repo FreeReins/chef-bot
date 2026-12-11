@@ -14,7 +14,8 @@ internal static class SettingsRowExtensions
     public static async Task SaveSettingsRowAsync<TRow>(this ChefBotDbContext db, TRow fresh, CancellationToken cancellationToken)
         where TRow : class
     {
-        if (await db.FindSettingsRowAsync<TRow>(cancellationToken) is { } tracked)
+        var tracked = await db.FindSettingsRowAsync<TRow>(cancellationToken);
+        if (tracked is not null)
         {
             db.CopyInto(tracked, fresh);
         }

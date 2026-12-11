@@ -17,7 +17,8 @@ internal sealed class PantryAccess(ChefBotDbContext db) : IPantryAccess
     public async Task SaveAsync(PantryItem item, CancellationToken cancellationToken)
     {
         var fresh = item.ToEntity();
-        if (await db.PantryItems.FindAsync([item.Id], cancellationToken) is { } tracked)
+        var tracked = await db.PantryItems.FindAsync([item.Id], cancellationToken);
+        if (tracked is not null)
         {
             db.CopyInto(tracked, fresh);
         }
@@ -29,7 +30,8 @@ internal sealed class PantryAccess(ChefBotDbContext db) : IPantryAccess
 
     public async Task RemoveAsync(Guid id, CancellationToken cancellationToken)
     {
-        if (await db.PantryItems.FindAsync([id], cancellationToken) is { } item)
+        var item = await db.PantryItems.FindAsync([id], cancellationToken);
+        if (item is not null)
         {
             db.PantryItems.Remove(item);
         }

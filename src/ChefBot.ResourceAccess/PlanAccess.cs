@@ -77,7 +77,8 @@ internal sealed class PlanAccess(ChefBotDbContext db) : IPlanAccess
 
     public async Task RemoveAsync(Guid id, CancellationToken cancellationToken)
     {
-        if (await TrackedAsync(id, cancellationToken) is { } plan)
+        var plan = await TrackedAsync(id, cancellationToken);
+        if (plan is not null)
         {
             db.MealPlans.Remove(plan);
         }

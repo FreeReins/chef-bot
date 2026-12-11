@@ -40,31 +40,34 @@
   });
 
   async function removeUser(user) {
-    if (!(await ask({
+    const confirmed = await ask({
       title: `Remove ${user.displayName}?`,
       message: `@${user.username} will no longer be able to sign in. The household's recipes and plans are kept.`,
       confirmLabel: 'Remove',
       danger: true,
-    }))) return;
+    });
+    if (!confirmed) return;
     return change(() => api('DELETE', `/api/users/${user.id}`));
   }
 
   async function replaceLink(link) {
-    if (!(await ask({
+    const confirmed = await ask({
       title: 'Replace this link?',
       message: 'The old link stops working, and a new one is shown for you to send instead.',
       confirmLabel: 'Replace link',
-    }))) return;
+    });
+    if (!confirmed) return;
     return issue(placeOf(link), describe(link), () => api('POST', `/api/links/${link.id}/regenerate`));
   }
 
   async function deleteLink(link) {
-    if (!(await ask({
+    const confirmed = await ask({
       title: 'Delete this link?',
       message: 'It stops working straight away. You can make a new one at any time.',
       confirmLabel: 'Delete link',
       danger: true,
-    }))) return;
+    });
+    if (!confirmed) return;
     return change(() => api('DELETE', `/api/links/${link.id}`));
   }
 

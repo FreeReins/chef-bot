@@ -106,7 +106,8 @@
 
   function shareList() {
     run(async () => {
-      if (await share(listTitle, shoppingText(listTitle, sections)) === 'copied') {
+      const outcome = await share(listTitle, shoppingText(listTitle, sections));
+      if (outcome === 'copied') {
         toast('The shopping list was copied. Paste it into a note or a message.');
       }
     });
@@ -149,7 +150,8 @@
 
   // Puts a pantry item running out, or a staple that has run out, on the list by name.
   const addByName = (item) => pendingClick(async () => {
-    if (await addToShoppingList({ name: item.name, unit: item.unit || null })) toast(`${item.name} was added to the list.`);
+    const added = await addToShoppingList({ name: item.name, unit: item.unit || null });
+    if (added) toast(`${item.name} was added to the list.`);
   });
 
   const buyAll = pendingClick(() => buyEverything(buyable));

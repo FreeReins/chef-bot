@@ -34,8 +34,9 @@
   };
 
   async function remove() {
-    if (!(await ask({ title: `Remove the ${cookbook.name} cookbook?`, confirmLabel: 'Remove cookbook', danger: true,
-      message: 'Its recipes stay in the library and in any other cookbooks. Plan style rules that name it stop doing so.' }))) return undefined;
+    const confirmed = await ask({ title: `Remove the ${cookbook.name} cookbook?`, confirmLabel: 'Remove cookbook', danger: true,
+      message: 'Its recipes stay in the library and in any other cookbooks. Plan style rules that name it stop doing so.' });
+    if (!confirmed) return undefined;
     const gone = cookbook.name;
     return run(async () => {
       await removeCookbook(cookbook.id);
