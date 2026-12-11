@@ -39,9 +39,9 @@ internal static class MealPlanEntityMapping
                 IsOptional = meal.IsOptional,
                 LeftoverOfMealId = meal.LeftoverOfMealId,
                 Status = meal.Status,
-                CustomIngredients = meal.CustomIngredients.Select(i => i.ToContract()).ToList(),
+                CustomIngredients = meal.CustomIngredients.ToContractList(),
             }).ToList(),
-            ShoppingItems = entity.ShoppingItems.Select(item => item.ToContract()).ToList(),
+            ShoppingItems = entity.ShoppingItems.ToContractList(),
         };
     }
 

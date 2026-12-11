@@ -12,8 +12,7 @@ internal sealed class InboxAccess(ChefBotDbContext db) : IInboxAccess
         (await TrackedAsync(userId, cancellationToken))
         .OrderByDescending(entry => entry.CreatedAt)
         .ThenByDescending(entry => entry.Id)
-        .Select(entry => entry.ToContract())
-        .ToList();
+        .ToContractList();
 
     public Task AddAsync(InboxEntry entry, CancellationToken cancellationToken)
     {

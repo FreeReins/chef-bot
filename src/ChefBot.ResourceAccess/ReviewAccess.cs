@@ -16,14 +16,15 @@ internal sealed class ReviewAccess(ChefBotDbContext db) : IReviewAccess
             .Where(review => review.RecipeId == recipeId)
             .OrderByDescending(review => review.CreatedAt)
             .ThenByDescending(review => review.Id)
-            .Select(review => review.ToContract())
-            .ToList();
+            .ToContractList();
     }
 
     public async Task<List<RecipeReview>> ListAllAsync(CancellationToken cancellationToken) =>
-        (await db.RecipeReviews.AsNoTracking().OrderBy(review => review.CreatedAt).ThenBy(review => review.Id).ToListAsync(cancellationToken))
-            .Select(review => review.ToContract())
-            .ToList();
+        await db.RecipeReviews.AsNoTracking()
+            .OrderBy(review => review.CreatedAt)
+            .ThenBy(review => review.Id)
+            .ProjectToContract()
+            .ToListAsync(cancellationToken);
 
     public Task<int> CountAsync(CancellationToken cancellationToken) => db.RecipeReviews.CountAsync(cancellationToken);
 

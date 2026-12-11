@@ -9,9 +9,11 @@ namespace ChefBot.ResourceAccess;
 internal sealed class AchievementAccess(ChefBotDbContext db) : IAchievementAccess
 {
     public async Task<List<AchievementUnlock>> ListAsync(CancellationToken cancellationToken) =>
-        (await db.AchievementUnlocks.AsNoTracking().OrderBy(unlock => unlock.EarnedAt).ThenBy(unlock => unlock.Id).ToListAsync(cancellationToken))
-        .Select(unlock => unlock.ToContract())
-        .ToList();
+        await db.AchievementUnlocks.AsNoTracking()
+            .OrderBy(unlock => unlock.EarnedAt)
+            .ThenBy(unlock => unlock.Id)
+            .ProjectToContract()
+            .ToListAsync(cancellationToken);
 
     public Task AddAsync(AchievementUnlock unlock, CancellationToken cancellationToken)
     {

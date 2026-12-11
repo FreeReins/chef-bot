@@ -10,6 +10,11 @@ For AI assistants, use [MCP](../admin/ai-assistants.md) instead: it takes tokens
 ChefBot describes its API at `/openapi/v1.json`, and `/docs` shows it as a Swagger page where you can try each call.
 Both need you to be signed in. In ChefBot, **Settings → AI assistants** links there too.
 
+The Swagger page groups the calls by the part of ChefBot that answers them (`RecipeEndpoints`, `PlanEndpoints` and so
+on). Each call's `operationId` is the name of the method that handles it, or the class and method name together where
+that alone isn't unique. ChefBot 1.3.4 and earlier named them after the route, such as `GET_api_recipes_search`,
+so a client generated from an older description needs generating again.
+
 ## Calls
 
 The web page is a thin client over a JSON API, so anything it does can be automated.
@@ -61,7 +66,7 @@ try each call. Both need you to be signed in.
 | `GET /api/recipes/filters` | What the library can be filtered by: `{"tags": [{"name", "recipes"}], "people": [{"userId", "name"}], "cookbooks": [{"id", "name", "description", "recipes"}]}`: every tag once with how many recipes have it, most used first, the people who have favourites, and every cookbook by name (empty until someone makes one) |
 | `GET /api/recipes/health?cookbook=<cookbook id>` | How complete the library is: `{"recipes", "complete", "checks": [{"issue", "recipes": [{"id", "name"}]}], "duplicates": [{"recipes": [...]}], "rareTags": [{"tag", "recipe": {"id", "name"}}], "cookbook"}`. `checks` has every issue in a fixed order: `NoPhoto`, `NoDescription`, `NoTimes`, `NoTags`, `ThinSteps`, `MissingAmounts`. `complete` counts recipes with none of them. `cookbook` is optional: with it, only that cookbook's recipes are looked at, duplicates and rare tags included, and the answer's `cookbook` is `{"id", "name"}` (null for the whole library). 404 when the cookbook doesn't exist |
 | `GET /api/recipes/{id}` | One recipe in full, with `issues`: what it is missing, as in `GET /api/recipes/health`. 404 when it doesn't exist or has been archived |
-| `GET /api/recipes/{id}/export?format=json` | One recipe as a file to download, named after it. `format` is optional: `json` (the default) gives a schema.org JSON-LD file (`.json`, `application/ld+json`), which Mealie, Tandoor and other recipe apps import, as does ChefBot's own import. It adds `course`, `isSlowCooker` and `notes`, which schema.org has no word for, and lists photos only when they came from the web, by their original address. `pdf` gives a PDF to print or keep (`.pdf`): text only, without photos, on US Letter pages; letters outside western European alphabets print as `?`. `markdown` gives Markdown (`.md`) and `text` plain text (`.txt`), both UTF-8. A format it doesn't know gives JSON-LD. 404 when the recipe doesn't exist or has been archived |
+| `GET /api/recipes/{id}/export?format=json` | One recipe as a file to download, named after it. `format` is optional: `json` (the default) gives a schema.org JSON-LD file (`.json`, `application/ld+json`), which Mealie, Tandoor and other recipe apps import, as does ChefBot's own import. It adds `course`, `isSlowCooker` and `notes`, which schema.org has no word for, and lists photos only when they came from the web, by their original address. `pdf` gives a PDF to print or keep (`.pdf`): text only, without photos, on US Letter pages; letters outside western European alphabets print as `?`. `markdown` gives Markdown (`.md`) and `text` plain text (`.txt`), both UTF-8. A format it doesn't know answers 400. 404 when the recipe doesn't exist or has been archived |
 | `GET /api/recipes/export?format=json` | Every recipe that can be planned, in name order, in one file named `chefbot-recipes-<date>`. `format` works as above: JSON-LD lists the recipes as a `@graph`, the PDF starts each recipe on a new page, and Markdown and text put a rule between them |
 | `GET` `POST /api/cookbooks`, `PUT` `DELETE /api/cookbooks/{id}` | The household's cookbooks: named groups of recipes. A recipe can be in any number, or none. `GET` lists them by name as `[{"id", "name", "description", "recipes"}]`, where `recipes` counts the ones that can be planned. `POST` makes one and `PUT` renames it or changes its description: `{"name": "Weeknight", "description": "Quick dinners."}`, a name of up to 80 characters that no other cookbook has in any case, and an optional description of up to 500. `DELETE` removes it and answers 204; its recipes stay in the library and in other cookbooks, and plan style rules stop naming it. Deleting one that has gone changes nothing. 400 for a missing or taken name, 404 when the cookbook doesn't exist |
 | `POST /api/cookbooks/{id}/recipes`, `DELETE /api/cookbooks/{id}/recipes/{recipeId}` | Put recipes in a cookbook, `{"recipeIds": ["<id>", ...]}` (up to 500 at once, each one that can be planned; ones already in it stay as they are), or take one out (it stays in the library). Doing either twice changes nothing. Both answer the cookbook as in `GET /api/cookbooks`. 404 when the cookbook or a recipe doesn't exist |
@@ -118,6 +123,11 @@ curl -c cookies.txt -X POST localhost:8080/api/account/sign-in -H 'Content-Type:
 API tokens only work on the MCP endpoint (see [AI assistants](../admin/ai-assistants.md)), not on `/api`.
 
 Errors come back as [problem details](https://www.rfc-editor.org/rfc/rfc9457) with a readable `detail`.
+
+A value in the address that can't be read as what the call expects answers 400 and names the parameter: `page=two`,
+`favourites=yes`, a `cookbook` that isn't an id, or a `format` or `course` ChefBot doesn't know. A parameter left out,
+or left empty (`cookbook=`), is ignored as before. A call that takes a JSON body also answers 400 when the body is
+missing or is `null`.
 
 Example:
 

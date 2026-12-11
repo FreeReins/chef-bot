@@ -28,8 +28,8 @@ internal static class RecipeEntityMapping
         Notes = entity.Notes,
         Tags = [.. entity.Tags],
         CookbookIds = [.. entity.CookbookIds],
-        Ingredients = entity.Ingredients.OrderBy(i => i.Position).Select(i => i.ToContract()).ToList(),
-        Images = entity.Images.OrderBy(i => i.Position).Select(i => i.ToContract()).ToList(),
+        Ingredients = entity.Ingredients.OrderBy(i => i.Position).ToContractList(),
+        Images = entity.Images.OrderBy(i => i.Position).ToContractList(),
     };
 
     public static RecipeEntity ToEntity(this Recipe recipe) => new()

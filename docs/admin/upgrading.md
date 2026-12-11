@@ -92,6 +92,8 @@ themselves.
   `RecipeSuggestions` tables. Backups from before it restore as they are, with no AI models set up.
 - **Cookbooks:** added the `Cookbooks` table, and a column on recipes for the cookbooks each one is in. Backups from
   before it restore as they are, with no cookbooks.
+- **Newer message storage (after 1.3.4):** the first start adds columns, indexes and two tables to the `wolverine`
+  schema, where ChefBot keeps its queued work. There's nothing to do, and backups restore as they are.
 
 ## Go back to an older version
 

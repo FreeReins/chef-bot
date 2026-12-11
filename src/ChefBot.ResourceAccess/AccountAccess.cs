@@ -19,19 +19,18 @@ internal sealed class AccountAccess(ChefBotDbContext db) : IAccountAccess
             ?? await db.Users.FirstOrDefaultAsync(user => user.Username == username, cancellationToken))?.ToContract();
 
     public async Task<List<UserAccount>> ListUsersAsync(CancellationToken cancellationToken) =>
-        (await db.Users.ToListAsync(cancellationToken)).Select(user => user.ToContract()).ToList();
+        (await db.Users.ToListAsync(cancellationToken)).ToContractList();
 
     public async Task SaveUserAsync(UserAccount user, CancellationToken cancellationToken)
     {
-        var fresh = user.ToEntity();
         var tracked = await db.Users.FindAsync([user.Id], cancellationToken);
         if (tracked is not null)
         {
-            db.CopyInto(tracked, fresh);
+            user.ToEntity(tracked);
         }
         else
         {
-            db.Users.Add(fresh);
+            db.Users.Add(user.ToEntity());
         }
     }
 
@@ -84,19 +83,18 @@ internal sealed class AccountAccess(ChefBotDbContext db) : IAccountAccess
         (await db.AccessLinks.FirstOrDefaultAsync(link => link.TokenHash == tokenHash, cancellationToken))?.ToContract();
 
     public async Task<List<AccessLink>> ListLinksAsync(CancellationToken cancellationToken) =>
-        (await db.AccessLinks.ToListAsync(cancellationToken)).Select(link => link.ToContract()).ToList();
+        (await db.AccessLinks.ToListAsync(cancellationToken)).ToContractList();
 
     public async Task SaveLinkAsync(AccessLink link, CancellationToken cancellationToken)
     {
-        var fresh = link.ToEntity();
         var tracked = await db.AccessLinks.FindAsync([link.Id], cancellationToken);
         if (tracked is not null)
         {
-            db.CopyInto(tracked, fresh);
+            link.ToEntity(tracked);
         }
         else
         {
-            db.AccessLinks.Add(fresh);
+            db.AccessLinks.Add(link.ToEntity());
         }
     }
 
@@ -114,19 +112,18 @@ internal sealed class AccountAccess(ChefBotDbContext db) : IAccountAccess
             ?? await db.ApiTokens.FirstOrDefaultAsync(token => token.TokenHash == tokenHash, cancellationToken))?.ToContract();
 
     public async Task<List<ApiToken>> ListApiTokensAsync(Guid userId, CancellationToken cancellationToken) =>
-        (await db.ApiTokens.Where(token => token.UserId == userId).ToListAsync(cancellationToken)).Select(token => token.ToContract()).ToList();
+        (await db.ApiTokens.Where(token => token.UserId == userId).ToListAsync(cancellationToken)).ToContractList();
 
     public async Task SaveApiTokenAsync(ApiToken token, CancellationToken cancellationToken)
     {
-        var fresh = token.ToEntity();
         var tracked = await db.ApiTokens.FindAsync([token.Id], cancellationToken);
         if (tracked is not null)
         {
-            db.CopyInto(tracked, fresh);
+            token.ToEntity(tracked);
         }
         else
         {
-            db.ApiTokens.Add(fresh);
+            db.ApiTokens.Add(token.ToEntity());
         }
     }
 
