@@ -5,6 +5,10 @@
       project's wwwroot. Without this, the SDK lists wwwroot at build time and Development runs fail when it's gone.
     -->
     <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+    <!-- One user or household on a small server: workstation GC keeps one heap instead of one per core (about 40 MB less). -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <!-- Less JIT-compiled code kept in memory (about 10 MB) for a little peak speed ChefBot doesn't need. -->
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
@@ -39,6 +43,10 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(ChefBotPayloadFiles)' != ''">
     <Content Include="$(ChefBotPayloadFiles)" Link="%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The GC compacts sooner rather than let the heap grow (0 is off, 9 the most aggressive). -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
   </ItemGroup>
   <ItemGroup Condition="'$(ChefBotPortable)' == 'true'">
     <RuntimeHostConfigurationOption Include="ChefBot.Portable" Value="true" />

@@ -101,8 +101,9 @@ Remove-Item -Recurse -Force "src/ChefBot.Api/Internal/Generated" -ErrorAction Si
 Run dotnet @("run", "--project", "src/ChefBot.Api", "--", "codegen", "write")
 
 # 3. Publish. The exe is renamed ChefBot.exe; its launcher finds ChefBot.Api.dll by the name built into it.
+# ReadyToRun compiles ChefBot and its packages ahead of time, as in the Dockerfile, so less code is compiled into memory.
 $common = @("publish", "src/ChefBot.Api/ChefBot.Api.csproj", "--configuration", "Release", "--runtime", "win-x64",
-    "--self-contained", "-p:Version=$Version", "-p:ChefBotPayload=$payloadPath")
+    "--self-contained", "-p:PublishReadyToRun=true", "-p:Version=$Version", "-p:ChefBotPayload=$payloadPath")
 
 Step "Publishing ChefBot for the installer"
 $app = Join-Path $work "app"
