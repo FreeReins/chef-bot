@@ -132,4 +132,76 @@ public class RecipeDetailsTests
         var listed = (await core.RecipeManager().ListAsync(CancellationToken.None)).Single();
         await Assert.That(listed.Images.Count).IsEqualTo(1);
     }
+
+    private static readonly byte[] HugePng = MakeHugePng();
+
+    private static byte[] MakeHugePng()
+    {
+        var huge = new byte[(5 * 1024 * 1024) + 1];
+        Png.CopyTo(huge, 0);
+        return huge;
+    }
+
+    private static (TestCore Core, Recipe Stew) WithWaitingPhoto(string url)
+    {
+        var core = new TestCore();
+        var stew = TestData.NewRecipe("Stew", RecipeCourse.Main, false, "1 lb beef");
+        stew.Images.Add(new RecipeImage { SourceUrl = url });
+        core.Recipes.Rows.Add(stew);
+        return (core, stew);
+    }
+
+    [Test]
+    public async Task A_photo_too_large_to_keep_is_downloaded_from_its_alternates_in_order()
+    {
+        var (core, stew) = WithWaitingPhoto("https://img/stew-full.png");
+        core.Images.Files["https://img/stew-full.png"] = HugePng;
+        core.Images.Files["https://img/stew-large.png"] = HugePng;
+        core.Images.Files["https://img/stew-small.png"] = Png;
+        var alternates = new Dictionary<string, IReadOnlyList<string>>
+        {
+            ["https://img/stew-full.png"] = ["https://img/stew-large.png", "https://img/stew-small.png"],
+        };
+
+        var problems = await core.RecipeImportManager().FetchImagesAsync(new FetchRecipeImages(stew.Id, alternates), CancellationToken.None);
+
+        var photo = core.Recipes.Rows.Single().Images.Single();
+        await Assert.That(problems).IsEmpty();
+        await Assert.That(photo.IsStored).IsTrue();
+        await Assert.That(photo.SourceUrl).IsEqualTo("https://img/stew-small.png");
+        await Assert.That(string.Join(" ", core.Images.Requested))
+            .IsEqualTo("https://img/stew-full.png https://img/stew-large.png https://img/stew-small.png");
+    }
+
+    [Test]
+    public async Task A_photo_that_fails_to_download_keeps_its_address_and_skips_its_alternates()
+    {
+        var (core, stew) = WithWaitingPhoto("https://img/missing.png");
+        core.Images.Files["https://img/step-one.png"] = Png;
+        var alternates = new Dictionary<string, IReadOnlyList<string>> { ["https://img/missing.png"] = ["https://img/step-one.png"] };
+
+        var problems = await core.RecipeImportManager().FetchImagesAsync(new FetchRecipeImages(stew.Id, alternates), CancellationToken.None);
+
+        var photo = core.Recipes.Rows.Single().Images.Single();
+        await Assert.That(problems.Single()).Contains("missing.png");
+        await Assert.That(photo.IsStored).IsFalse();
+        await Assert.That(photo.SourceUrl).IsEqualTo("https://img/missing.png");
+        await Assert.That(core.Images.Requested.Single()).IsEqualTo("https://img/missing.png");
+    }
+
+    [Test]
+    public async Task A_photo_none_of_whose_addresses_can_be_kept_says_why_for_each()
+    {
+        var (core, stew) = WithWaitingPhoto("https://img/stew-full.png");
+        core.Images.Files["https://img/stew-full.png"] = HugePng;
+        var alternates = new Dictionary<string, IReadOnlyList<string>> { ["https://img/stew-full.png"] = ["https://img/gone.png"] };
+
+        var problems = await core.RecipeImportManager().FetchImagesAsync(new FetchRecipeImages(stew.Id, alternates), CancellationToken.None);
+
+        var photo = core.Recipes.Rows.Single().Images.Single();
+        await Assert.That(problems.Single()).Contains("stew-full.png is larger than 5 MB");
+        await Assert.That(problems.Single()).Contains("gone.png: Nothing at");
+        await Assert.That(photo.IsStored).IsFalse();
+        await Assert.That(photo.SourceUrl).IsEqualTo("https://img/stew-full.png");
+    }
 }

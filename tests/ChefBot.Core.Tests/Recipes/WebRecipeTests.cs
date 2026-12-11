@@ -58,6 +58,7 @@ public class WebRecipeTests
         await Assert.That(soup.Course).IsEqualTo(RecipeCourse.Main);
         await Assert.That(soup.SourceUrl).IsEqualTo(SoupUrl);
         await Assert.That(soup.ImageUrls!).IsEquivalentTo(["https://blog.example/img/soup.jpg"]);
+        await Assert.That(soup.AlternateImageUrls!).IsEquivalentTo(["https://cdn.example/soup-wide.jpg"]);
     }
 
     [Test]
@@ -139,7 +140,9 @@ public class WebRecipeTests
         await Assert.That(result.Recipe.Name).IsEqualTo("Tomato & Basil Soup");
         await Assert.That(saved.SourceUrl).IsEqualTo(SoupUrl);
         await Assert.That(saved.Images.Count).IsEqualTo(1);
-        await Assert.That(core.Messages.Published.OfType<FetchRecipeImages>().Single().RecipeId).IsEqualTo(saved.Id);
+        var fetch = core.Messages.Published.OfType<FetchRecipeImages>().Single();
+        await Assert.That(fetch.RecipeId).IsEqualTo(saved.Id);
+        await Assert.That(fetch.Alternates!["https://blog.example/img/soup.jpg"]).IsEquivalentTo(["https://cdn.example/soup-wide.jpg"]);
         await Assert.That(core.Messages.Commits).IsEqualTo(1);
     }
 

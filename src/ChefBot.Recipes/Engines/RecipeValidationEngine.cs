@@ -104,6 +104,9 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
             .OrRuleViolation("That file isn't a photo ChefBot can show. Choose a JPEG, PNG, WebP or GIF image.");
     }
 
+    /// <summary>True when a photo's bytes are more than <see cref="MaxImageBytes"/>, too large to keep.</summary>
+    public static bool ImageTooLarge(byte[] data) => data.Length > MaxImageBytes;
+
     /// <summary>Checks photos of a recipe to read: one to <see cref="MaxRecipePhotos"/> images ChefBot can show.</summary>
     /// <returns>The photos with their media types, in order.</returns>
     public static IReadOnlyList<AiImage> RecipePhotos(IReadOnlyList<byte[]>? photos)
