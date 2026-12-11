@@ -44,6 +44,26 @@ public class BackupRunTests
     }
 
     [Test]
+    public async Task A_second_press_waits_for_the_running_backup_and_is_covered_by_it()
+    {
+        var core = new TestCore();
+        var writing = new TaskCompletionSource();
+        core.Backups.Writing = writing;
+
+        var first = core.MaintenanceManager().BackUpNowAsync(new RunBackup(core.Clock.Now), default);
+        var second = core.MaintenanceManager().BackUpNowAsync(new RunBackup(core.Clock.Now), default);
+        var scheduled = core.MaintenanceManager().RunDueBackupAsync(new RunDueBackup(null), default);
+        var waiting = second.IsCompleted || scheduled.IsCompleted;
+        writing.SetResult();
+
+        await Assert.That(waiting).IsFalse();
+        await Assert.That(await first).IsNotNull();
+        await Assert.That(await second).IsNull();
+        await scheduled;
+        await Assert.That(core.Backups.Overlaps).IsEqualTo(0);
+    }
+
+    [Test]
     public async Task A_backup_the_database_fails_is_recorded_and_announced_then_left_to_retry()
     {
         var core = new TestCore();
