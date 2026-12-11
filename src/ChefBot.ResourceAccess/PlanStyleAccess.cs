@@ -11,25 +11,23 @@ internal sealed class PlanStyleAccess(ChefBotDbContext db) : IPlanStyleAccess
     public async Task<List<PlanStyle>> ListPlanStylesAsync(CancellationToken cancellationToken) =>
         (await db.PlanStyles.ToListAsync(cancellationToken))
             .OrderBy(style => style.Position)
-            .Select(style => style.ToContract())
-            .ToList();
+            .ToContractList();
 
     public async Task SavePlanStylesAsync(IReadOnlyList<PlanStyle> styles, CancellationToken cancellationToken)
     {
         var tracked = await db.PlanStyles.ToDictionaryAsync(style => style.Id, cancellationToken);
-        var wanted = styles.Select(style => style.ToEntity()).ToList();
-        var wantedIds = wanted.Select(style => style.Id).ToHashSet();
+        var wantedIds = styles.Select(style => style.Id).ToHashSet();
 
         db.PlanStyles.RemoveRange(tracked.Values.Where(style => !wantedIds.Contains(style.Id)));
-        foreach (var fresh in wanted)
+        foreach (var style in styles)
         {
-            if (tracked.TryGetValue(fresh.Id, out var row))
+            if (tracked.TryGetValue(style.Id, out var row))
             {
-                db.CopyInto(row, fresh);
+                style.ToEntity(row);
             }
             else
             {
-                db.PlanStyles.Add(fresh);
+                db.PlanStyles.Add(style.ToEntity());
             }
         }
     }

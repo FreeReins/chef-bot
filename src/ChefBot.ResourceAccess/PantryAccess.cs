@@ -9,22 +9,21 @@ namespace ChefBot.ResourceAccess;
 internal sealed class PantryAccess(ChefBotDbContext db) : IPantryAccess
 {
     public async Task<List<PantryItem>> ListAsync(CancellationToken cancellationToken) =>
-        (await db.PantryItems.ToListAsync(cancellationToken)).Select(item => item.ToContract()).ToList();
+        (await db.PantryItems.ToListAsync(cancellationToken)).ToContractList();
 
     public async Task<PantryItem?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         (await db.PantryItems.FindAsync([id], cancellationToken))?.ToContract();
 
     public async Task SaveAsync(PantryItem item, CancellationToken cancellationToken)
     {
-        var fresh = item.ToEntity();
         var tracked = await db.PantryItems.FindAsync([item.Id], cancellationToken);
         if (tracked is not null)
         {
-            db.CopyInto(tracked, fresh);
+            item.ToEntity(tracked);
         }
         else
         {
-            db.PantryItems.Add(fresh);
+            db.PantryItems.Add(item.ToEntity());
         }
     }
 

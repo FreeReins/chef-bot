@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text.Json;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace ChefBot.Core.Tests.Shared;
 
@@ -69,6 +70,73 @@ public class EntityMappingTests
 
         await Assert.That(mapped.Count).IsGreaterThan(20);
         await Assert.That(lost).IsEmpty();
+    }
+
+    /// <summary>The accessors save over a tracked row with the generated update method, so it must set every column.</summary>
+    [Test]
+    public async Task Every_generated_update_sets_every_property_of_a_stored_row()
+    {
+        var mapped = Entities().Where(entity => MapsTo(entity) is not null).ToList();
+        var lost = new List<string>();
+        foreach (var entity in mapped)
+        {
+            var contract = MapsTo(entity)!;
+            var toEntity = Mapping(contract, entity, "ToEntity");
+            var toContract = Mapping(entity, contract, "ToContract");
+            var update = entity.Assembly.GetTypes()
+                .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static))
+                .Single(method => method.Name == "ToEntity" && method.ReturnType == typeof(void)
+                    && method.GetParameters().Select(parameter => parameter.ParameterType).SequenceEqual([contract, entity]));
+
+            var filler = new Filler();
+            var stored = toEntity.Invoke(null, [filler.Fill(contract)]);
+            var wanted = filler.Fill(contract);
+            update.Invoke(null, [wanted, stored]);
+
+            if (Show(toContract.Invoke(null, [stored])) != Show(wanted))
+            {
+                lost.Add($"{entity.Name}: {Show(wanted)} became {Show(toContract.Invoke(null, [stored]))}");
+            }
+        }
+
+        await Assert.That(mapped.Count).IsGreaterThan(20);
+        await Assert.That(lost).IsEmpty();
+    }
+
+    /// <summary>
+    /// Some accessors read with the generated <c>ProjectToContract</c>, which Entity Framework turns into SQL only when the
+    /// query runs. Writing out each one's SQL here, with no database, finds one it can't translate.
+    /// </summary>
+    [Test]
+    public async Task Every_generated_projection_translates_to_sql()
+    {
+        using var db = new ChefBotDbContext(new DbContextOptionsBuilder<ChefBotDbContext>().UseNpgsql("Host=unused").Options);
+        var set = typeof(DbContext).GetMethod(nameof(DbContext.Set), Type.EmptyTypes)!;
+        var mapped = Entities().Where(entity => MapsTo(entity) is not null).ToList();
+        var failed = new List<string>();
+        foreach (var entity in mapped)
+        {
+            var project = entity.Assembly.GetTypes()
+                .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static))
+                .Single(method => method.Name == "ProjectToContract"
+                    && method.GetParameters() is [{ } only] && only.ParameterType == typeof(IQueryable<>).MakeGenericType(entity));
+            try
+            {
+                var rows = (IQueryable)set.MakeGenericMethod(entity).Invoke(db, null)!;
+                var sql = ((IQueryable)project.Invoke(null, [rows])!).ToQueryString();
+                if (!sql.Contains("SELECT", StringComparison.Ordinal))
+                {
+                    failed.Add($"{entity.Name}: {sql}");
+                }
+            }
+            catch (Exception exception)
+            {
+                failed.Add($"{entity.Name}: {(exception as TargetInvocationException)?.InnerException?.Message ?? exception.Message}");
+            }
+        }
+
+        await Assert.That(mapped.Count).IsGreaterThan(20);
+        await Assert.That(failed).IsEmpty();
     }
 
     [Test]

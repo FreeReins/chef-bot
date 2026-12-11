@@ -15,12 +15,14 @@ Edit these instead of reading them first; each step names the line to copy.
    and indexes before `StoreEnumsByName`. Enum columns are stored by name automatically.
 4. `[MapsTo(typeof(<Name>))]` on the entity (see `FoodMomentEntity.cs`): Castaway generates `ToContract` and
    `ToEntity` at build time. A column that isn't a plain copy gets `[MapWith]` with a pair in `MappingConverters`;
-   an entity-only column gets `[MapIgnore]`. `EntityMappingTests` round-trips it.
+   an entity-only column gets `[MapIgnore]`. `EntityMappingTests` round-trips it, checks its update method and
+   translates its `ProjectToContract` to SQL.
 5. `src/ChefBot.ResourceAccess/BackupTables.cs`: a line at the end of `All`
    (`new BackupTable<<Name>Entity>("<names>", BackupJson.Default.List<Name>Entity)`, with a comment
    "Empty in backups made before ..."), and `[JsonSerializable(typeof(List<<Name>Entity>))]` in
    `BackupJson.cs`. Children reached through a parent's `Include` need neither.
-6. `Contracts/Services/I<Name>Access.cs` (`public`) and `<Name>Access.cs` (`internal`) in `src/ChefBot.ResourceAccess/`, shaped like `PantryAccess`.
+6. `Contracts/Services/I<Name>Access.cs` (`public`) and `<Name>Access.cs` (`internal`) in `src/ChefBot.ResourceAccess/`, shaped like `PantryAccess`:
+   `ToContractList()` for lists, `contract.ToEntity(tracked)` to save over a found row, `Add(contract.ToEntity())` otherwise.
    Removing rows added in the same request: `Load` the query, then remove from `db.<Names>.Local`.
 7. `ResourceAccessRegistration.cs`: `services.AddScoped<I<Name>Access, <Name>Access>();` with the other accessors.
 8. `tests/ChefBot.Core.Tests/Fakes/Fake<Name>.cs` with a public `Rows` list, a property on `TestCore` (`Support/`), and

@@ -41,7 +41,7 @@ internal sealed partial class AiSettingsAccess(ChefBotDbContext db, SecretBox se
         return new AiSettings
         {
             Models = models,
-            Routes = (await db.AiRoutes.ToListAsync(cancellationToken)).Select(route => route.ToContract()).ToList(),
+            Routes = (await db.AiRoutes.ToListAsync(cancellationToken)).ToContractList(),
         };
     }
 

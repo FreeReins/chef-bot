@@ -72,12 +72,11 @@ public static class CoreRegistration
 
     /// <summary>
     /// Each handler of an event runs on its own (it can fail, retry or wait without holding up the others), on the
-    /// queue named by its <c>[StickyHandler]</c>. Queue routing stays in this one method, so a queue can later move
-    /// to another transport without touching the handlers.
+    /// queue named by its <c>[StickyHandler]</c>; Wolverine 7 always gives each handler type its own chain. Queue
+    /// routing stays in this one method, so a queue can later move to another transport without touching the handlers.
     /// </summary>
     private static void UseChefBotQueues(this WolverineOptions wolverine)
     {
-        wolverine.MultipleHandlerBehavior = MultipleHandlerBehavior.Separated;
         wolverine.Durability.MessageIdentity = MessageIdentity.IdAndDestination;
 
         wolverine.LocalQueue(MessageQueues.Plans).UseDurableInbox().Sequential();

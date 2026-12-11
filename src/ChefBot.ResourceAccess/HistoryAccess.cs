@@ -9,9 +9,7 @@ namespace ChefBot.ResourceAccess;
 internal sealed class HistoryAccess(ChefBotDbContext db) : IHistoryAccess
 {
     public async Task<List<FoodMoment>> ListAsync(CancellationToken cancellationToken) =>
-        (await db.FoodMoments.OrderBy(moment => moment.OccurredOn).ThenBy(moment => moment.Id).ToListAsync(cancellationToken))
-        .Select(moment => moment.ToContract())
-        .ToList();
+        (await db.FoodMoments.OrderBy(moment => moment.OccurredOn).ThenBy(moment => moment.Id).ToListAsync(cancellationToken)).ToContractList();
 
     public Task AddAsync(FoodMoment moment, CancellationToken cancellationToken)
     {

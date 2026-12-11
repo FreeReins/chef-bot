@@ -9,22 +9,21 @@ namespace ChefBot.ResourceAccess;
 internal sealed class ShoppingListAccess(ChefBotDbContext db) : IShoppingListAccess
 {
     public async Task<List<ManualShoppingItem>> ListAsync(CancellationToken cancellationToken) =>
-        (await db.ManualShoppingItems.ToListAsync(cancellationToken)).Select(item => item.ToContract()).ToList();
+        (await db.ManualShoppingItems.ToListAsync(cancellationToken)).ToContractList();
 
     public async Task<ManualShoppingItem?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         (await db.ManualShoppingItems.FindAsync([id], cancellationToken))?.ToContract();
 
     public async Task SaveAsync(ManualShoppingItem item, CancellationToken cancellationToken)
     {
-        var fresh = item.ToEntity();
         var tracked = await db.ManualShoppingItems.FindAsync([item.Id], cancellationToken);
         if (tracked is not null)
         {
-            db.CopyInto(tracked, fresh);
+            item.ToEntity(tracked);
         }
         else
         {
-            db.ManualShoppingItems.Add(fresh);
+            db.ManualShoppingItems.Add(item.ToEntity());
         }
     }
 

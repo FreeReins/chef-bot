@@ -15,8 +15,7 @@ internal sealed class CookbookAccess(ChefBotDbContext db) : ICookbookAccess
         return db.Cookbooks.Local
             .OrderBy(cookbook => cookbook.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(cookbook => cookbook.Id)
-            .Select(cookbook => cookbook.ToContract())
-            .ToList();
+            .ToContractList();
     }
 
     public async Task<Cookbook?> FindAsync(Guid id, CancellationToken cancellationToken) =>
@@ -24,15 +23,14 @@ internal sealed class CookbookAccess(ChefBotDbContext db) : ICookbookAccess
 
     public async Task SaveAsync(Cookbook cookbook, CancellationToken cancellationToken)
     {
-        var fresh = cookbook.ToEntity();
         var tracked = await TrackedAsync(cookbook.Id, cancellationToken);
         if (tracked is null)
         {
-            db.Cookbooks.Add(fresh);
+            db.Cookbooks.Add(cookbook.ToEntity());
         }
         else
         {
-            db.CopyInto(tracked, fresh);
+            cookbook.ToEntity(tracked);
         }
     }
 
