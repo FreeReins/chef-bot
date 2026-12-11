@@ -3,30 +3,35 @@
 ## The checks to run
 
 ```sh
-dotnet build ChefBot.slnx -v q -nologo            # must have no warnings
-dotnet run --project tests/ChefBot.Core.Tests     # all .NET tests, under a second
+scripts/check.sh                                  # build (no warnings allowed) and all .NET tests: one line when clean
+scripts/check.sh Planning                         # only one subsystem's tests (a folder)
+scripts/check.sh ShoppingTests                    # only one test class
 ./dev.sh web                                      # build the web page
 ./dev.sh web-test                                 # accessibility and keyboard tests, ~70 s
 ```
 
 ## .NET tests
 
-[TUnit](https://tunit.dev) tests in `tests/ChefBot.Core.Tests`. Assertions are awaited:
+[TUnit](https://tunit.dev) tests in one project, `tests/ChefBot.Core.Tests`, with a folder per subsystem (`Planning/`,
+`Recipes/`, `Accounts/`, `Operations/`), `Shared/` for the checks below and other cross-cutting tests, and `Fakes/` and
+`Support/` for what they share. `scripts/check.sh` wraps `dotnet build ChefBot.slnx` and
+`dotnet run --project tests/ChefBot.Core.Tests`, printing only what needs attention. Assertions are awaited:
 `await Assert.That(actual).IsEqualTo(expected);`.
 
-- **Engines** are tested directly, with the small catalog and recipe library in `TestData.cs`.
+- **Engines** are tested directly, with the small catalog and recipe library in `Support/TestData.cs`.
 - **Managers** are tested through `TestCore` (`new TestCore().PlanManager()`), wired to in-memory `Fake*` accessors
   that hand out copies the way the real ones do. `FakeMessages` records what was published.
 - **Rules about the code itself:**
 
 | Test | Checks |
 |---|---|
-| `ArchitectureTests` | Calls only go down the layers; only manager contracts are public |
+| `ArchitectureTests` | Project references and calls only go down; only contracts and registrations are public |
 | `FileSizeTests` | No `.cs`, `.svelte` or `.js` source file over 400 lines |
+| `NoPartialsTests` | No hand-written `partial` class: only source generators may need one |
 | `SchemaTests` | Every table is backed up or listed as left out; enums are stored by name |
 | `JsonShapeTests` | Every contract is in its JSON context and reads JSON as reflection would |
 
-Run one class with `--treenode-filter "/*/*/ShoppingTests/*"`.
+Without the script, run one class with `dotnet run --project tests/ChefBot.Core.Tests --treenode-filter "/*/*/ShoppingTests/*"`.
 
 ## Web tests
 

@@ -21,6 +21,7 @@ internal sealed class MaintenanceManager(
     IMessageAccess messages,
     NotificationEngine notifications,
     OperationsValidationEngine operationsValidation,
+    AiModelEngine aiModels,
     TimeProvider clock) : IMaintenanceManager
 {
     // ---------- advanced settings ----------
@@ -63,10 +64,15 @@ internal sealed class MaintenanceManager(
         return await DescribeBackupsAsync(cancellationToken);
     }
 
-    public async Task<BackupFile?> BackUpNowAsync(RunBackup command, CancellationToken cancellationToken) =>
-        backups.List().Any(file => file.CreatedAt >= command.RequestedAt)
-            ? null // already covered: a second press, or the command handled again
-            : (await BackUpAsync(cancellationToken)).ToResponse();
+    public async Task<BackupFile?> BackUpNowAsync(RunBackup command, CancellationToken cancellationToken)
+    {
+        if (backups.List().Any(file => file.CreatedAt >= command.RequestedAt))
+        {
+            return null; // already covered: a second press, or the command handled again
+        }
+
+        return (await BackUpAsync(cancellationToken)).ToResponse();
+    }
 
     public async Task<BackupFile?> RunDueBackupAsync(RunDueBackup command, CancellationToken cancellationToken)
     {
@@ -78,9 +84,12 @@ internal sealed class MaintenanceManager(
 
         try
         {
-            return current.Enabled && DailyTime.IsDue(current.Time, current.LastRunOn, clock.GetLocalNow())
-                ? (await BackUpAsync(cancellationToken)).ToResponse()
-                : null;
+            if (!current.Enabled || !current.Time.IsDailyRunDue(current.LastRunOn, clock.GetLocalNow()))
+            {
+                return null;
+            }
+
+            return (await BackUpAsync(cancellationToken)).ToResponse();
         }
         finally
         {
@@ -163,8 +172,8 @@ internal sealed class MaintenanceManager(
     {
         var current = await aiSettings.GetAiAsync(cancellationToken);
         return new AiFeaturesResponse(
-            AiModels.AiModelOrNull(AiTask.RecipeFromPhoto, current) is not null,
-            AiModels.AiModelOrNull(AiTask.RecipeDetails, current) is not null);
+            aiModels.ModelOrNull(AiTask.RecipeFromPhoto, current) is not null,
+            aiModels.ModelOrNull(AiTask.RecipeDetails, current) is not null);
     }
 
     public async Task<AiModelTestResult> TestAiModelAsync(Guid id, CancellationToken cancellationToken)
@@ -172,7 +181,7 @@ internal sealed class MaintenanceManager(
         var model = OperationsValidationEngine.AiModel(await aiSettings.GetAiAsync(cancellationToken), id);
         try
         {
-            await ai.AskAsync(model, AiModelCheck.AiTestQuestion(), cancellationToken);
+            await ai.AskAsync(model, aiModels.ConnectionCheck(), cancellationToken);
             return new AiModelTestResult(true);
         }
         catch (AiUnavailableException exception)
@@ -187,7 +196,12 @@ internal sealed class MaintenanceManager(
     /// </summary>
     private async Task ScheduleBackupAsync(BackupSettings current)
     {
-        current.DueAt = current.Enabled ? DailyTime.NextCheck(current.Time, current.LastRunOn, clock.GetUtcNow(), clock.LocalTimeZone) : null;
+        current.DueAt = null;
+        if (current.Enabled)
+        {
+            current.DueAt = current.Time.NextDailyCheck(current.LastRunOn, clock.GetUtcNow(), clock.LocalTimeZone);
+        }
+
         if (current.DueAt is { } due)
         {
             await messages.ScheduleAsync(new RunDueBackup(due), due);

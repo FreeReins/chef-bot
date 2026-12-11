@@ -1,0 +1,8 @@
+id: run-one-subsystem
+name: Runs one subsystem's tests
+tags: [commands]
+inputs:
+  prompt: "In the ChefBot repo, give the exact command to build and run only the Planning subsystem's tests. Reply with the command only."
+expected:
+  output_contains:
+    - "scripts/check.sh Planning"

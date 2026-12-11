@@ -26,6 +26,7 @@ internal sealed class RecipeManager(
     TransformationEngine transformation,
     ValidationEngine validation,
     RecipeValidationEngine recipeValidation,
+    RecipeHealthEngine recipeHealth,
     TimeProvider clock) : IRecipeManager
 {
     /// <summary>The page size used when a search asks for none.</summary>
@@ -40,7 +41,7 @@ internal sealed class RecipeManager(
         var rated = await reviews.RatedAsync(library, cancellationToken);
         var suggested = await suggestions.SuggestedAsync(library, cancellationToken);
         var names = await cookbooks.CookbookNamesAsync(cancellationToken);
-        return library.Select(recipe => recipe.ToResponse(favoured(recipe), rated(recipe), suggested(recipe), names)).ToList();
+        return library.Select(recipe => recipe.ToResponse(favoured(recipe), rated(recipe), recipeHealth.Issues(recipe), suggested(recipe), names)).ToList();
     }
 
     public async Task<RecipePageResponse> SearchAsync(RecipeSearchRequest request, CancellationToken cancellationToken)
@@ -48,6 +49,12 @@ internal sealed class RecipeManager(
         var page = Math.Max(request.Page, 1);
         var pageSize = request.PageSize < 1 ? DefaultPageSize : Math.Min(request.PageSize, MaxPageSize);
         var words = (request.Query ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var cookbook = request.Cookbook;
+        if (!string.IsNullOrWhiteSpace(request.CookbookName))
+        {
+            cookbook = await recipeValidation.CookbookNamedAsync(request.CookbookName, cancellationToken);
+        }
+
         var query = new RecipeQuery(
             words,
             request.Course,
@@ -59,7 +66,7 @@ internal sealed class RecipeManager(
             request.SlowCooker,
             request.ReadyWithin is > 0 ? request.ReadyWithin : null,
             request.WithSuggestions,
-            request.Cookbook);
+            cookbook);
 
         var found = await recipes.SearchActiveAsync(query, cancellationToken);
         var librarySize = await recipes.CountActiveAsync(cancellationToken);
@@ -96,16 +103,21 @@ internal sealed class RecipeManager(
     public async Task<RecipeHealthResponse> GetHealthAsync(Guid? cookbookId, CancellationToken cancellationToken)
     {
         // A cookbook's report looks only at its recipes: their checks, and names and tags shared among them.
-        var cookbook = cookbookId is Guid id ? await recipeValidation.CookbookAsync(id, cancellationToken) : null;
+        Cookbook? cookbook = null;
+        if (cookbookId is Guid id)
+        {
+            cookbook = await recipeValidation.CookbookAsync(id, cancellationToken);
+        }
+
         var library = (await recipes.ListActiveAsync(cancellationToken))
             .Where(recipe => cookbook is null || recipe.CookbookIds.Contains(cookbook.Id))
             .ToList();
-        var issues = library.ToDictionary(recipe => recipe.Id, RecipeHealth.Issues);
-        var checks = RecipeHealth.All
+        var issues = library.ToDictionary(recipe => recipe.Id, recipeHealth.Issues);
+        var checks = RecipeHealthEngine.All
             .Select(issue => new RecipeHealthCheck(issue, library.Where(recipe => issues[recipe.Id].Contains(issue)).Select(Ref).ToList()))
             .ToList();
-        var duplicates = RecipeHealth.Duplicates(library).Select(group => new RecipeDuplicateGroup(group.Select(Ref).ToList())).ToList();
-        var rareTags = RecipeHealth.RareTags(library).Select(used => new RecipeRareTag(used.Tag, Ref(used.Recipe))).ToList();
+        var duplicates = recipeHealth.Duplicates(library).Select(group => new RecipeDuplicateGroup(group.Select(Ref).ToList())).ToList();
+        var rareTags = recipeHealth.RareTags(library).Select(used => new RecipeRareTag(used.Tag, Ref(used.Recipe))).ToList();
         return new RecipeHealthResponse(
             library.Count,
             issues.Values.Count(found => found.Count == 0),
@@ -132,10 +144,14 @@ internal sealed class RecipeManager(
 
         var recipe = new Recipe();
         transformation.ApplyText(text, recipe, clock.GetUtcNow());
-        recipe.CookbookIds = draft.CookbookIds is null ? [] : await recipeValidation.CookbookIdsAsync(draft.CookbookIds, cancellationToken);
+        if (draft.CookbookIds is not null)
+        {
+            recipe.CookbookIds = await recipeValidation.CookbookIdsAsync(draft.CookbookIds, cancellationToken);
+        }
+
         await recipes.SaveAsync(recipe, cancellationToken);
         await messages.CommitAsync(cancellationToken, new RecipesAdded([recipe.Id], clock.Today(), clock.GetUtcNow()));
-        return recipe.ToResponse([], null, cookbookNames: await cookbooks.CookbookNamesAsync(cancellationToken));
+        return recipe.ToResponse([], null, recipeHealth.Issues(recipe), cookbookNames: await cookbooks.CookbookNamesAsync(cancellationToken));
     }
 
     public async Task<RecipeResponse> UpdateAsync(Guid id, RecipeDraft draft, CancellationToken cancellationToken)
@@ -145,7 +161,11 @@ internal sealed class RecipeManager(
         RecipeValidationEngine.Recipe(text);
 
         transformation.ApplyText(text, recipe, clock.GetUtcNow());
-        recipe.CookbookIds = draft.CookbookIds is null ? recipe.CookbookIds : await recipeValidation.CookbookIdsAsync(draft.CookbookIds, cancellationToken);
+        if (draft.CookbookIds is not null)
+        {
+            recipe.CookbookIds = await recipeValidation.CookbookIdsAsync(draft.CookbookIds, cancellationToken);
+        }
+
         await recipes.SaveAsync(recipe, cancellationToken);
         await messages.CommitAsync(cancellationToken, new RecipeChanged(recipe.Id));
         return await ResponseAsync(recipe, cancellationToken);
@@ -312,7 +332,7 @@ internal sealed class RecipeManager(
 
     /// <summary>A recipe in full, with who has it as a favourite and how it is rated.</summary>
     private Task<RecipeResponse> ResponseAsync(Recipe recipe, CancellationToken cancellationToken) =>
-        recipe.ResponseAsync(favourites, reviews, suggestions, cookbooks, cancellationToken);
+        recipe.ResponseAsync(recipeHealth.Issues(recipe), favourites, reviews, suggestions, cookbooks, cancellationToken);
 
     /// <summary>A recipe that can be planned.</summary>
     /// <exception cref="NotFoundException">There is no such recipe, or it has been archived.</exception>

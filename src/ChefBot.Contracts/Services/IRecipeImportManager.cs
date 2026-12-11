@@ -47,6 +47,16 @@ public interface IRecipeImportManager
     Task<WebImportResponse> ImportFromWebAsync(WebRecipeRequest request, CancellationToken cancellationToken);
 
     /// <summary>
+    /// <see cref="ImportFromWebAsync(WebRecipeRequest, CancellationToken)"/>, with the cookbook named rather than
+    /// chosen by id, as an AI assistant gives it.
+    /// </summary>
+    /// <param name="url">The recipe page's address.</param>
+    /// <param name="cookbookName">The cookbook to put the recipe in, in any case; null or empty for none.</param>
+    /// <param name="cancellationToken">Stops the import.</param>
+    /// <exception cref="NotFoundException">There is no cookbook with that name.</exception>
+    Task<WebImportResponse> ImportFromWebAsync(string url, string? cookbookName, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Reads a recipe from photos of it with the AI model chosen for reading photos, ready to check in the recipe
     /// form. Nothing is saved.
     /// </summary>

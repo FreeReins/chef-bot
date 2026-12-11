@@ -54,7 +54,7 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
         }
 
         Rule.Require(
-            string.IsNullOrWhiteSpace(recipe.SourceUrl) || WebAddress.IsHttp(recipe.SourceUrl.Trim()),
+            string.IsNullOrWhiteSpace(recipe.SourceUrl) || recipe.SourceUrl.Trim().IsHttpAddress(),
             "The source link must be a full web address starting with http:// or https://.");
     }
 
@@ -70,7 +70,7 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
             trimmed = "https://" + trimmed;
         }
 
-        var address = WebAddress.IsHttp(trimmed) && Uri.TryCreate(trimmed, UriKind.Absolute, out var parsed) && parsed.Host.Contains('.')
+        var address = trimmed.IsHttpAddress() && Uri.TryCreate(trimmed, UriKind.Absolute, out var parsed) && parsed.Host.Contains('.')
             ? parsed
             : null;
         return address.OrRuleViolation("Enter the full address of a recipe page, such as https://example.com/recipes/soup.");
@@ -100,7 +100,7 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
 
         Rule.Require(data.Length <= MaxImageBytes, $"That image is larger than {MaxImageBytes / 1024 / 1024} MB. Choose a smaller one.");
 
-        return ImageFormat.Detect(data)
+        return data.ImageMediaType()
             .OrRuleViolation("That file isn't a photo ChefBot can show. Choose a JPEG, PNG, WebP or GIF image.");
     }
 
@@ -143,6 +143,22 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
     public async Task<Cookbook> CookbookAsync(Guid id, CancellationToken cancellationToken) =>
         (await cookbooks.FindAsync(id, cancellationToken))
             .OrNotFound("That cookbook no longer exists. Reload the page and choose another.");
+
+    /// <summary>The id of the cookbook with this name, in any case; null when no name is given.</summary>
+    /// <exception cref="NotFoundException">There is no cookbook with that name.</exception>
+    public async Task<Guid?> CookbookNamedAsync(string? name, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return null;
+        }
+
+        var all = await cookbooks.ListAsync(cancellationToken);
+        var id = all.FirstOrDefault(cookbook => string.Equals(cookbook.Name, name.Trim(), StringComparison.OrdinalIgnoreCase))?.Id;
+        return id.OrNotFound(all.Count == 0
+            ? $"There is no cookbook called {name.Trim()}; the household has no cookbooks. Leave the cookbook out."
+            : $"There is no cookbook called {name.Trim()}. The cookbooks are: {string.Join(", ", all.Select(cookbook => cookbook.Name))}.");
+    }
 
     /// <summary>
     /// Checks a cookbook's name and description, and returns them tidied: the name has words and no other cookbook

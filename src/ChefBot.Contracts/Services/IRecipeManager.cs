@@ -15,6 +15,7 @@ public interface IRecipeManager
     /// ingredients or tags contain every word of the query and that pass every filter asked for. A page past the last
     /// comes back empty.
     /// </summary>
+    /// <exception cref="NotFoundException">The request names a cookbook that doesn't exist.</exception>
     Task<RecipePageResponse> SearchAsync(RecipeSearchRequest request, CancellationToken cancellationToken);
 
     /// <summary>What the library can be filtered by: its tags, the people who have favourites, and the cookbooks.</summary>

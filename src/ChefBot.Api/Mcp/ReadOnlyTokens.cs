@@ -34,8 +34,14 @@ public static class ReadOnlyTokens
         });
 
         filters.AddCallToolFilter(next => async (context, cancellationToken) =>
-            Allows(context.User, (context.MatchedPrimitive as McpServerTool)?.ProtocolTool.Annotations?.ReadOnlyHint)
-                ? await next(context, cancellationToken)
-                : throw new McpException(Refusal));
+        {
+            var readOnlyHint = (context.MatchedPrimitive as McpServerTool)?.ProtocolTool.Annotations?.ReadOnlyHint;
+            if (!Allows(context.User, readOnlyHint))
+            {
+                throw new McpException(Refusal);
+            }
+
+            return await next(context, cancellationToken);
+        });
     }
 }

@@ -1,5 +1,6 @@
 using ChefBot.Contracts.Messages;
 using ChefBot.Planning.Engines.Contracts;
+using ChefBot.Planning.Extensions;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;
 
@@ -29,11 +30,11 @@ internal static class PlanMapping
                 item.ExtraAmounts.ToResponse(), item.OrInstead()))
             .ToList();
 
-        return new PlanResponse(plan.Id, plan.WeekStart, WeekLayout.WeekEnd(plan.WeekStart), plan.Status, meals, shopping, plan.StyleName, notes.ToList());
+        return new PlanResponse(plan.Id, plan.WeekStart, plan.WeekStart.WeekEnd(), plan.Status, meals, shopping, plan.StyleName, notes.ToList());
     }
 
     public static PlanSummaryResponse ToSummary(this MealPlan plan) =>
-        new(plan.Id, plan.WeekStart, WeekLayout.WeekEnd(plan.WeekStart), plan.Status, plan.StyleName);
+        new(plan.Id, plan.WeekStart, plan.WeekStart.WeekEnd(), plan.Status, plan.StyleName);
 
     public static MealResponse ToResponse(this PlannedMeal meal) => new(
         meal.Id,

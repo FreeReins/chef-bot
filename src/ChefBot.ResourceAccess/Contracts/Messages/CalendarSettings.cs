@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace ChefBot.ResourceAccess.Contracts.Messages;
 
 /// <summary>When meals appear in the calendar feed. Times are local, as HH:mm. Admins change them.</summary>
@@ -19,8 +17,4 @@ public sealed class CalendarSettings
 
     /// <summary>False until these are first saved: until then they are the defaults. Not stored itself.</summary>
     public bool IsSaved { get; set; }
-
-    /// <summary>The time of day in <paramref name="text"/>, or <paramref name="fallback"/> when it isn't a valid HH:mm.</summary>
-    public static TimeOnly Time(string? text, TimeOnly fallback) =>
-        TimeOnly.TryParseExact(text, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) ? parsed : fallback;
 }

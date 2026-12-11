@@ -62,13 +62,13 @@ public static class ResourceAccessRegistration
         services.AddHttpClient<IAiAccess, AiAccess>(client => client.Timeout = TimeSpan.FromSeconds(180));
         // Photos and recipe pages come from addresses people or web pages choose, so they only reach the public internet.
         services.AddHttpClient<IImageSourceAccess, ImageSourceAccess>(client => client.Timeout = TimeSpan.FromSeconds(20))
-            .ConfigurePrimaryHttpMessageHandler(PublicWeb.Handler);
+            .OnlyToPublicWeb();
         services.AddHttpClient<IWebPageAccess, WebPageAccess>(client =>
             {
                 client.Timeout = TimeSpan.FromSeconds(15);
                 client.DefaultRequestHeaders.UserAgent.ParseAdd(WebPageUserAgent);
             })
-            .ConfigurePrimaryHttpMessageHandler(PublicWeb.Handler);
+            .OnlyToPublicWeb();
 
         return services;
     }

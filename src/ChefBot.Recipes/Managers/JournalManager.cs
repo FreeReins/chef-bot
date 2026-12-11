@@ -270,7 +270,12 @@ internal sealed class JournalManager(
     private async Task<RecipeReviewsResponse> ReviewsAsync(Guid recipeId, CancellationToken cancellationToken)
     {
         var all = await reviews.ListForRecipeAsync(recipeId, cancellationToken);
-        var rating = all.Count == 0 ? null : new ReviewTally(all.Count, all.Sum(review => review.Stars)).ToRating();
+        RecipeRating? rating = null;
+        if (all.Count > 0)
+        {
+            rating = new ReviewTally(all.Count, all.Sum(review => review.Stars)).ToRating();
+        }
+
         return new RecipeReviewsResponse(rating, all.Select(review => review.ToResponse()).ToList());
     }
 

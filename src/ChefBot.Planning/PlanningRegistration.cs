@@ -24,6 +24,8 @@ public static class PlanningRegistration
         services.AddSingleton<ShoppingEngine>();
         services.AddSingleton<SuggestionEngine>();
         services.AddSingleton<CalendarEngine>();
+        services.AddSingleton<ScheduleEngine>();
+        services.AddSingleton<MealPlacementEngine>();
         services.AddScoped<PlanValidationEngine>();
         services.AddScoped<ShoppingValidationEngine>();
 

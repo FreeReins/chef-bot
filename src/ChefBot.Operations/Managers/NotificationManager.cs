@@ -123,9 +123,12 @@ internal sealed class NotificationManager(
     {
         // The plan may have been replaced or cleared since it was staged.
         var plan = await plans.FindAsync(staged.PlanId, cancellationToken);
-        return plan is null
-            ? new ReminderRun([], [])
-            : await DeliverAsync(notifications.PlanReady(plan, staged.Trigger), cancellationToken);
+        if (plan is null)
+        {
+            return new ReminderRun([], []);
+        }
+
+        return await DeliverAsync(notifications.PlanReady(plan, staged.Trigger), cancellationToken);
     }
 
     public async Task<ReminderRun> SendTodayAsync(CancellationToken cancellationToken)
@@ -142,13 +145,23 @@ internal sealed class NotificationManager(
     {
         // Worded now, so it says what is true when it goes out; dropped if it no longer applies.
         var reminder = (await DailyAsync(command.On, cancellationToken)).FirstOrDefault(reminder => reminder.Type == command.Type);
-        return reminder is null ? new ReminderRun([], []) : await DeliverAsync(reminder, cancellationToken);
+        if (reminder is null)
+        {
+            return new ReminderRun([], []);
+        }
+
+        return await DeliverAsync(reminder, cancellationToken);
     }
 
-    public Task<ReminderRun> SendAchievementsAsync(AchievementsUnlocked unlocked, CancellationToken cancellationToken) =>
-        unlocked.Unlocks.Count == 0
-            ? Task.FromResult(new ReminderRun([], []))
-            : DeliverAsync(notifications.Achievements(unlocked.Unlocks), cancellationToken);
+    public async Task<ReminderRun> SendAchievementsAsync(AchievementsUnlocked unlocked, CancellationToken cancellationToken)
+    {
+        if (unlocked.Unlocks.Count == 0)
+        {
+            return new ReminderRun([], []);
+        }
+
+        return await DeliverAsync(notifications.Achievements(unlocked.Unlocks), cancellationToken);
+    }
 
     public async Task<ReminderRun?> SendDueRemindersAsync(SendDueReminders command, CancellationToken cancellationToken)
     {
@@ -158,9 +171,12 @@ internal sealed class NotificationManager(
             return null; // a newer check was scheduled, after a settings change or a restart
         }
 
-        var run = DailyTime.IsDue(current.DailyTime, current.LastDailyRunOn, clock.GetLocalNow())
-            ? await QueueTodayAsync(current, cancellationToken)
-            : null;
+        ReminderRun? run = null;
+        if (current.DailyTime.IsDailyRunDue(current.LastDailyRunOn, clock.GetLocalNow()))
+        {
+            run = await QueueTodayAsync(current, cancellationToken);
+        }
+
         await ScheduleRemindersAsync(current);
         await notificationSettings.SaveNotificationsAsync(current, cancellationToken);
         await messages.CommitAsync(cancellationToken);
@@ -188,9 +204,13 @@ internal sealed class NotificationManager(
     private async Task<ReminderRun> QueueTodayAsync(NotificationSettings current, CancellationToken cancellationToken)
     {
         var today = clock.Today();
-        var queued = current.WebhookUrl.Length == 0
-            ? []
-            : (await DailyAsync(today, cancellationToken)).Where(reminder => notifications.IsWanted(current, reminder.Type)).ToList();
+        List<Notification> queued = [];
+        if (current.WebhookUrl.Length > 0)
+        {
+            var daily = await DailyAsync(today, cancellationToken);
+            queued = daily.Where(reminder => notifications.IsWanted(current, reminder.Type)).ToList();
+        }
+
         foreach (var reminder in queued)
         {
             await messages.PublishAsync(new SendReminder(reminder.Type, today));
@@ -207,7 +227,7 @@ internal sealed class NotificationManager(
     /// </summary>
     private async Task ScheduleRemindersAsync(NotificationSettings current)
     {
-        var next = DailyTime.NextCheck(current.DailyTime, current.LastDailyRunOn, clock.GetUtcNow(), clock.LocalTimeZone);
+        var next = current.DailyTime.NextDailyCheck(current.LastDailyRunOn, clock.GetUtcNow(), clock.LocalTimeZone);
         current.RemindersDueAt = next;
         await messages.ScheduleAsync(new SendDueReminders(next), next);
     }

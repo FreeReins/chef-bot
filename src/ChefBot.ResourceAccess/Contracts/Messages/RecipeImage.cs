@@ -13,6 +13,4 @@ public sealed class RecipeImage
 
     /// <summary>The image's media type, such as image/jpeg. Null until its bytes have been downloaded.</summary>
     public string? ContentType { get; set; }
-
-    public bool IsStored => ContentType is not null;
 }

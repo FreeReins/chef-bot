@@ -32,8 +32,12 @@ public sealed class ApiTokenAuthentication(
 
         var accounts = Context.RequestServices.GetRequiredService<IAccountManager>();
         var session = await accounts.FindApiTokenSessionAsync(header[BearerPrefix.Length..].Trim(), Context.RequestAborted);
-        return session is null
-            ? AuthenticateResult.Fail(Refused)
-            : AuthenticateResult.Success(new AuthenticationTicket(Sessions.Principal(session.Session, SchemeName, session.ReadOnly), SchemeName));
+        if (session is null)
+        {
+            return AuthenticateResult.Fail(Refused);
+        }
+
+        var principal = Sessions.Principal(session.Session, SchemeName, session.ReadOnly);
+        return AuthenticateResult.Success(new AuthenticationTicket(principal, SchemeName));
     }
 }

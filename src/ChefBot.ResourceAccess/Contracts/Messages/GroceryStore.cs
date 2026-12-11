@@ -21,9 +21,4 @@ public sealed class GroceryStore
 
     /// <summary>Months (1-12) a seasonal store is open.</summary>
     public List<int> Months { get; set; } = [];
-
-    /// <summary>True when <see cref="Items"/> lists the ingredient by its catalog name or its exact key.</summary>
-    public bool Sells(string? catalogName, string key) =>
-        Items.Contains(key, StringComparer.OrdinalIgnoreCase)
-        || (catalogName is not null && Items.Contains(catalogName, StringComparer.OrdinalIgnoreCase));
 }

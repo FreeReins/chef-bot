@@ -6,7 +6,6 @@ using ChefBot.Contracts;
 using ChefBot.Recipes.Engines.Contracts;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;
-using static ChefBot.Recipes.Engines.Transformation.JsonValues;
 
 namespace ChefBot.Recipes.Engines.Transformation;
 
@@ -70,18 +69,18 @@ internal sealed class MealieBackupFormat : IRecipeArchiveFormat
 
     private static RecipeFile Read(string text, IReadOnlyDictionary<Guid, byte[]> photos, ClassifierWords words)
     {
-        using var document = Parse(text, "Mealie backup");
+        using var document = text.ParseJsonFile("Mealie backup");
         var tables = document.RootElement;
 
-        var recipes = Rows(tables, "recipes").ToList();
+        var recipes = tables.Rows("recipes").ToList();
         Rule.Require(recipes.Count != 0, "That Mealie backup has no recipes in it. Make a new backup in Mealie and try again.");
 
         var foods = Names(tables, "ingredient_foods");
-        var units = Rows(tables, "ingredient_units").GroupBy(row => Id(row)).ToDictionary(group => group.Key, group => Unit(group.First()));
-        var ingredients = Rows(tables, "recipes_ingredients")
+        var units = tables.Rows("ingredient_units").GroupBy(row => Id(row)).ToDictionary(group => group.Key, group => Unit(group.First()));
+        var ingredients = tables.Rows("recipes_ingredients")
             .ToLookup(row => Id(row, "recipe_id"));
-        var steps = Rows(tables, "recipe_instructions").ToLookup(row => Id(row, "recipe_id"));
-        var notes = Rows(tables, "notes").ToLookup(row => Id(row, "recipe_id"));
+        var steps = tables.Rows("recipe_instructions").ToLookup(row => Id(row, "recipe_id"));
+        var notes = tables.Rows("notes").ToLookup(row => Id(row, "recipe_id"));
         var labels = Links(tables, "recipes_to_tags", "tag_id", Names(tables, "tags"))
             .Concat(Links(tables, "recipes_to_categories", "category_id", Names(tables, "categories")))
             .Concat(Links(tables, "recipes_to_tools", "tool_id", Names(tables, "tools")))
@@ -92,9 +91,9 @@ internal sealed class MealieBackupFormat : IRecipeArchiveFormat
         foreach (var recipe in recipes)
         {
             var id = Id(recipe);
-            var name = Text(Property(recipe, "name"))?.Trim();
+            var name = recipe.Property("name").Text()?.Trim();
             var lines = ingredients[id]
-                .OrderBy(row => PositiveAmount(Property(row, "position")) ?? 0m)
+                .OrderBy(row => row.Property("position").PositiveAmount() ?? 0m)
                 .Select(row => Line(row, foods, units))
                 .OfType<string>()
                 .ToList();
@@ -106,9 +105,9 @@ internal sealed class MealieBackupFormat : IRecipeArchiveFormat
             }
 
             var (course, isSlowCooker) = RecipeClassifier.Classify(name, labels[id], words);
-            var servings = PositiveAmount(Property(recipe, "recipe_servings"))
-                ?? PositiveAmount(Property(recipe, "recipe_yield_quantity"))
-                ?? PositiveAmount(Property(recipe, "recipe_yield"));
+            var servings = recipe.Property("recipe_servings").PositiveAmount()
+                ?? recipe.Property("recipe_yield_quantity").PositiveAmount()
+                ?? recipe.Property("recipe_yield").PositiveAmount();
             var tags = labels[id].Select(label => label.Trim()).Where(label => label.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             drafts.Add(new RecipeText(
                 name,
@@ -116,18 +115,18 @@ internal sealed class MealieBackupFormat : IRecipeArchiveFormat
                 lines,
                 isSlowCooker,
                 servings,
-                Description: Tidy(Text(Property(recipe, "description"))),
+                Description: recipe.Property("description").Text().Tidy(),
                 Instructions: steps[id]
-                    .OrderBy(row => PositiveAmount(Property(row, "position")) ?? 0m)
-                    .Select(row => Tidy(Text(Property(row, "text"))))
+                    .OrderBy(row => row.Property("position").PositiveAmount() ?? 0m)
+                    .Select(row => row.Property("text").Text().Tidy())
                     .OfType<string>()
                     .ToList(),
-                PrepMinutes: Minutes(Property(recipe, "prep_time")),
-                CookMinutes: Minutes(Property(recipe, "perform_time") ?? Property(recipe, "cook_time")),
-                TotalMinutes: Minutes(Property(recipe, "total_time")),
-                SourceUrl: Tidy(Text(Property(recipe, "org_url"))),
-                YieldText: YieldWords(Text(Property(recipe, "recipe_yield"))),
-                Notes: Tidy(string.Join("\n\n", notes[id].Select(Note).Where(note => note.Length > 0))),
+                PrepMinutes: recipe.Property("prep_time").Minutes(),
+                CookMinutes: (recipe.Property("perform_time") ?? recipe.Property("cook_time")).Minutes(),
+                TotalMinutes: recipe.Property("total_time").Minutes(),
+                SourceUrl: recipe.Property("org_url").Text().Tidy(),
+                YieldText: recipe.Property("recipe_yield").Text().YieldWords(),
+                Notes: (string.Join("\n\n", notes[id].Select(Note).Where(note => note.Length > 0))).Tidy(),
                 Tags: tags));
         }
 
@@ -140,12 +139,12 @@ internal sealed class MealieBackupFormat : IRecipeArchiveFormat
     /// </summary>
     private static string? Line(JsonElement row, IReadOnlyDictionary<string, string> foods, IReadOnlyDictionary<string, string> units)
     {
-        if (Text(Property(row, "original_text")) is { } original && !string.IsNullOrWhiteSpace(original)) return original.Trim();
+        if (row.Property("original_text").Text() is { } original && !string.IsNullOrWhiteSpace(original)) return original.Trim();
 
-        var note = Text(Property(row, "note"))?.Trim();
+        var note = row.Property("note").Text()?.Trim();
         if (!foods.TryGetValue(Id(row, "food_id"), out var food)) return string.IsNullOrEmpty(note) ? null : note;
 
-        var quantity = PositiveAmount(Property(row, "quantity"));
+        var quantity = row.Property("quantity").PositiveAmount();
         var unit = units.GetValueOrDefault(Id(row, "unit_id"));
         var parts = new[] { quantity?.ToString("0.###", CultureInfo.InvariantCulture), unit, food };
         return string.Join(' ', parts.Where(part => !string.IsNullOrWhiteSpace(part)));
@@ -153,22 +152,22 @@ internal sealed class MealieBackupFormat : IRecipeArchiveFormat
 
     /// <summary>A note's title and text, as "Title: text".</summary>
     private static string Note(JsonElement row) =>
-        string.Join(": ", new[] { Tidy(Text(Property(row, "title"))), Tidy(Text(Property(row, "text"))) }.OfType<string>());
+        string.Join(": ", new[] { row.Property("title").Text().Tidy(), row.Property("text").Text().Tidy() }.OfType<string>());
 
     private static string Unit(JsonElement row) =>
-        Text(Property(row, "abbreviation")) is { Length: > 0 } abbreviation && Property(row, "use_abbreviation") is { ValueKind: JsonValueKind.True }
+        row.Property("abbreviation").Text() is { Length: > 0 } abbreviation && row.Property("use_abbreviation") is { ValueKind: JsonValueKind.True }
             ? abbreviation
-            : Text(Property(row, "name")) ?? string.Empty;
+            : row.Property("name").Text() ?? string.Empty;
 
     private static Dictionary<string, string> Names(JsonElement tables, string table) =>
-        Rows(tables, table)
-            .Where(row => !string.IsNullOrWhiteSpace(Text(Property(row, "name"))))
+        tables.Rows(table)
+            .Where(row => !string.IsNullOrWhiteSpace(row.Property("name").Text()))
             .GroupBy(row => Id(row))
-            .ToDictionary(group => group.Key, group => Text(Property(group.First(), "name"))!);
+            .ToDictionary(group => group.Key, group => group.First().Property("name").Text()!);
 
     private static IEnumerable<(string RecipeId, string Label)> Links(
         JsonElement tables, string table, string column, IReadOnlyDictionary<string, string> names) =>
-        Rows(tables, table)
+        tables.Rows(table)
             .Select(row => (RecipeId: Id(row, "recipe_id"), Label: names.GetValueOrDefault(Id(row, column))))
             .Where(link => link.Label is not null)
             .Select(link => (link.RecipeId, link.Label!));
@@ -209,7 +208,7 @@ internal sealed class MealieBackupFormat : IRecipeArchiveFormat
     }
 
     /// <summary>An id column as text, whether Mealie wrote it as a string or a number. Empty when missing.</summary>
-    private static string Id(JsonElement row, string column = "id") => Property(row, column) switch
+    private static string Id(JsonElement row, string column = "id") => row.Property(column) switch
     {
         { ValueKind: JsonValueKind.String } text => text.GetString() ?? string.Empty,
         { ValueKind: JsonValueKind.Number } number => number.GetRawText(),

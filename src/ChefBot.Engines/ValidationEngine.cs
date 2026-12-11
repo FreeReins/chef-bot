@@ -17,5 +17,5 @@ public sealed class ValidationEngine(IAccountAccess accounts, IRecipeAccess reci
         (await accounts.FindUserAsync(id, cancellationToken)).OrNotFound("That account no longer exists.");
 
     /// <summary>A time of day in its saved form, HH:mm.</summary>
-    public static string TimeOfDay(string? time) => DailyTime.Format(DailyTime.Parse(time));
+    public static string TimeOfDay(string? time) => time.ParseDailyTime().ToDailyTime();
 }

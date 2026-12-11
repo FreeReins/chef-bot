@@ -12,6 +12,10 @@ namespace ChefBot.Contracts.Messages;
 /// <param name="ReadyWithin">Only recipes that say they are ready within this many minutes; null for any time.</param>
 /// <param name="WithSuggestions">True for only recipes with AI suggestions waiting to be looked at.</param>
 /// <param name="Cookbook">Only recipes in this cookbook; null for any.</param>
+/// <param name="CookbookName">
+/// Only recipes in the cookbook with this name, in any case, as an AI assistant gives it; null or empty for any. When
+/// given, it is used instead of <paramref name="Cookbook"/>.
+/// </param>
 public sealed record RecipeSearchRequest(
     string? Query,
     RecipeCourse? Course,
@@ -23,4 +27,5 @@ public sealed record RecipeSearchRequest(
     bool SlowCooker = false,
     int? ReadyWithin = null,
     bool WithSuggestions = false,
-    Guid? Cookbook = null);
+    Guid? Cookbook = null,
+    string? CookbookName = null);

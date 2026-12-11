@@ -11,12 +11,18 @@ internal sealed class RecipeSuggestionAccess(ChefBotDbContext db) : IRecipeSugge
     public async Task<RecipeSuggestion?> FindAsync(Guid recipeId, CancellationToken cancellationToken) =>
         (await TrackedAsync(recipeId, cancellationToken))?.ToContract();
 
-    public async Task<List<RecipeSuggestion>> ListForRecipesAsync(IReadOnlyCollection<Guid> recipeIds, CancellationToken cancellationToken) =>
-        recipeIds.Count == 0
-            ? []
-            : (await db.RecipeSuggestions.AsNoTracking().Where(suggestion => recipeIds.Contains(suggestion.RecipeId)).ToListAsync(cancellationToken))
-                .Select(suggestion => suggestion.ToContract())
-                .ToList();
+    public async Task<List<RecipeSuggestion>> ListForRecipesAsync(IReadOnlyCollection<Guid> recipeIds, CancellationToken cancellationToken)
+    {
+        if (recipeIds.Count == 0)
+        {
+            return [];
+        }
+
+        var rows = await db.RecipeSuggestions.AsNoTracking()
+            .Where(suggestion => recipeIds.Contains(suggestion.RecipeId))
+            .ToListAsync(cancellationToken);
+        return rows.Select(suggestion => suggestion.ToContract()).ToList();
+    }
 
     public async Task<List<RecipeSuggestion>> ListAllAsync(CancellationToken cancellationToken) =>
         (await db.RecipeSuggestions.AsNoTracking().ToListAsync(cancellationToken)).Select(suggestion => suggestion.ToContract()).ToList();

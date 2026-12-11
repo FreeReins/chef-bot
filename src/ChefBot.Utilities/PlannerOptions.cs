@@ -12,10 +12,4 @@ public sealed class PlannerOptions
     public decimal DefaultServings { get; set; } = 4;
 
     public ScoreWeights Weights { get; set; } = new();
-
-    /// <summary>Fails fast on settings the planner can't work with.</summary>
-    public void Validate()
-    {
-        Rule.Require(DefaultServings > 0, "Planner DefaultServings must be positive.");
-    }
 }

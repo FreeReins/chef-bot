@@ -8,7 +8,7 @@ namespace ChefBot.ResourceAccess;
 internal sealed class AdvancedSettingsAccess(ChefBotDbContext db) : IAdvancedSettingsAccess
 {
     public async Task<AdvancedSettings> GetAdvancedAsync(CancellationToken cancellationToken) =>
-        await SettingsRows.FindAsync<AdvancedSettingsEntity>(db, cancellationToken) is { } row
+        await db.FindSettingsRowAsync<AdvancedSettingsEntity>(cancellationToken) is { } row
             ? new AdvancedSettings
             {
                 AvoidRepeatDays = row.AvoidRepeatDays,
@@ -29,7 +29,7 @@ internal sealed class AdvancedSettingsAccess(ChefBotDbContext db) : IAdvancedSet
             : new AdvancedSettings();
 
     public Task SaveAdvancedAsync(AdvancedSettings settings, CancellationToken cancellationToken) =>
-        SettingsRows.SaveAsync(db, new AdvancedSettingsEntity
+        db.SaveSettingsRowAsync(new AdvancedSettingsEntity
         {
             AvoidRepeatDays = settings.AvoidRepeatDays,
             ExpiringSoonDays = settings.ExpiringSoonDays,

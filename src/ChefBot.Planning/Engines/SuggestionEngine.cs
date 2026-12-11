@@ -1,5 +1,6 @@
 using ChefBot.Contracts.Messages;
 using ChefBot.Planning.Engines.Contracts;
+using ChefBot.Planning.Extensions;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;
 
@@ -144,9 +145,12 @@ internal sealed class SuggestionEngine(IngredientCatalog catalog, PlannerOptions
             .Select(entry => new IdeaPart(entry.Name, entry.Group, true, pantry.ExpiryOf(entry.Name)))
             .ToList();
 
-        return onHand.Count > 0
-            ? onHand
-            : entries.Select(entry => new IdeaPart(entry.Name, entry.Group, false, null)).ToList();
+        if (onHand.Count > 0)
+        {
+            return onHand;
+        }
+
+        return entries.Select(entry => new IdeaPart(entry.Name, entry.Group, false, null)).ToList();
     }
 
     private static IdeaPart Pick(List<IdeaPart> candidates, PantrySnapshot pantry, Random random)

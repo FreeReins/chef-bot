@@ -1,5 +1,5 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Recipes.Engines.Transformation;
+using ChefBot.Recipes.Extensions;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
 
@@ -36,7 +36,7 @@ internal static class RecipeViews
         var waiting = (await suggestions.ListForRecipesAsync(shown.Select(recipe => recipe.Id).ToList(), cancellationToken))
             .Where(suggestion => suggestion.Status == RecipeSuggestionStatus.Waiting)
             .ToDictionary(suggestion => suggestion.RecipeId, suggestion => suggestion.BasedOn);
-        return recipe => waiting.TryGetValue(recipe.Id, out var basedOn) && basedOn == RecipeCompleteness.Fingerprint(recipe);
+        return recipe => waiting.TryGetValue(recipe.Id, out var basedOn) && basedOn == recipe.SuggestionFingerprint();
     }
 
     /// <summary>Every cookbook's name, by id, to name the cookbooks recipes are in.</summary>
@@ -44,9 +44,13 @@ internal static class RecipeViews
         this ICookbookAccess cookbooks, CancellationToken cancellationToken) =>
         (await cookbooks.ListAsync(cancellationToken)).ToDictionary(cookbook => cookbook.Id, cookbook => cookbook.Name);
 
-    /// <summary>A recipe in full, with who has it as a favourite, how it is rated, and whether suggestions are waiting.</summary>
+    /// <summary>
+    /// A recipe in full, with who has it as a favourite, how it is rated, what it is missing (<paramref name="issues"/>)
+    /// and whether suggestions are waiting.
+    /// </summary>
     public static async Task<RecipeResponse> ResponseAsync(
         this Recipe recipe,
+        IReadOnlyList<RecipeIssue> issues,
         IFavouriteAccess favourites,
         IReviewAccess reviews,
         IRecipeSuggestionAccess suggestions,
@@ -54,6 +58,7 @@ internal static class RecipeViews
         CancellationToken cancellationToken) => recipe.ToResponse(
         (await favourites.FavouredByAsync([recipe], cancellationToken))(recipe),
         (await reviews.RatedAsync([recipe], cancellationToken))(recipe),
+        issues,
         (await suggestions.SuggestedAsync([recipe], cancellationToken))(recipe),
         await cookbooks.CookbookNamesAsync(cancellationToken));
 }

@@ -4,6 +4,7 @@ using ChefBot.Contracts.Services;
 using ChefBot.Engines;
 using ChefBot.Recipes.Engines;
 using ChefBot.Recipes.Engines.Transformation;
+using ChefBot.Recipes.Extensions;
 using ChefBot.Recipes.Mapping;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
@@ -28,6 +29,9 @@ internal sealed class RecipeImportManager(
     TransformationEngine transformation,
     ValidationEngine validation,
     RecipeValidationEngine recipeValidation,
+    RecipeHealthEngine recipeHealth,
+    RecipePhotoEngine recipePhotos,
+    AiModelEngine aiModels,
     TimeProvider clock) : IRecipeImportManager
 {
     public async Task<IReadOnlyList<string>> FetchImagesAsync(FetchRecipeImages command, CancellationToken cancellationToken)
@@ -111,16 +115,19 @@ internal sealed class RecipeImportManager(
         await recipes.SaveAsync(recipe, cancellationToken);
         await RequestImagesAsync(recipe);
         await messages.CommitAsync(cancellationToken, Added([recipe.Id]));
-        return new WebImportResponse(recipe.ToResponse([], null, cookbookNames: await cookbooks.CookbookNamesAsync(cancellationToken)), reader.Name);
+        return new WebImportResponse(recipe.ToResponse([], null, recipeHealth.Issues(recipe), cookbookNames: await cookbooks.CookbookNamesAsync(cancellationToken)), reader.Name);
     }
+
+    public async Task<WebImportResponse> ImportFromWebAsync(string url, string? cookbookName, CancellationToken cancellationToken) =>
+        await ImportFromWebAsync(new WebRecipeRequest(url, await recipeValidation.CookbookNamedAsync(cookbookName, cancellationToken)), cancellationToken);
 
     public async Task<RecipePhotoResponse> ReadRecipePhotoAsync(RecipePhotoRequest request, CancellationToken cancellationToken)
     {
         var photos = RecipeValidationEngine.RecipePhotos(request.Photos);
-        var model = AiModels.AiModelFor(AiTask.RecipeFromPhoto, await aiSettings.GetAiAsync(cancellationToken));
+        var model = aiModels.ModelFor(AiTask.RecipeFromPhoto, await aiSettings.GetAiAsync(cancellationToken));
 
-        var answer = await ai.AskAsync(model, RecipePhotoPrompt.RecipePhotoQuestion(photos), cancellationToken);
-        var text = RecipePhotoPrompt.ReadPhotoAnswer(answer, await WordsAsync(cancellationToken))
+        var answer = await ai.AskAsync(model, recipePhotos.QuestionFor(photos), cancellationToken);
+        var text = recipePhotos.ReadAnswer(answer, await WordsAsync(cancellationToken))
             .OrRuleViolation(
                 "ChefBot couldn't find a recipe in that photo. Try a sharper photo with the whole recipe in view, or type it in.");
         return new RecipePhotoResponse(text.ToDraft(), model.Name);
@@ -147,7 +154,7 @@ internal sealed class RecipeImportManager(
     public async Task<RecipeSuggestionResponse> SuggestDetailsAsync(Guid id, CancellationToken cancellationToken)
     {
         var recipe = await ActiveAsync(id, cancellationToken);
-        var model = AiModels.AiModelFor(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
+        var model = aiModels.ModelFor(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
 
         var suggestion = await SuggestAsync(recipe, model, cancellationToken);
         await messages.CommitAsync(cancellationToken);
@@ -158,20 +165,20 @@ internal sealed class RecipeImportManager(
     {
         var recipe = await ActiveAsync(id, cancellationToken);
         var suggestion = RecipeValidationEngine.Suggestion(await suggestions.FindAsync(recipe.Id, cancellationToken));
-        return suggestion.ToResponse(stale: suggestion.BasedOn != RecipeCompleteness.Fingerprint(recipe));
+        return suggestion.ToResponse(stale: suggestion.BasedOn != recipe.SuggestionFingerprint());
     }
 
     public async Task<RecipeResponse> ApplySuggestionAsync(Guid id, ApplySuggestionRequest request, CancellationToken cancellationToken)
     {
         var recipe = await ActiveAsync(id, cancellationToken);
         var suggestion = RecipeValidationEngine.Suggestion(await suggestions.FindAsync(recipe.Id, cancellationToken));
-        var chosen = RecipeValidationEngine.ChangesToApply(suggestion, RecipeCompleteness.Fingerprint(recipe), request.ChangeIds);
+        var chosen = RecipeValidationEngine.ChangesToApply(suggestion, recipe.SuggestionFingerprint(), request.ChangeIds);
 
-        var text = RecipeCompleteness.Apply(RecipeCompleteness.TextOf(recipe), chosen);
+        var text = recipeHealth.Apply(recipe.ToRecipeText(), chosen);
         RecipeValidationEngine.Recipe(text);
         transformation.ApplyText(text, recipe, clock.GetUtcNow());
         suggestion.Status = RecipeSuggestionStatus.Applied;
-        suggestion.BasedOn = RecipeCompleteness.Fingerprint(recipe);
+        suggestion.BasedOn = recipe.SuggestionFingerprint();
         await recipes.SaveAsync(recipe, cancellationToken);
         await suggestions.SaveAsync(suggestion, cancellationToken);
         await messages.CommitAsync(cancellationToken, new RecipeChanged(recipe.Id), new RecipeSuggestionsChanged(recipe.Id));
@@ -193,17 +200,17 @@ internal sealed class RecipeImportManager(
 
     public async Task<DetailsSweepStatusResponse> GetDetailsSweepAsync(CancellationToken cancellationToken)
     {
-        var model = AiModels.AiModelOrNull(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
+        var model = aiModels.ModelOrNull(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
         var library = await recipes.ListActiveAsync(cancellationToken);
         var saved = (await suggestions.ListAllAsync(cancellationToken)).ToDictionary(suggestion => suggestion.RecipeId);
         var waiting = library.Count(recipe => saved.TryGetValue(recipe.Id, out var suggestion)
-            && suggestion.Status == RecipeSuggestionStatus.Waiting && suggestion.BasedOn == RecipeCompleteness.Fingerprint(recipe));
+            && suggestion.Status == RecipeSuggestionStatus.Waiting && suggestion.BasedOn == recipe.SuggestionFingerprint());
         return new DetailsSweepStatusResponse(SweepCandidates(library, saved).Count, waiting, model?.Name);
     }
 
     public async Task<DetailsSweepResponse> StartDetailsSweepAsync(CancellationToken cancellationToken)
     {
-        var model = AiModels.AiModelFor(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
+        var model = aiModels.ModelFor(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
         var library = await recipes.ListActiveAsync(cancellationToken);
         var saved = (await suggestions.ListAllAsync(cancellationToken)).ToDictionary(suggestion => suggestion.RecipeId);
 
@@ -220,13 +227,13 @@ internal sealed class RecipeImportManager(
     public async Task<bool> SuggestDetailsForSweepAsync(SuggestRecipeDetails command, CancellationToken cancellationToken)
     {
         if (await recipes.FindAsync(command.RecipeId, cancellationToken) is not { IsArchived: false } recipe
-            || RecipeCompleteness.Gaps(recipe).Count == 0
-            || (await suggestions.FindAsync(recipe.Id, cancellationToken))?.BasedOn == RecipeCompleteness.Fingerprint(recipe))
+            || recipeHealth.Gaps(recipe).Count == 0
+            || (await suggestions.FindAsync(recipe.Id, cancellationToken))?.BasedOn == recipe.SuggestionFingerprint())
         {
             return false;
         }
 
-        var model = AiModels.AiModelFor(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
+        var model = aiModels.ModelFor(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
         await SuggestAsync(recipe, model, cancellationToken);
         await messages.CommitAsync(cancellationToken);
         return true;
@@ -315,25 +322,33 @@ internal sealed class RecipeImportManager(
 
     /// <summary>The cookbook imported recipes go in, as a list for <see cref="Recipe.CookbookIds"/>: empty for none.</summary>
     /// <exception cref="Contracts.NotFoundException">The cookbook doesn't exist.</exception>
-    private async Task<List<Guid>> ImportCookbookAsync(Guid? cookbookId, CancellationToken cancellationToken) =>
-        cookbookId is Guid id ? [(await recipeValidation.CookbookAsync(id, cancellationToken)).Id] : [];
+    private async Task<List<Guid>> ImportCookbookAsync(Guid? cookbookId, CancellationToken cancellationToken)
+    {
+        if (cookbookId is not Guid id)
+        {
+            return [];
+        }
+
+        var cookbook = await recipeValidation.CookbookAsync(id, cancellationToken);
+        return [cookbook.Id];
+    }
 
     /// <summary>Recipes missing details that have no suggestion for how they are now, whatever became of it.</summary>
-    private static List<Recipe> SweepCandidates(IReadOnlyList<Recipe> library, IReadOnlyDictionary<Guid, RecipeSuggestion> saved) =>
+    private List<Recipe> SweepCandidates(IReadOnlyList<Recipe> library, IReadOnlyDictionary<Guid, RecipeSuggestion> saved) =>
         library
-            .Where(recipe => RecipeCompleteness.Gaps(recipe).Count > 0)
-            .Where(recipe => !saved.TryGetValue(recipe.Id, out var suggestion) || suggestion.BasedOn != RecipeCompleteness.Fingerprint(recipe))
+            .Where(recipe => recipeHealth.Gaps(recipe).Count > 0)
+            .Where(recipe => !saved.TryGetValue(recipe.Id, out var suggestion) || suggestion.BasedOn != recipe.SuggestionFingerprint())
             .ToList();
 
     /// <summary>Asks the model what the recipe is missing and keeps what it suggests, replacing any earlier suggestion.</summary>
     private async Task<RecipeSuggestion> SuggestAsync(Recipe recipe, AiModel model, CancellationToken cancellationToken)
     {
-        var answer = await ai.AskAsync(model, RecipeCompleteness.Question(recipe), cancellationToken);
-        var changes = RecipeCompleteness.Changes(recipe, answer);
+        var answer = await ai.AskAsync(model, recipeHealth.Question(recipe), cancellationToken);
+        var changes = recipeHealth.Changes(recipe, answer);
         var suggestion = new RecipeSuggestion
         {
             RecipeId = recipe.Id,
-            BasedOn = RecipeCompleteness.Fingerprint(recipe),
+            BasedOn = recipe.SuggestionFingerprint(),
             ModelName = model.Name,
             CreatedAt = clock.GetUtcNow(),
             Status = changes.Count > 0 ? RecipeSuggestionStatus.Waiting : RecipeSuggestionStatus.NothingToAdd,
@@ -346,7 +361,7 @@ internal sealed class RecipeImportManager(
 
     /// <summary>A recipe in full, with who has it as a favourite and how it is rated.</summary>
     private Task<RecipeResponse> ResponseAsync(Recipe recipe, CancellationToken cancellationToken) =>
-        recipe.ResponseAsync(favourites, reviews, suggestions, cookbooks, cancellationToken);
+        recipe.ResponseAsync(recipeHealth.Issues(recipe), favourites, reviews, suggestions, cookbooks, cancellationToken);
 
     /// <summary>A recipe that can be planned.</summary>
     /// <exception cref="NotFoundException">There is no such recipe, or it has been archived.</exception>

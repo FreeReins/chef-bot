@@ -45,54 +45,76 @@ dotnet test --solution ChefBot.slnx               # the same tests through dotne
 
 ## Where things go
 
-| Project | Holds | May depend on |
-|---|---|---|
-| `ChefBot.Core` | Everything below the API, in layers (see below). Only `Managers/Contracts/` and `CoreRegistration` are public | ASP.NET Core, Npgsql EF Core, Wolverine's EF Core and PostgreSQL storage |
-| `ChefBot.Api` | The clients of the core: Wolverine HTTP endpoints (`Endpoints/`), message handlers and the startup step that schedules the timed jobs (`Messaging/`), the live updates stream (`Live/`), the MCP server's tools (`Mcp/`, each calling one manager method like an endpoint), sign-in (cookies, and API tokens for `/mcp`), HTTPS (`Https/`, with its own request and response records, since HTTPS belongs to the host rather than the core), startup wiring; serves the web page | `ChefBot.Core`'s public contracts |
-| `ChefBot.Web` | The web page: Svelte 5 components built with Vite into `ChefBot.Web/dist`, which `ChefBot.Api` serves | The HTTP API |
-
-`ChefBot.Core` is split by what changes for different reasons. Calls only go down; nothing calls sideways:
+ChefBot's back end is split into projects by what changes for different reasons. Project references only point
+down, so the compiler refuses a call in the wrong direction, and `ArchitectureTests` checks the rest.
 
 ```
-Clients (Api endpoints and message handlers)     see only Managers/Contracts/
+ChefBot.Api            endpoints, message handlers, MCP tools: each calls one manager
    ▼
-Managers/          one per area of use: orchestrate a use case, own the transaction, publish messages
-   ▼          ▼
-Engines/  ─►  ResourceAccess/   engines do the work (verbs); accessors read and save
-                 ▼
-            PostgreSQL (EF Core), the webhook, recipe pages and photos on the web, the backup folder,
-            config/sample-recipes.json, config/stores.json, config/plan-styles.json
-
-Utilities/   the ingredient catalog, text and units, clock, settings options, password hashing: any layer
+ChefBot.Core           composition only: CoreRegistration calls each project's Add…(), Wolverine setup, error policies
+   ▼
+ChefBot.Planning   ChefBot.Recipes   ChefBot.Accounts   ChefBot.Operations      subsystems: managers + their engines
+   ▼                  (a subsystem never references another; managers react to each other through messages)
+ChefBot.Engines        only what two or more subsystems use
+   ▼
+ChefBot.ResourceAccess accessors, EF Core entities, migrations, backups
+   ▼
+ChefBot.Contracts, ChefBot.Utilities
 ```
 
-Each layer keeps what its callers use in its own `Contracts/` folder: `Contracts/Services/` holds the interfaces
-that are its entry points, and `Contracts/Messages/` the plain records and enums passed through them. Only the
-managers' contracts are public; the engines' and accessors' are internal.
+| Project | Holds | Visibility |
+|---|---|---|
+| `ChefBot.Contracts` | The manager interfaces (`Services/I*Manager`), their requests and responses, which are the HTTP JSON bodies, the commands and events sent through the message bus (`Messages/`), `ChefBotException` and the exceptions built on it, `ContractJsonContext`, `MessageQueues` | public |
+| `ChefBot.Utilities` | `IngredientCatalog`, `Rule` (the guard clauses that throw ChefBot's exceptions), the settings options, password hashing, `PlanWriteLock`, and extension methods for plain values: `TextExtensions`, `UnitExtensions`, `WeekExtensions`, `DailyTimeExtensions`, ... | public |
+| `ChefBot.ResourceAccess` | The accessor interfaces (`Contracts/Services/`) and the plain data they take and return (`Contracts/Messages/`); the accessors, EF Core entities, `ChefBotDbContext` and migrations (`Persistence/`), backups (`BackupTables`) | contracts public, the rest internal |
+| `ChefBot.Engines` | What two or more subsystems use: `ValidationEngine` (shared load-or-throw lookups), `AiModelEngine` (which model does a task), and `MealRequirements`, the shopping and reminder engines' shared calculation | public |
+| `ChefBot.Planning` | Plans, shopping, stores, the pantry, plan styles, planner settings, the calendar feed: `PlanManager`, `PlanViewManager`, `PlanSettingsManager`, `ShoppingManager`, `PantryManager` | internal |
+| `ChefBot.Recipes` | The recipe library, imports and the food journal: `RecipeManager`, `RecipeImportManager`, `JournalManager` | internal |
+| `ChefBot.Accounts` | Setup, sign-in, people, security settings, API tokens: `AccountManager` | internal |
+| `ChefBot.Operations` | The inbox, reminders, backups, AI models, advanced settings: `NotificationManager`, `MaintenanceManager` | internal |
+| `ChefBot.Core` | `CoreRegistration` | internal apart from it |
+| `ChefBot.Api` | The clients of the core: Wolverine HTTP endpoints (`Endpoints/`), message handlers and the startup step that schedules the timed jobs (`Messaging/`), the live updates stream (`Live/`), the MCP server's tools (`Mcp/`), sign-in (cookies, and API tokens for `/mcp`), HTTPS (`Https/`, with its own records, since HTTPS belongs to the host rather than the core), the bundled PostgreSQL (`Database/`); serves the web page. References only `ChefBot.Contracts` and `ChefBot.Core` | |
+| `ChefBot.Web` | The web page: Svelte 5 components built with Vite into `ChefBot.Web/dist`, which `ChefBot.Api` serves | |
+
+Each project exposes one `public static Add<Project>(this IServiceCollection)` in `<Project>Registration.cs`, and
+`Directory.Build.props` lets the test project see every project's internals.
+
+Inside a subsystem project:
 
 | Folder | Holds | Rules |
 |---|---|---|
-| `Managers/Contracts/Services/` | The public manager interfaces: `IPlanManager`, `IPantryManager`, `IRecipeManager`, `IAccountManager`, `IMaintenanceManager` | Clients depend on these and nothing else in Core |
-| `Managers/Contracts/Messages/` | The managers' requests and responses (these are the HTTP JSON bodies), the commands and events sent through the message bus, and the enums they use | Plain records. Changing one changes the API |
-| `Managers/Contracts/` | `ChefBotException` and the exceptions built on it (`NotFoundException`, `RuleViolationException`, ...), which the API turns into problem responses; `ContractJsonContext` | |
-| `Managers/` | The manager classes and `Mapping.cs` (data contracts to messages) | Call engines and accessors, never another manager. Commit once through `IMessageAccess.CommitAsync`, which also sends what they published |
-| `Engines/` | `PlanningEngine`, `ShoppingEngine`, `SuggestionEngine`, `TransformationEngine` (recipe files, recipe web pages, typed-in recipes and pantry items), `ValidationEngine`, `SecurityEngine`, `NotificationEngine`, the recipe file formats and web page readers (`Transformation/`, site-specific readers in `Transformation/Sites/`), the `SchemaRecipe` and `Microdata` helpers they share, and the calculations several of them use (`MealRequirements`, `PantrySnapshot`, `PantryFreshness`, `WeekScorer`, `WeekSelector`, `RecipeMatcher`, `CookingSteps`). Those calculations are plain functions and value types, not engines, so using one doesn't make one engine call another | Never call a manager or another engine. Only `ValidationEngine` reads through accessors, for rules that depend on what is stored; the others take everything as arguments and can be tested without a database |
-| `Engines/Contracts/Services/` | `IRecipeFileFormat`, which each kind of recipe file implements, and `IRecipePageReader`, which each way of reading recipe web pages implements | |
-| `Engines/Contracts/Messages/` | The records engines take and return: `PlanRequest`, `PlanDraft`, `ShoppingDraft`, `Suggestions`, `RequiredIngredient`, ... | Plain records |
-| `ResourceAccess/Contracts/Services/` | The accessor interfaces: `IRecipeAccess`, `IPlanAccess`, ..., `IMessageAccess` (the Wolverine outbox that publishes messages and commits) | |
-| `ResourceAccess/Contracts/Messages/` | The plain data contracts the accessors take and return (`Recipe`, `MealPlan`, `PantryItem`, ...) | Plain data, no EF Core |
-| `ResourceAccess/` | The accessor implementations, and the EF Core entities and `ChefBotDbContext` (`Persistence/`) | Return copies, never tracked entities. Never call each other. The entities don't leave this folder. The database accessors read through the change tracker, so a row saved earlier in the same request is seen before the commit. Backups are the entities serialized as JSON, so renaming an entity property changes the backup format: keep old names readable |
-| `Utilities/` | `IngredientCatalog`, `TextNormalizer`, `Units`, `WeekLayout`, `DailyTime`, the settings options, `PlanWriteLock` | Depend on no layer |
+| `Managers/` | The manager classes, one per area of use | Orchestrate a use case: load through accessors, hand the data to engines, save, and commit once through `IMessageAccess.CommitAsync`, which also sends what they published. Never call another manager |
+| `Engines/` | The engines (verbs: `PlanningEngine`, `TransformationEngine`, `MealPlacementEngine`, ...), the subsystem's `<Area>ValidationEngine`s, and engine internals: classes only engines use (`WeekScorer`, `WeekSelector`, `RecipeMatcher`, `AmountTotals`, `MealPlacement`, ...), which split a large engine's business logic or share it between two engines | Never call a manager or another engine. Only the `*ValidationEngine`s read through accessors, for rules that depend on what is stored; the others take everything as arguments and can be tested without a database. Managers and mappers never call an engine internal: what they need is an engine method |
+| `Engines/Contracts/` | The records engines take and return (`PlanRequest`, `PlanDraft`, ...), and plug-in interfaces such as `IRecipeFileFormat` and `IRecipePageReader` | |
+| `Extensions/` | `<Type>Extensions`: logic on data that holds no business rule, such as parsing, lookups and derived values (`PantrySnapshotExtensions`, `CookingStepExtensions`, `RecipeExtensions`) | Used by anything in the subsystem. Extensions every project needs go in `ChefBot.Utilities`, and extensions of a data contract next to it |
+| `Mapping/` | `<Subsystem>Mapping`: static extension methods from data contracts to responses (split by aggregate when one grows, as `RecipeMapping` and `JournalMapping`) | Mappers two subsystems need go in `ChefBot.Engines/Mapping/` |
 
-`tests/ChefBot.Core.Tests/ArchitectureTests.cs` checks these rules, so a call in the wrong direction fails the
-tests.
+Placement:
+
+- **A type lives in the lowest project all its users can reference, and no lower.** One subsystem using it means
+  it lives in that subsystem; a second subsystem needing it moves it down to `ChefBot.Engines` (or lower).
+- **Validation:** `ChefBot.Engines.ValidationEngine` keeps only the shared load-or-throw lookups (a user, a
+  recipe). Each subsystem's rules live in its own `<Area>ValidationEngine`; a manager may take both.
+- **Mapping between entities and data contracts** is written at build time by
+  [Castaway](https://github.com/FreeReins/Castaway): `[MapsTo(typeof(<Contract>))]` on the entity, `[MapIgnore]` on a
+  property that isn't copied, `[MapWith]` for a converter. Only a few entities that need more are mapped by hand
+  (`EntityMappingTests` lists them).
+- **No hand-written `partial`.** A class over 400 lines (`FileSizeTests`) is split by responsibility into a new
+  class with its own name, never into `<Type>.<Area>.cs` files. A `partial` is allowed only where a source
+  generator needs one (`[LoggerMessage]`, `[GeneratedRegex]`, `[JsonSerializable]`), in one file;
+  `NoPartialsTests` checks.
 
 Rules of thumb:
 
-- An endpoint or handler binds the request, calls one manager method and returns what it gives back. Admin-only
-  endpoints carry `[Authorize(Policy = Sessions.AdminPolicy)]`; nothing checks for admins inside the core.
-- A manager loads through accessors, hands the data to engines, saves through accessors and commits once.
-  Managers that need to react to each other do it with messages: one publishes an event or command through
+- **A class is either data or a part of the architecture.** Data is a record or plain class with no logic: requests,
+  responses, data contracts, engine contracts. The parts are managers, engines, accessors and utilities. Logic about
+  data with no business rule in it (parsing, formatting, lookups, values derived from other fields) goes in a static
+  `<Type>Extensions` class, using C# 14 extension properties where the logic was a property. A business rule, which
+  is a decision about meals, recipes, people or the household, goes in an engine, never in an extension method.
+- An endpoint, handler or MCP tool method binds the request, calls one manager method and returns what it gives
+  back. When it would need a second manager, the first one gets a method that does both. Admin-only endpoints
+  carry `[Authorize(Policy = Sessions.AdminPolicy)]`; nothing checks for admins inside the core.
+- Managers that need to react to each other do it with messages: one publishes an event or command through
   `IMessageAccess.PublishAsync`, and a handler in `ChefBot.Api/Messaging/` calls the other. For example,
   `PantryManager` publishes `PantryChanged` and its handler calls `IPlanManager.RefreshOpenPlansAsync`.
 - Messages are kept in PostgreSQL (the `wolverine` schema) and only sent once the transaction that published
@@ -116,23 +138,23 @@ Rules of thumb:
 - One way to do each thing. Ingredient needs come only from `MealRequirements`. Every change to a plan goes
   through `PlanManager`, which ends each change by placing the leftover lunches and rebuilding the shopping list,
   so they can't drift. Plan changes run one at a time (`PlanWriteLock`), which is enough because ChefBot runs as
-  a single instance per database.
+  a single instance per database. `PlanSettingsManager` and other subsystems never change a plan: they publish an
+  event that `PlanManager` handles.
 - Recipe file imports are pluggable. To read a new kind of file, implement `IRecipeFileFormat` (from
-  `Engines/Contracts/Services/`) in `ChefBot.Core/Engines/Transformation/` and register it in `CoreRegistration.cs`; `TransformationEngine` picks
-  it by file name ending and the web page's file picker lists it automatically.
+  `ChefBot.Recipes/Engines/Contracts/`) in `ChefBot.Recipes/Engines/Transformation/` and register it in
+  `RecipesRegistration.cs`; `TransformationEngine` picks it by file name ending and the web page's file picker
+  lists it automatically.
 - Recipe web pages are pluggable the same way. `SchemaOrgPage` reads any site from its schema.org data; a site
   that needs more gets its own `IRecipePageReader` (see [Adding a recipe site](docs/developers/adding-a-recipe-site.md)). Pages
-  and photos are downloaded through `PublicWeb.Handler`, which refuses private network addresses, so a link
-  can't reach the database or the home network. Keep any new download of an address someone else chose on it.
-- Something new to store: add the entity in `ResourceAccess/Persistence/`, the data contract in
-  `ResourceAccess/Contracts/Messages/`, map them by putting `[MapsTo(typeof(<Contract>))]` on the entity (Castaway writes
-  the mapping at build time; see `EntityMappingTests`), and add a line to
-  `BackupTables.All` (in `BackupTables.cs`) so backups include it. `SchemaTests` fails when a table is
-  neither backed up nor listed as left out, or an enum column isn't stored by name.
-- No source file is over 400 lines; `FileSizeTests` checks, and lists the few files still allowed over. A class
-  that outgrows it is split into partial files by area, `<Type>.<Area>.cs` beside `<Type>.cs` (`PlanManager.Shopping.cs`,
-  `ValidationEngine.Recipes.cs`). `<Type>.cs` keeps the constructor, the class's summary and helpers several areas
-  share; each other part starts with a `/// <content>` line saying what it covers.
+  and photos are downloaded through clients set up with `OnlyToPublicWeb()` (`PublicWebExtensions`, `ChefBot.ResourceAccess`), which refuses private network
+  addresses, so a link can't reach the database or the home network. Keep any new download of an address someone
+  else chose on it.
+- Something new to store: add the entity in `ChefBot.ResourceAccess/Persistence/`, the data contract in
+  `ChefBot.ResourceAccess/Contracts/Messages/`, put `[MapsTo(typeof(<Contract>))]` on the entity, and add a line
+  to `BackupTables.All` (in `BackupTables.cs`) so backups include it. `SchemaTests` fails when a table is neither
+  backed up nor listed as left out, or an enum column isn't stored by name. Accessors return copies, never tracked
+  entities, and never call each other. Backups are the entities serialized as JSON, so renaming an entity property
+  changes the backup format: keep old names readable.
 
 ## Adding a recipe site
 
@@ -140,14 +162,17 @@ See [Adding a recipe site](docs/developers/adding-a-recipe-site.md) in the devel
 
 ## Tests
 
-Tests use [TUnit](https://tunit.dev). New logic in `ChefBot.Core` needs tests next to the existing ones.
+Tests use [TUnit](https://tunit.dev), in one project, `tests/ChefBot.Core.Tests/`, with a folder per subsystem
+(`Planning/`, `Recipes/`, `Accounts/`, `Operations/`), `Shared/` for the architecture, schema and other
+cross-cutting checks, `Fakes/` and `Support/` (`TestCore`, `TestData`). New logic needs tests beside the existing
+ones for its subsystem; `scripts/check.sh Planning` runs one folder.
 Assertions are awaited: `await Assert.That(actual).IsEqualTo(expected);`.
 
 - Engines are tested directly, with the small catalog and recipe library in `TestData.cs`.
 - Managers are tested with the in-memory accessors (`FakeRecipes`, `FakePlans`, ..., `NoBackups`), wired up by
   `TestCore` (`new TestCore().PlanManager()`). They hand out copies the way the real ones do, and
   `FakeMessages` records what was published.
-- The test project can see Core's internal types (`InternalsVisibleTo`).
+- The test project can see every project's internal types (`InternalsVisibleTo`, from `Directory.Build.props`).
 
 ## Database changes
 
@@ -177,8 +202,8 @@ groundwork for Native AOT.
 
 **JSON.** Every JSON body, message and file is read and written through a source-generated `JsonSerializerContext`:
 
-- `ContractJsonContext` (`ChefBot.Core/Managers/Contracts/ContractJsonContext.cs`) covers the records in
-  `Managers/Contracts/Messages/`.
+- `ContractJsonContext` (`ChefBot.Contracts/ContractJsonContext.cs`) covers the records in
+  `ChefBot.Contracts/Messages/`.
   The API uses it for request and response bodies, and the message bus uses it for the commands and events it stores.
 - `ApiJsonContext` (`ChefBot.Api/ApiJsonContext.cs`) covers the bodies defined in the API project.
 - `McpJsonContext` (`ChefBot.Api/Mcp/McpJsonContext.cs`) covers the MCP tools' own parameters; their results are
@@ -187,7 +212,7 @@ groundwork for Native AOT.
   backups, the webhook, the sample recipes, the known stores and the ingredient catalog.
 
 A new request, response, command or event needs a `[JsonSerializable]` line in its context. Records used inside a
-listed one are included automatically. `JsonShapeTests` fails when something in `Managers/Contracts/Messages/` is missing.
+listed one are included automatically. `JsonShapeTests` fails when something in `ChefBot.Contracts/Messages/` is missing.
 It also checks that every shape reads JSON the way reflection does. Two things behave differently from reflection:
 
 - When a type has `init` properties, the generator sets all of them, so a field the JSON leaves out loses its
@@ -333,4 +358,7 @@ machine's `lychee` (`brew install lychee`) when there is one, otherwise a lychee
   Put a comment that covers several types on each of them, or in this guide. The build enforces this:
   `.editorconfig` makes StyleCop's SA1402 (one type per file) and SA1649 (file name matches the type) errors.
 - Public types get an XML summary that says what they are for, not how they work.
+- A ternary (`a ? b : c`) picks between plain values. When a branch would `await`, return a `Task`, take a lambda
+  or chain several calls, write an `if` with an early return, or set a local first: `Cookbook? cookbook = null;
+  if (id is Guid wanted) { cookbook = await ...; }`. The condition may call methods; `cond ? x : throw ...` is fine.
 - User-facing messages are plain sentences that say what happened and what to do next.

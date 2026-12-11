@@ -6,7 +6,7 @@ using ChefBot.ResourceAccess.Contracts.Services;
 namespace ChefBot.ResourceAccess;
 
 /// <inheritdoc cref="IWebPageAccess"/>
-/// <remarks>Its <see cref="HttpClient"/> uses <see cref="PublicWeb.Handler"/>, set up in <c>CoreRegistration</c>.</remarks>
+/// <remarks>Its <see cref="HttpClient"/> uses <see cref="PublicWebExtensions.OnlyToPublicWeb"/>, set up in <c>CoreRegistration</c>.</remarks>
 internal sealed class WebPageAccess(HttpClient http) : IWebPageAccess
 {
     /// <summary>Recipe pages are rarely over 1 MB; anything much larger isn't one.</summary>
@@ -39,7 +39,7 @@ internal sealed class WebPageAccess(HttpClient http) : IWebPageAccess
             var html = TextEncoding(response.Content.Headers.ContentType?.CharSet).GetString(bytes);
             return new WebPage(response.RequestMessage?.RequestUri ?? address, html);
         }
-        catch (HttpRequestException exception) when (PublicWeb.Refusal(exception) is { } refusal)
+        catch (HttpRequestException exception) when (exception.PublicWebRefusal() is { } refusal)
         {
             throw refusal;
         }

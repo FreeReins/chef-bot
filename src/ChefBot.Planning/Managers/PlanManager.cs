@@ -1,8 +1,10 @@
 using ChefBot.Contracts.Messages;
 using ChefBot.Contracts.Services;
-using ChefBot.Planning.Engines;
-using ChefBot.Planning.Mapping;
 using ChefBot.Engines;
+using ChefBot.Planning.Engines;
+using ChefBot.Planning.Engines.Contracts;
+using ChefBot.Planning.Extensions;
+using ChefBot.Planning.Mapping;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
 using ChefBot.Utilities;
@@ -23,6 +25,7 @@ internal sealed class PlanManager(
     IFavouriteAccess favourites,
     IMessageAccess messages,
     PlanningEngine planning,
+    MealPlacementEngine mealPlacement,
     ShoppingEngine shopping,
     IngredientEngine ingredientEngine,
     ValidationEngine validation,
@@ -35,7 +38,7 @@ internal sealed class PlanManager(
     public async Task<PlanResponse> StageAsync(StagePlanRequest request, CancellationToken cancellationToken)
     {
         var style = await inputs.StyleAsync(request.StyleId, cancellationToken);
-        var week = request.WeekStart ?? WeekLayout.UpcomingWeekStart(clock.Today());
+        var week = request.WeekStart ?? clock.Today().UpcomingWeekStart();
         return await StageAsync(week, request.Replace, favorPantry: false, "manual", style, request.Keep ?? [], cancellationToken);
     }
 
@@ -100,13 +103,13 @@ internal sealed class PlanManager(
         {
             var recipe = await validation.RecipeAsync(recipeId, cancellationToken);
             PlanValidationEngine.CanBePlanned(recipe);
-            MealPlacement.UseRecipe(meal, recipe, plan.People);
+            mealPlacement.UseRecipe(meal, recipe, plan.People);
         }
         else
         {
             var ingredients = ingredientEngine.ToMealIngredients(request.Custom!.Ingredients);
             PlanValidationEngine.CustomMeal(request.Custom.Title, ingredients);
-            MealPlacement.UseCustom(meal, request.Custom.Title.Trim(), ingredients, plan.People);
+            mealPlacement.UseCustom(meal, request.Custom.Title.Trim(), ingredients, plan.People);
         }
 
         await ReconcileAsync(plan, await inputs.SnapshotAsync(cancellationToken), cancellationToken);
@@ -126,7 +129,7 @@ internal sealed class PlanManager(
         }
 
         var from = meal.Date!.Value;
-        var swapped = MealPlacement.Move(plan, meal, request.Date);
+        var swapped = mealPlacement.Move(plan, meal, request.Date);
         await ReconcileAsync(plan, await inputs.SnapshotAsync(cancellationToken), cancellationToken);
         await messages.CommitAsync(cancellationToken);
 
@@ -167,7 +170,7 @@ internal sealed class PlanManager(
 
         await AnnounceCookingAsync(plan, meal, request.Status, cancellationToken);
         meal.Status = request.Status;
-        var stock = new PantrySnapshot(items, clock.Today(), (await advancedSettings.GetAdvancedAsync(cancellationToken)).ExpiringSoonDays);
+        var stock = items.ToPantrySnapshot(clock.Today(), (await advancedSettings.GetAdvancedAsync(cancellationToken)).ExpiringSoonDays);
         await ReconcileAsync(plan, stock, cancellationToken);
         await messages.CommitAsync(cancellationToken);
         return plan.ToResponse([]);
@@ -185,7 +188,7 @@ internal sealed class PlanManager(
         if (plan is null)
         {
             var people = (await plannerSettings.GetPlannerAsync(cancellationToken)).People;
-            plan = MealPlacement.EmptyPlan(request.WeekStart, await inputs.StyleAsync(null, cancellationToken), people, clock.GetUtcNow());
+            plan = mealPlacement.EmptyPlan(request.WeekStart, await inputs.StyleAsync(null, cancellationToken), people, clock.GetUtcNow());
             notes.Add($"Started a plan for the week of {request.WeekStart:MMMM d}.");
         }
 
@@ -193,12 +196,12 @@ internal sealed class PlanManager(
         if (request.Replaces is Guid replaces)
         {
             meal = PlanValidationEngine.MealToReplace(plan, replaces, request);
-            MealPlacement.UseRecipe(meal, recipe, plan.People);
-            MealPlacement.ChoosePortions(meal, request.Servings);
+            mealPlacement.UseRecipe(meal, recipe, plan.People);
+            mealPlacement.ChoosePortions(meal, request.Servings);
         }
         else
         {
-            meal = MealPlacement.AddRecipe(plan, recipe, request.Date, request.Slot, request.Servings);
+            meal = mealPlacement.AddRecipe(plan, recipe, request.Date, request.Slot, request.Servings);
         }
 
         await plans.SaveAsync(plan, cancellationToken);
@@ -238,7 +241,7 @@ internal sealed class PlanManager(
         using var _ = await writeLock.AcquireAsync(cancellationToken);
         var plan = await planValidation.PlanAsync(planId, cancellationToken);
         ShoppingValidationEngine.CanShopFor(plan);
-        var toBuy = plan.ShoppingItems.Where(item => !item.IsPurchased && Purchases.AtStore(item.Store, request.Store)).ToList();
+        var toBuy = plan.ShoppingItems.Where(item => !item.IsPurchased && request.Includes(item.Store)).ToList();
         foreach (var item in toBuy)
         {
             await purchases.StockAsync(item, new PurchaseDetails(request.PurchasedOn), cancellationToken);
@@ -312,7 +315,7 @@ internal sealed class PlanManager(
         MealPlan plan, PantrySnapshot stock, CancellationToken cancellationToken, IReadOnlyList<GroceryStore>? stores = null, int? maxLeftoverDays = null)
     {
         stores ??= await shoppingSettings.ListStoresAsync(cancellationToken);
-        MealPlacement.PlaceLeftovers(plan, maxLeftoverDays ?? (await plannerSettings.GetPlannerAsync(cancellationToken)).MaxLeftoverDays);
+        mealPlacement.PlaceLeftovers(plan, maxLeftoverDays ?? (await plannerSettings.GetPlannerAsync(cancellationToken)).MaxLeftoverDays);
         var list = shopping.BuildList(plan, stock, stores);
         shopping.ApplyList(plan, list);
         await plans.SaveAsync(plan, cancellationToken);
@@ -330,9 +333,13 @@ internal sealed class PlanManager(
         {
             var today = clock.Today();
             var late = meal.Date is { } day && day < today;
-            var favouredBy = meal.RecipeId is Guid recipeId
-                ? (await favourites.ListForRecipesAsync([recipeId], cancellationToken)).Select(favourite => favourite.UserName).ToList()
-                : [];
+            List<string> favouredBy = [];
+            if (meal.RecipeId is Guid recipeId)
+            {
+                var fans = await favourites.ListForRecipesAsync([recipeId], cancellationToken);
+                favouredBy = fans.Select(favourite => favourite.UserName).ToList();
+            }
+
             await messages.PublishAsync(new MealCooked(
                 plan.Id, meal.Id, meal.RecipeId, meal.Slot, meal.Title, meal.IsLeftover,
                 late ? meal.Date!.Value : today, late ? null : clock.GetUtcNow(), favouredBy));
@@ -358,7 +365,7 @@ internal sealed class PlanManager(
         {
             if (plan.Status == PlanStatus.Staged && plan.People != planner.People)
             {
-                MealPlacement.Resize(plan, planner.People);
+                mealPlacement.Resize(plan, planner.People);
             }
 
             if (plan.Id != changed?.Id)

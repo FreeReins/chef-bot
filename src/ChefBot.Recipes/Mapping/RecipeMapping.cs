@@ -1,7 +1,7 @@
 using System.Globalization;
 using ChefBot.Contracts.Messages;
 using ChefBot.Recipes.Engines;
-using ChefBot.Recipes.Engines.Transformation;
+using ChefBot.Recipes.Extensions;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Recipes.Mapping;
@@ -14,12 +14,14 @@ internal static class RecipeMapping
     /// <param name="recipe">The recipe.</param>
     /// <param name="favouredBy">Who has it as a favourite.</param>
     /// <param name="rating">The average of its reviews, or null when it has none.</param>
+    /// <param name="issues">What it is missing, from <see cref="RecipeHealthEngine.Issues"/>.</param>
     /// <param name="hasSuggestion">True when AI suggestions for it are waiting.</param>
     /// <param name="cookbookNames">Every cookbook's name, by id, to name the ones it is in.</param>
     public static RecipeResponse ToResponse(
         this Recipe recipe,
         IReadOnlyList<FavouriteResponse> favouredBy,
         RecipeRating? rating,
+        IReadOnlyList<RecipeIssue> issues,
         bool hasSuggestion = false,
         IReadOnlyDictionary<Guid, string>? cookbookNames = null)
     {
@@ -50,11 +52,11 @@ internal static class RecipeMapping
                 .Select(ingredient => new RecipeIngredientResponse(
                     Written(ingredient), ingredient.Quantity, ingredient.Unit, ingredient.DisplayName, ingredient.Note))
                 .ToList(),
-            CookingSteps.Read(recipe.Instructions, ingredients.Select(ingredient => ingredient.DisplayName).ToList()),
+            recipe.Instructions.ReadSteps(ingredients.Select(ingredient => ingredient.DisplayName).ToList()),
             favouredBy,
             rating,
             hasSuggestion,
-            RecipeHealth.Issues(recipe),
+            issues,
             CookbooksOf(recipe, cookbookNames));
     }
 
@@ -82,15 +84,20 @@ internal static class RecipeMapping
         CookbooksOf(recipe, cookbookNames));
 
     /// <summary>The cookbooks a recipe is in, by name, leaving out any that have gone.</summary>
-    public static IReadOnlyList<RecipeCookbookResponse> CookbooksOf(Recipe recipe, IReadOnlyDictionary<Guid, string>? names) =>
-        names is null
-            ? []
-            : recipe.CookbookIds
-                .Where(names.ContainsKey)
-                .Distinct()
-                .Select(id => new RecipeCookbookResponse(id, names[id]))
-                .OrderBy(cookbook => cookbook.Name, StringComparer.OrdinalIgnoreCase)
-                .ToList();
+    public static IReadOnlyList<RecipeCookbookResponse> CookbooksOf(Recipe recipe, IReadOnlyDictionary<Guid, string>? names)
+    {
+        if (names is null)
+        {
+            return [];
+        }
+
+        return recipe.CookbookIds
+            .Where(names.ContainsKey)
+            .Distinct()
+            .Select(id => new RecipeCookbookResponse(id, names[id]))
+            .OrderBy(cookbook => cookbook.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
 
     public static CookbookResponse ToResponse(this Cookbook cookbook, int recipes) =>
         new(cookbook.Id, cookbook.Name, cookbook.Description, recipes);

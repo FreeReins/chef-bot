@@ -21,18 +21,6 @@ public sealed record CatalogEntry
     [JsonPropertyName("area")]
     public StoreArea? ListedArea { get; init; }
 
-    /// <summary>Where in a store it is usually found, which the shopping list groups by.</summary>
-    [JsonIgnore]
-    public StoreArea Area => ListedArea ?? Group switch
-    {
-        IngredientGroup.Vegetable or IngredientGroup.Fruit or IngredientGroup.Herb => StoreArea.Produce,
-        IngredientGroup.Protein => StoreArea.MeatAndSeafood,
-        IngredientGroup.Dairy => StoreArea.DairyAndChilled,
-        IngredientGroup.WholeGrain => StoreArea.GrainsAndPasta,
-        IngredientGroup.Staple => StoreArea.SpicesAndBaking,
-        _ => StoreArea.Other,
-    };
-
     /// <summary>Roughly how long it keeps after purchase. Used to estimate expiration dates.</summary>
     public int? ShelfLifeDays { get; init; }
 
@@ -53,11 +41,4 @@ public sealed record CatalogEntry
     /// whole items. Null when it isn't known.
     /// </summary>
     public CatalogSize? Each { get; init; }
-
-    public bool IsFreshProduce => Group is IngredientGroup.Vegetable or IngredientGroup.Fruit or IngredientGroup.Herb;
-
-    /// <summary>True, false, or null when the ingredient has no season.</summary>
-    public bool? IsInSeason(int month) => SeasonMonths.Count == 0 ? null : SeasonMonths.Contains(month);
-
-    public bool SpoilsWithin(int days) => ShelfLifeDays is int shelfLife && shelfLife <= days;
 }

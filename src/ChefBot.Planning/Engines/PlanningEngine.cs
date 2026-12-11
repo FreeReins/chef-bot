@@ -8,7 +8,7 @@ namespace ChefBot.Planning.Engines;
 /// <summary>
 /// Plans weeks in a household's plan style: proposes dinners on its cooking days, leftover lunches, optional
 /// breakfasts, snacks, sweets and drinks, following the style's rules about recipes. Placing and sizing single meals
-/// is <see cref="MealPlacement"/>; when the weekly schedule is due is <see cref="WeeklySchedule"/>. Reads and saves nothing.
+/// is <see cref="MealPlacementEngine"/>; when the weekly schedule is due is <see cref="ScheduleEngine"/>. Reads and saves nothing.
 /// </summary>
 internal sealed class PlanningEngine(IngredientCatalog catalog, PlannerOptions options)
 {
@@ -96,7 +96,7 @@ internal sealed class PlanningEngine(IngredientCatalog catalog, PlannerOptions o
 
         foreach (var day in days)
         {
-            var date = WeekLayout.DateFor(run.Request.WeekStart, day);
+            var date = run.Request.WeekStart.DateFor(day);
             run.Plan.Meals.Add(MealPlacement.ForRecipe(picks[day], MealSlot.Dinner, date, run.Request.People));
             run.Chosen.Add(picks[day]);
         }
@@ -124,10 +124,10 @@ internal sealed class PlanningEngine(IngredientCatalog catalog, PlannerOptions o
     {
         var kept = run.Plan.Meals.Where(meal => meal.Slot == MealSlot.Breakfast).ToList();
         var keptRecipes = KeptRecipes(kept);
-        var weekdays = WeekLayout.Weekdays
-            .Where(day => kept.All(meal => meal.Date != WeekLayout.DateFor(run.Request.WeekStart, day)))
+        var weekdays = DayOfWeek.Weekdays
+            .Where(day => kept.All(meal => meal.Date != run.Request.WeekStart.DateFor(day)))
             .ToList();
-        var wanted = Math.Min(run.Style.Breakfasts, WeekLayout.Weekdays.Count);
+        var wanted = Math.Min(run.Style.Breakfasts, DayOfWeek.Weekdays.Count);
         if (weekdays.Count == 0 || wanted == 0)
         {
             return;
@@ -144,7 +144,7 @@ internal sealed class PlanningEngine(IngredientCatalog catalog, PlannerOptions o
         for (var index = 0; index < weekdays.Count; index++)
         {
             var recipe = breakfasts[index * breakfasts.Count / weekdays.Count];
-            var date = WeekLayout.DateFor(run.Request.WeekStart, weekdays[index]);
+            var date = run.Request.WeekStart.DateFor(weekdays[index]);
             var meal = MealPlacement.ForRecipe(recipe, MealSlot.Breakfast, date, run.Request.People);
             meal.IsOptional = true;
             run.Plan.Meals.Add(meal);
@@ -181,8 +181,8 @@ internal sealed class PlanningEngine(IngredientCatalog catalog, PlannerOptions o
             return;
         }
 
-        var open = WeekLayout.Weekdays
-            .Where(day => !run.Plan.Meals.Any(meal => meal.Slot == MealSlot.Lunch && meal.Date == WeekLayout.DateFor(run.Request.WeekStart, day)))
+        var open = DayOfWeek.Weekdays
+            .Where(day => !run.Plan.Meals.Any(meal => meal.Slot == MealSlot.Lunch && meal.Date == run.Request.WeekStart.DateFor(day)))
             .ToList();
 
         if (open.Count > 0)
@@ -302,9 +302,12 @@ internal sealed class PlanningEngine(IngredientCatalog catalog, PlannerOptions o
         where TSlot : notnull
     {
         var filter = new Filter(rule, matches, run.Request.Fans);
-        var eligible = matches && rule.Match == RecipeMatchKind.Favourite
-            ? pool.Where(recipe => !run.Request.RecentRecipeIds.Contains(recipe.Id)).ToList()
-            : pool;
+        var eligible = pool;
+        if (matches && rule.Match == RecipeMatchKind.Favourite)
+        {
+            eligible = pool.Where(recipe => !run.Request.RecentRecipeIds.Contains(recipe.Id)).ToList();
+        }
+
         count = Math.Min(count, eligible.Count(filter.Allows));
         if (count <= 0)
         {

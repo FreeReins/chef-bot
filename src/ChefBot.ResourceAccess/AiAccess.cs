@@ -22,10 +22,15 @@ namespace ChefBot.ResourceAccess;
 /// </summary>
 internal sealed partial class AiAccess(HttpClient http, ILogger<AiAccess> logger) : IAiAccess
 {
-    public Task<string> AskAsync(AiModel model, AiQuestion question, CancellationToken cancellationToken) =>
-        model.Provider == AiProvider.Anthropic
-            ? new AnthropicModelClient(http, logger).AskAsync(model, question, cancellationToken)
-            : AskOpenAiAsync(model, question, cancellationToken);
+    public Task<string> AskAsync(AiModel model, AiQuestion question, CancellationToken cancellationToken)
+    {
+        if (model.Provider == AiProvider.Anthropic)
+        {
+            return new AnthropicModelClient(http, logger).AskAsync(model, question, cancellationToken);
+        }
+
+        return AskOpenAiAsync(model, question, cancellationToken);
+    }
 
     /// <summary>The first JSON object in a model's answer, without any ```json fence or words around it.</summary>
     /// <exception cref="AiUnavailableException">There is no JSON object in the answer.</exception>

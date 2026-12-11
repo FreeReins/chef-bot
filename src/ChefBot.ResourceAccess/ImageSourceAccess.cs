@@ -5,12 +5,12 @@ using ChefBot.Utilities;
 namespace ChefBot.ResourceAccess;
 
 /// <inheritdoc cref="IImageSourceAccess"/>
-/// <remarks>Its <see cref="HttpClient"/> uses <see cref="PublicWeb.Handler"/>, set up in <c>CoreRegistration</c>.</remarks>
+/// <remarks>Its <see cref="HttpClient"/> uses <see cref="PublicWebExtensions.OnlyToPublicWeb"/>, set up in <c>CoreRegistration</c>.</remarks>
 internal sealed class ImageSourceAccess(HttpClient http) : IImageSourceAccess
 {
     public async Task<byte[]> DownloadAsync(string url, int maxBytes, CancellationToken cancellationToken)
     {
-        if (!WebAddress.IsHttp(url))
+        if (!url.IsHttpAddress())
         {
             throw new RecipeSourceException($"The photo address {url} isn't a web address.");
         }
@@ -35,7 +35,7 @@ internal sealed class ImageSourceAccess(HttpClient http) : IImageSourceAccess
 
             return copy.ToArray();
         }
-        catch (HttpRequestException exception) when (PublicWeb.Refusal(exception) is { } refusal)
+        catch (HttpRequestException exception) when (exception.PublicWebRefusal() is { } refusal)
         {
             throw refusal;
         }

@@ -26,6 +26,8 @@ public static class RecipesRegistration
         services.AddSingleton<TransformationEngine>();
         services.AddSingleton<HistoryEngine>();
         services.AddSingleton<AchievementEngine>();
+        services.AddSingleton<RecipeHealthEngine>();
+        services.AddSingleton<RecipePhotoEngine>();
         // Reads through the accessors, so it lives per request.
         services.AddScoped<RecipeValidationEngine>();
 

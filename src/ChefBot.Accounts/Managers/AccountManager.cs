@@ -25,7 +25,12 @@ internal sealed class AccountManager(
 {
     public async Task<SessionResponse> DescribeSessionAsync(Guid? userId, CancellationToken cancellationToken)
     {
-        var user = userId is Guid id ? await accounts.FindUserAsync(id, cancellationToken) : null;
+        UserAccount? user = null;
+        if (userId is Guid id)
+        {
+            user = await accounts.FindUserAsync(id, cancellationToken);
+        }
+
         return new SessionResponse(!await accounts.AnyUsersAsync(cancellationToken), user?.ToResponse());
     }
 
@@ -48,7 +53,7 @@ internal sealed class AccountManager(
         var password = request.Password ?? string.Empty;
         var rules = await securitySettings.GetSecurityAsync(cancellationToken);
         var refused = new NotSignedInException(security.RefusedMessage(rules));
-        var user = await accounts.FindUserByUsernameAsync(Usernames.Normalize(request.Username), cancellationToken);
+        var user = await accounts.FindUserByUsernameAsync(request.Username.NormalizeUsername(), cancellationToken);
         if (user is null)
         {
             passwords.VerifyNothing(password);
@@ -101,7 +106,12 @@ internal sealed class AccountManager(
     public async Task<LinkDetails> DescribeLinkAsync(string token, CancellationToken cancellationToken)
     {
         var link = await UsableLinkAsync(token, purpose: null, cancellationToken);
-        var user = link.UserId is Guid userId ? await accounts.FindUserAsync(userId, cancellationToken) : null;
+        UserAccount? user = null;
+        if (link.UserId is Guid userId)
+        {
+            user = await accounts.FindUserAsync(userId, cancellationToken);
+        }
+
         return new LinkDetails(link.Purpose, user?.Username, link.ExpiresAt);
     }
 
@@ -187,8 +197,13 @@ internal sealed class AccountManager(
 
     public async Task<IssuedLink?> CreateRecoveryLinkAsync(string username, CancellationToken cancellationToken)
     {
-        var user = await accounts.FindUserByUsernameAsync(Usernames.Normalize(username), cancellationToken);
-        return user is null ? null : await IssueResetAsync(user, createdByUserId: null, cancellationToken);
+        var user = await accounts.FindUserByUsernameAsync(username.NormalizeUsername(), cancellationToken);
+        if (user is null)
+        {
+            return null;
+        }
+
+        return await IssueResetAsync(user, createdByUserId: null, cancellationToken);
     }
 
     public Task<IssuedLink> CreateInviteAsync(Guid actingUserId, CancellationToken cancellationToken) =>
@@ -285,9 +300,11 @@ internal sealed class AccountManager(
     /// <exception cref="NotFoundException">The link was never valid, was already used, was replaced or has expired.</exception>
     private async Task<AccessLink> UsableLinkAsync(string token, LinkPurpose? purpose, CancellationToken cancellationToken)
     {
-        var link = string.IsNullOrWhiteSpace(token)
-            ? null
-            : await accounts.FindLinkByTokenHashAsync(security.HashToken(token), cancellationToken);
+        AccessLink? link = null;
+        if (!string.IsNullOrWhiteSpace(token))
+        {
+            link = await accounts.FindLinkByTokenHashAsync(security.HashToken(token), cancellationToken);
+        }
 
         Rule.Found(security.IsUsable(link, purpose, clock.GetUtcNow()), "This link can't be used any more. Ask for a new one.");
         return link!;

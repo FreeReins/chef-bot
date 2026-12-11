@@ -74,7 +74,7 @@ internal sealed class PlanValidationEngine(IPlanAccess plans, ICookbookAccess co
             $"Choose a day for this {request.Slot.ToString().ToLowerInvariant()}.");
 
         Rule.Require(
-            request.Date is not (DateOnly date) || date >= request.WeekStart && date <= WeekLayout.WeekEnd(request.WeekStart),
+            request.Date is not (DateOnly date) || date >= request.WeekStart && date <= request.WeekStart.WeekEnd(),
             "Choose a day inside the plan's week.");
 
         Rule.Require(request.Servings is not (< 1 or > MaxServings), $"Make it for between 1 and {MaxServings} servings.");
@@ -113,7 +113,7 @@ internal sealed class PlanValidationEngine(IPlanAccess plans, ICookbookAccess co
             $"{meal.Title} is already marked as {meal.Status.ToString().ToLowerInvariant()}. Undo that first to move it.");
 
         Rule.Require(
-            date >= plan.WeekStart && date <= WeekLayout.WeekEnd(plan.WeekStart),
+            date >= plan.WeekStart && date <= plan.WeekStart.WeekEnd(),
             "Meals can only move to another day of the same week.");
 
         var other = plan.Meals.FirstOrDefault(other => other.Id != meal.Id && other.Slot == meal.Slot && other.Date == date && !other.IsLeftover);
@@ -216,11 +216,16 @@ internal sealed class PlanValidationEngine(IPlanAccess plans, ICookbookAccess co
     }
 
     /// <summary>The household's style with this id, or null to use the default.</summary>
-    public static PlanStyle? StyleWithId(IReadOnlyList<PlanStyle> styles, IReadOnlyList<PlanStyle> starters, Guid? id) =>
-        id is not Guid wanted
-            ? null
-            : styles.Concat(starters).FirstOrDefault(style => style.Id == wanted)
-              .OrNotFound("That plan style no longer exists. Reload the page and choose another.");
+    public static PlanStyle? StyleWithId(IReadOnlyList<PlanStyle> styles, IReadOnlyList<PlanStyle> starters, Guid? id)
+    {
+        if (id is not Guid wanted)
+        {
+            return null;
+        }
+
+        return styles.Concat(starters).FirstOrDefault(style => style.Id == wanted)
+            .OrNotFound("That plan style no longer exists. Reload the page and choose another.");
+    }
 
     /// <summary>
     /// Checks that the plan styles' cookbook rules name cookbooks that exist, so a rule never quietly matches nothing.

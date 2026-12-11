@@ -2,6 +2,7 @@ using ChefBot.Api.Https;
 using ChefBot.Api.Live;
 using ChefBot.Api.Logging;
 using ChefBot.Api.Messaging;
+using ChefBot.Contracts.Messages;
 using ChefBot.Contracts.Services;
 using ChefBot.Core;
 using JasperFx;
@@ -116,9 +117,11 @@ public static class ServiceRegistration
             options.Events.OnValidatePrincipal = async context =>
             {
                 var accounts = context.HttpContext.RequestServices.GetRequiredService<IAccountManager>();
-                var session = Sessions.UserId(context.Principal) is Guid userId
-                    ? await accounts.FindSessionAsync(userId, context.HttpContext.RequestAborted)
-                    : null;
+                SessionInfo? session = null;
+                if (Sessions.UserId(context.Principal) is Guid userId)
+                {
+                    session = await accounts.FindSessionAsync(userId, context.HttpContext.RequestAborted);
+                }
 
                 if (!Sessions.IsCurrent(context.Principal, session))
                 {

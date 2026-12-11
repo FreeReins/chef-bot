@@ -15,6 +15,9 @@ only Podman or Docker is needed:
 | `postgres` | Installs PostgreSQL 17 from PostgreSQL's apt repository, so the server can be copied out without the package's dependencies (LLVM, Perl, systemd) |
 | `final` | The runtime image: the app, the page in `wwwroot/`, the docs in `wwwroot/help/`, the PostgreSQL server in `/usr/lib/postgresql/17`, and `tini` as process 1, running as user 1654 with everything it keeps in `/data` |
 
+The `build` stage copies each project's `.csproj` before the source, so restoring is cached. A new project needs a
+line there as well as in `ChefBot.slnx`.
+
 `deploy/podman/install.sh --build` builds the image as `localhost/chefbot:latest`. While developing, run the tests
 with `dotnet run --project tests/ChefBot.Core.Tests` instead: it's much faster.
 

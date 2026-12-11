@@ -4,7 +4,6 @@ using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using ChefBot.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Messages;
-using static ChefBot.Recipes.Engines.Transformation.JsonValues;
 
 namespace ChefBot.Recipes.Engines.Transformation;
 
@@ -30,18 +29,18 @@ internal sealed partial class SchemaRecipe
     public static IEnumerable<JsonElement> Entries(JsonElement root) => root.ValueKind switch
     {
         JsonValueKind.Array => root.EnumerateArray().SelectMany(Entries),
-        JsonValueKind.Object when Property(root, "recipes") is { ValueKind: JsonValueKind.Array } list => Entries(list),
-        JsonValueKind.Object when Property(root, "@graph") is { ValueKind: JsonValueKind.Array } graph =>
+        JsonValueKind.Object when root.Property("recipes") is { ValueKind: JsonValueKind.Array } list => Entries(list),
+        JsonValueKind.Object when root.Property("@graph") is { ValueKind: JsonValueKind.Array } graph =>
             graph.EnumerateArray().Where(IsSchemaRecipe),
-        JsonValueKind.Object when Property(root, "@type") is not null && !IsSchemaRecipe(root) =>
-            Property(root, "mainEntity") is { } main ? Entries(main) : [],
+        JsonValueKind.Object when root.Property("@type") is not null && !IsSchemaRecipe(root) =>
+            root.Property("mainEntity") is { } main ? Entries(main) : [],
         JsonValueKind.Object => [root],
         _ => [],
     };
 
     /// <summary>Whether an object's <c>@type</c> is, or includes, <c>Recipe</c>.</summary>
     public static bool IsSchemaRecipe(JsonElement element) =>
-        Property(element, "@type") is { } type && Strings(type).Any(t => t.Equals("Recipe", StringComparison.OrdinalIgnoreCase));
+        element.Property("@type") is { } type && Strings(type).Any(t => t.Equals("Recipe", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// The first recipe a web page describes in schema.org terms: in its JSON-LD scripts, or else in microdata
@@ -55,7 +54,7 @@ internal sealed partial class SchemaRecipe
         var fromJsonLd = page.QuerySelectorAll("script[type='application/ld+json' i]")
             .Select(script => FirstIn(script.TextContent, words))
             .FirstOrDefault(recipe => recipe is not null);
-        var found = fromJsonLd ?? Microdata.Recipes(page).Select(json => FirstIn(json, words)).FirstOrDefault(recipe => recipe is not null);
+        var found = fromJsonLd ?? page.MicrodataRecipes().Select(json => FirstIn(json, words)).FirstOrDefault(recipe => recipe is not null);
         return found is null ? null : CleanPageText(found);
     }
 
@@ -78,15 +77,18 @@ internal sealed partial class SchemaRecipe
     {
         if (entry.ValueKind != JsonValueKind.Object) return null;
 
-        var name = Text(Property(entry, "name"))?.Trim();
-        var ingredients = (Property(entry, "ingredients") ?? Property(entry, "recipeIngredient")) is { ValueKind: JsonValueKind.Array } list
-            ? list.EnumerateArray().Select(IngredientLine).Where(line => !string.IsNullOrWhiteSpace(line)).Select(line => line!.Trim()).ToList()
-            : [];
+        var name = entry.Property("name").Text()?.Trim();
+        List<string> ingredients = [];
+        if ((entry.Property("ingredients") ?? entry.Property("recipeIngredient")) is { ValueKind: JsonValueKind.Array } list)
+        {
+            ingredients = list.EnumerateArray().Select(IngredientLine).Where(line => !string.IsNullOrWhiteSpace(line)).Select(line => line!.Trim()).ToList();
+        }
+
         if (string.IsNullOrEmpty(name) || ingredients.Count == 0) return null;
 
-        var labels = LabelFields.Select(field => Property(entry, field)).OfType<JsonElement>().SelectMany(Labels).ToList();
+        var labels = LabelFields.Select(field => entry.Property(field)).OfType<JsonElement>().SelectMany(Labels).ToList();
         var (course, isSlowCooker) = RecipeClassifier.Classify(name, labels, words);
-        if (Text(Property(entry, "course")) is { } written && Enum.TryParse<RecipeCourse>(written.Trim(), ignoreCase: true, out var chosen))
+        if (entry.Property("course").Text() is { } written && Enum.TryParse<RecipeCourse>(written.Trim(), ignoreCase: true, out var chosen))
         {
             course = chosen;
 
@@ -95,38 +97,46 @@ internal sealed partial class SchemaRecipe
             labels.RemoveAll(label => label.Trim().Equals(chosen.ToString(), StringComparison.OrdinalIgnoreCase));
         }
 
-        if (Property(entry, "isSlowCooker") is { ValueKind: JsonValueKind.True or JsonValueKind.False } flag)
+        if (entry.Property("isSlowCooker") is { ValueKind: JsonValueKind.True or JsonValueKind.False } flag)
         {
             isSlowCooker = flag.GetBoolean();
         }
 
-        var yieldValue = Property(entry, "yield") ?? Property(entry, "recipeYield");
-        var servings = PositiveAmount(Property(entry, "servings") ?? Property(entry, "recipeServings") ?? yieldValue);
+        var yieldValue = entry.Property("yield") ?? entry.Property("recipeYield");
+        var servings = (entry.Property("servings") ?? entry.Property("recipeServings") ?? yieldValue).PositiveAmount();
         return new RecipeText(
             name,
             course,
             ingredients,
             isSlowCooker,
             servings,
-            Description: Tidy(Text(Property(entry, "description"))),
-            Instructions: TextList(Property(entry, "instructions") ?? Property(entry, "recipeInstructions")),
-            PrepMinutes: Minutes(Property(entry, "prepTime")),
-            CookMinutes: Minutes(Property(entry, "cookTime") ?? Property(entry, "performTime")),
-            TotalMinutes: Minutes(Property(entry, "totalTime")),
-            SourceUrl: Tidy(Text(Property(entry, "sourceUrl") ?? Property(entry, "orgURL") ?? Property(entry, "url"))),
-            Author: NameList(Property(entry, "author")),
+            Description: entry.Property("description").Text().Tidy(),
+            Instructions: (entry.Property("instructions") ?? entry.Property("recipeInstructions")).TextList(),
+            PrepMinutes: entry.Property("prepTime").Minutes(),
+            CookMinutes: (entry.Property("cookTime") ?? entry.Property("performTime")).Minutes(),
+            TotalMinutes: entry.Property("totalTime").Minutes(),
+            SourceUrl: ((entry.Property("sourceUrl") ?? entry.Property("orgURL") ?? entry.Property("url")).Text()).Tidy(),
+            Author: entry.Property("author").NameList(),
             YieldText: YieldText(yieldValue),
-            Notes: Notes(Property(entry, "notes")),
+            Notes: Notes(entry.Property("notes")),
             Tags: labels.Select(label => label.Trim()).Where(label => label.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
-            ImageUrls: ImageUrls(Property(entry, "images") ?? Property(entry, "image")));
+            ImageUrls: (entry.Property("images") ?? entry.Property("image")).ImageUrls());
     }
 
     /// <summary>
     /// Text as a web page means it to read: HTML entities such as <c>&amp;amp;</c> decoded, tags removed and runs of
     /// white space made one space. Null when nothing is left.
     /// </summary>
-    public static string? PageText(string? text) =>
-        text is null ? null : Tidy(Spaces().Replace(WebUtility.HtmlDecode(HtmlTag().Replace(text, " ")), " "));
+    public static string? PageText(string? text)
+    {
+        if (text is null)
+        {
+            return null;
+        }
+
+        var decoded = WebUtility.HtmlDecode(HtmlTag().Replace(text, " "));
+        return Spaces().Replace(decoded, " ").Tidy();
+    }
 
     /// <summary>The recipe with every piece of text passed through <see cref="PageText"/>.</summary>
     private static RecipeText CleanPageText(RecipeText recipe)
@@ -152,24 +162,24 @@ internal sealed partial class SchemaRecipe
         var text = value switch
         {
             { ValueKind: JsonValueKind.String } words => words.GetString(),
-            { ValueKind: JsonValueKind.Array } list => list.EnumerateArray().Select(item => Text(item)).LastOrDefault(item => !string.IsNullOrWhiteSpace(item)),
+            { ValueKind: JsonValueKind.Array } list => list.EnumerateArray().Select(item => item.Text()).LastOrDefault(item => !string.IsNullOrWhiteSpace(item)),
             _ => null,
         };
-        return YieldWords(text);
+        return text.YieldWords();
     }
 
     /// <summary>Notes as one text: a string, or Mealie's list of <c>{ title, text }</c>, one note per paragraph.</summary>
     private static string? Notes(JsonElement? value) => value switch
     {
-        { ValueKind: JsonValueKind.String } text => Tidy(text.GetString()),
-        { ValueKind: JsonValueKind.Array } list => Tidy(string.Join("\n\n", list.EnumerateArray().Select(Note).Where(note => note.Length > 0))),
+        { ValueKind: JsonValueKind.String } text => text.GetString().Tidy(),
+        { ValueKind: JsonValueKind.Array } list => (string.Join("\n\n", list.EnumerateArray().Select(Note).Where(note => note.Length > 0))).Tidy(),
         _ => null,
     };
 
     private static string Note(JsonElement note) => note.ValueKind switch
     {
         JsonValueKind.String => note.GetString()?.Trim() ?? string.Empty,
-        JsonValueKind.Object => string.Join(": ", new[] { Text(Property(note, "title")), Text(Property(note, "text")) }
+        JsonValueKind.Object => string.Join(": ", new[] { note.Property("title").Text(), note.Property("text").Text() }
             .Select(part => part?.Trim()).Where(part => !string.IsNullOrEmpty(part))),
         _ => string.Empty,
     };
@@ -178,7 +188,7 @@ internal sealed partial class SchemaRecipe
     private static string? IngredientLine(JsonElement item) => item.ValueKind switch
     {
         JsonValueKind.String => item.GetString(),
-        JsonValueKind.Object => IngredientTextFields.Select(field => Text(Property(item, field))).FirstOrDefault(t => !string.IsNullOrWhiteSpace(t)),
+        JsonValueKind.Object => IngredientTextFields.Select(field => item.Property(field).Text()).FirstOrDefault(t => !string.IsNullOrWhiteSpace(t)),
         _ => null,
     };
 
@@ -187,7 +197,7 @@ internal sealed partial class SchemaRecipe
     {
         JsonValueKind.String => (value.GetString() ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
         JsonValueKind.Array => value.EnumerateArray().SelectMany(Labels),
-        JsonValueKind.Object when Text(Property(value, "name")) is { } named => [named],
+        JsonValueKind.Object when value.Property("name").Text() is { } named => [named],
         _ => [],
     };
 

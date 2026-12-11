@@ -1,8 +1,9 @@
 using System.Globalization;
 using ChefBot.Contracts.Messages;
-using ChefBot.Planning.Engines.Contracts;
 using ChefBot.Engines;
 using ChefBot.Engines.Contracts.Messages;
+using ChefBot.Planning.Engines.Contracts;
+using ChefBot.Planning.Extensions;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;
 
@@ -53,7 +54,7 @@ internal sealed class ShoppingEngine(IngredientCatalog catalog)
 
             if (toBuy is decimal amount)
             {
-                (toBuy, unit) = Units.Readable(amount, unit);
+                (toBuy, unit) = amount.ToReadableAmount(unit);
             }
 
             items.Add(new ShoppingItem
@@ -156,7 +157,7 @@ internal sealed class ShoppingEngine(IngredientCatalog catalog)
     /// <summary>The ingredients view: what each meal needs, where it comes from, and what the pantry holds.</summary>
     public IngredientOverview BuildOverview(MealPlan plan, IReadOnlyList<PantryItem> pantryItems, DateOnly today, int expiringSoonDays)
     {
-        var pantry = new PantrySnapshot(pantryItems, today, expiringSoonDays);
+        var pantry = pantryItems.ToPantrySnapshot(today, expiringSoonDays);
         var lines = new List<OverviewLine>();
         var mealsByKey = new Dictionary<string, IReadOnlyList<PlannedMeal>>(StringComparer.Ordinal);
 
@@ -200,7 +201,7 @@ internal sealed class ShoppingEngine(IngredientCatalog catalog)
             // What is still to take, in the recipe's unit.
             var remaining = use.Quantity ?? 0m;
             var matches = pantry
-                .Where(item => item.Quantity > 0m && item.Key == use.Ingredient.Key && Units.Comparable(item.Unit, use.Unit))
+                .Where(item => item.Quantity > 0m && item.Key == use.Ingredient.Key && item.Unit.IsComparableUnit(use.Unit))
                 .OrderBy(item => item.ExpiresOn ?? DateOnly.MaxValue)
                 .ToList();
 
@@ -211,10 +212,10 @@ internal sealed class ShoppingEngine(IngredientCatalog catalog)
                     break;
                 }
 
-                Units.TryConvert(remaining, use.Unit, item.Unit, out var wanted);
+                remaining.TryConvertUnit(use.Unit, item.Unit, out var wanted);
                 var taken = Math.Min(item.Quantity!.Value, wanted);
                 item.Quantity -= taken;
-                remaining = Units.TryConvert(wanted - taken, item.Unit, use.Unit, out var left) ? left : 0m;
+                remaining = (wanted - taken).TryConvertUnit(item.Unit, use.Unit, out var left) ? left : 0m;
                 if (item.Quantity <= 0m)
                 {
                     finished.Add(item);

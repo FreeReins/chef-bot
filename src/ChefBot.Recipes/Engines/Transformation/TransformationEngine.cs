@@ -107,7 +107,7 @@ internal sealed class TransformationEngine(
     public static RecipeExportFile ExportFile(Recipe recipe, RecipeExportFormat format)
     {
         var (extension, type) = FileType(format);
-        var data = format == RecipeExportFormat.Json ? SchemaRecipeWriter.Write(recipe) : Readable([recipe], format);
+        var data = format == RecipeExportFormat.Json ? recipe.ToSchemaJson() : Readable([recipe], format);
         return new RecipeExportFile($"{FileSlug(recipe.Name)}.{extension}", type, data);
     }
 
@@ -123,7 +123,7 @@ internal sealed class TransformationEngine(
     {
         var (extension, type) = FileType(format);
         var ordered = recipes.OrderBy(recipe => recipe.Name, StringComparer.OrdinalIgnoreCase).ToList();
-        var data = format == RecipeExportFormat.Json ? SchemaRecipeWriter.Write(ordered) : Readable(ordered, format);
+        var data = format == RecipeExportFormat.Json ? ordered.ToSchemaJson() : Readable(ordered, format);
         return new RecipeExportFile($"{fileName}.{extension}", type, data);
     }
 
@@ -139,9 +139,9 @@ internal sealed class TransformationEngine(
     /// <summary>Recipes as a file to read rather than import.</summary>
     private static byte[] Readable(IReadOnlyList<Recipe> recipes, RecipeExportFormat format) => format switch
     {
-        RecipeExportFormat.Pdf => RecipePdfWriter.Write(recipes),
-        RecipeExportFormat.Markdown => RecipeMarkdownWriter.Write(recipes),
-        _ => RecipeTextWriter.Write(recipes),
+        RecipeExportFormat.Pdf => recipes.ToPdfFile(),
+        RecipeExportFormat.Markdown => recipes.ToMarkdownFile(),
+        _ => recipes.ToTextFile(),
     };
 
     /// <summary>A name as a file name: "Slaw Fish Tacos!" is "slaw-fish-tacos". Letters in any alphabet stay.</summary>
@@ -228,7 +228,7 @@ internal sealed class TransformationEngine(
     {
         var wanted = urls
             .Select(url => url?.Trim() ?? string.Empty)
-            .Where(WebAddress.IsHttp)
+            .Where(address => address.IsHttpAddress())
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
@@ -271,7 +271,7 @@ internal sealed class TransformationEngine(
         var changed = false;
         foreach (var ingredient in recipe.Ingredients.Where(ingredient => !string.IsNullOrWhiteSpace(ingredient.Text)))
         {
-            var identity = catalog.Identify(IngredientLineParser.Parse(ingredient.Text).Name);
+            var identity = catalog.Identify(ingredient.Text.ParseIngredientLine().Name);
             if (identity.Key != ingredient.Key || identity.CatalogName != ingredient.CatalogName || identity.DisplayName != ingredient.DisplayName)
             {
                 (ingredient.Key, ingredient.CatalogName, ingredient.DisplayName) = (identity.Key, identity.CatalogName, identity.DisplayName);
@@ -300,7 +300,7 @@ internal sealed class TransformationEngine(
 
     private RecipeIngredient FromLine(string line)
     {
-        var parsed = IngredientLineParser.Parse(line);
+        var parsed = line.ParseIngredientLine();
         var ingredient = Create(parsed.Name, parsed.Quantity, parsed.Unit);
         ingredient.Text = line.Trim();
         return ingredient;
@@ -315,7 +315,7 @@ internal sealed class TransformationEngine(
             CatalogName = identity.CatalogName,
             DisplayName = identity.DisplayName,
             Quantity = quantity,
-            Unit = Units.Normalize(unit),
+            Unit = unit.NormalizeUnit(),
         };
     }
 
