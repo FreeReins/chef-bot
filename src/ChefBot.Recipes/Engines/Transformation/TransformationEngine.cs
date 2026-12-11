@@ -17,6 +17,9 @@ internal sealed class TransformationEngine(
     IEnumerable<IRecipeFileFormat> formats,
     IEnumerable<IRecipePageReader> pageReaders)
 {
+    /// <summary>How many of a recipe page's photo addresses are kept: the cover and the copies to try in its place.</summary>
+    public const int MaxPhotoCandidates = 3;
+
     /// <summary>Every kind of file that can be imported.</summary>
     public IReadOnlyList<IRecipeFileFormat> Formats { get; } = formats.ToList();
 
@@ -32,7 +35,8 @@ internal sealed class TransformationEngine(
     /// <summary>
     /// Reads the recipe on a downloaded page with the reader chosen for its address. The recipe's source is the
     /// address that was given, without any <c>#fragment</c>. Only the page's first usable photo is kept, made absolute:
-    /// sites list the same photo in several sizes and crops, so one link gives one photo.
+    /// sites list the same photo in several sizes and crops, so one link gives one photo. The next few addresses are
+    /// kept as its alternates, to try when the first is too large to keep.
     /// </summary>
     /// <param name="reader">The reader chosen for the address.</param>
     /// <param name="url">The address that was given.</param>
@@ -50,9 +54,10 @@ internal sealed class TransformationEngine(
             .Select(image => Uri.TryCreate(page.Address, image, out var absolute) ? absolute : null)
             .Where(image => image is not null && (image.Scheme == Uri.UriSchemeHttp || image.Scheme == Uri.UriSchemeHttps))
             .Select(image => image!.AbsoluteUri)
-            .Take(1)
+            .Distinct(StringComparer.Ordinal)
+            .Take(MaxPhotoCandidates)
             .ToList();
-        return recipe with { SourceUrl = SourceAddress(url), ImageUrls = images };
+        return recipe with { SourceUrl = SourceAddress(url), ImageUrls = images.Take(1).ToList(), AlternateImageUrls = images.Skip(1).ToList() };
     }
 
     /// <summary>A page address as recipes keep it: absolute, without a <c>#fragment</c>.</summary>
@@ -190,6 +195,26 @@ internal sealed class TransformationEngine(
         {
             ReplaceImageSources(recipe, text.ImageUrls);
         }
+    }
+
+    /// <summary>
+    /// The addresses to try in place of the recipe's cover when it is too large to keep, by the cover's address, for
+    /// <see cref="FetchRecipeImages"/>. Empty unless the text's cover is waiting to be downloaded and has alternates.
+    /// </summary>
+    public static IReadOnlyDictionary<string, IReadOnlyList<string>> PhotoAlternates(RecipeText text, Recipe recipe)
+    {
+        var cover = text.ImageUrls?.FirstOrDefault()?.Trim();
+        var alternates = (text.AlternateImageUrls ?? [])
+            .Select(url => url?.Trim() ?? string.Empty)
+            .Where(address => address.IsHttpAddress() && address != cover)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        if (cover is null || alternates.Count == 0 || !PendingImages(recipe).Any(image => image.SourceUrl == cover))
+        {
+            return new Dictionary<string, IReadOnlyList<string>>();
+        }
+
+        return new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [cover] = alternates };
     }
 
     /// <summary>The recipe's photos that are waiting to be downloaded.</summary>

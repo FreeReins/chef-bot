@@ -45,15 +45,10 @@ internal sealed class RecipeImportManager(
         var problems = new List<string>();
         foreach (var image in TransformationEngine.PendingImages(recipe))
         {
-            try
+            var alternates = command.Alternates?.GetValueOrDefault(image.SourceUrl!) ?? [];
+            if (await DownloadImageAsync(image, alternates, cancellationToken) is { } reasons)
             {
-                var data = await images.DownloadAsync(image.SourceUrl!, RecipeValidationEngine.MaxImageBytes, cancellationToken);
-                image.ContentType = RecipeValidationEngine.Image(data);
-                await recipes.SaveImageFileAsync(new RecipeImageFile(image.Id, image.ContentType, data), cancellationToken);
-            }
-            catch (Exception exception) when (exception is RecipeSourceException or RuleViolationException)
-            {
-                problems.Add($"A photo of {recipe.Name} from {image.SourceUrl} wasn't kept: {exception.Message}");
+                problems.Add($"A photo of {recipe.Name} wasn't kept: {string.Join(" ", reasons)}");
             }
         }
 
@@ -113,7 +108,7 @@ internal sealed class RecipeImportManager(
         var recipe = new Recipe { CookbookIds = cookbookIds };
         transformation.ApplyText(text, recipe, clock.GetUtcNow());
         await recipes.SaveAsync(recipe, cancellationToken);
-        await RequestImagesAsync(recipe);
+        await RequestImagesAsync(recipe, TransformationEngine.PhotoAlternates(text, recipe));
         await messages.CommitAsync(cancellationToken, Added([recipe.Id]));
         return new WebImportResponse(recipe.ToResponse([], null, recipeHealth.Issues(recipe), cookbookNames: await cookbooks.CookbookNamesAsync(cancellationToken)), reader.Name);
     }
@@ -308,12 +303,47 @@ internal sealed class RecipeImportManager(
         return new RecipeImageFile(image.Id, contentType, data);
     }
 
-    /// <summary>Asks for the recipe's photos to be downloaded once this change is saved, when it has any waiting.</summary>
-    private async Task RequestImagesAsync(Recipe recipe)
+    /// <summary>
+    /// Downloads a waiting photo and stores it. Only a file too large to keep moves on to the next of
+    /// <paramref name="alternates"/>: other failures stop, so the cover isn't swapped for a passing fault.
+    /// </summary>
+    /// <returns>Null when the photo was kept, otherwise what went wrong with each address tried.</returns>
+    private async Task<IReadOnlyList<string>?> DownloadImageAsync(RecipeImage image, IReadOnlyList<string> alternates, CancellationToken cancellationToken)
+    {
+        var reasons = new List<string>();
+        foreach (var url in (string[])[image.SourceUrl!, .. alternates])
+        {
+            try
+            {
+                var data = await images.DownloadAsync(url, RecipeValidationEngine.MaxImageBytes, cancellationToken);
+                if (RecipeValidationEngine.ImageTooLarge(data))
+                {
+                    reasons.Add($"{url} is larger than {RecipeValidationEngine.MaxImageBytes / 1024 / 1024} MB.");
+                    continue;
+                }
+
+                var contentType = RecipeValidationEngine.Image(data);
+                await recipes.SaveImageFileAsync(new RecipeImageFile(image.Id, contentType, data), cancellationToken);
+                image.ContentType = contentType;
+                image.SourceUrl = url;
+                return null;
+            }
+            catch (Exception exception) when (exception is RecipeSourceException or RuleViolationException)
+            {
+                reasons.Add($"{url}: {exception.Message}");
+                break;
+            }
+        }
+
+        return reasons;
+    }
+
+    /// <summary>Asks for the recipe's photos, with any alternates by address, to be downloaded once this change is saved.</summary>
+    private async Task RequestImagesAsync(Recipe recipe, IReadOnlyDictionary<string, IReadOnlyList<string>>? alternates = null)
     {
         if (TransformationEngine.PendingImages(recipe).Count > 0)
         {
-            await messages.PublishAsync(new FetchRecipeImages(recipe.Id));
+            await messages.PublishAsync(new FetchRecipeImages(recipe.Id, alternates is { Count: > 0 } ? alternates : null));
         }
     }
 

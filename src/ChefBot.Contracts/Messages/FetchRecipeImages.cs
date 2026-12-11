@@ -7,5 +7,9 @@ namespace ChefBot.Contracts.Messages;
 /// import is saved; handled by calling <see cref="Services.IRecipeImportManager.FetchImagesAsync"/>.
 /// </summary>
 /// <param name="RecipeId">The recipe whose photos to download.</param>
+/// <param name="Alternates">
+/// Other addresses for a waiting photo, by the photo's own address, tried in order when it is too large to keep. A
+/// recipe page often lists the same photo in several sizes. Null or empty for none.
+/// </param>
 [MessageIdentity("chefbot.fetch-recipe-images.v1")]
-public sealed record FetchRecipeImages(Guid RecipeId);
+public sealed record FetchRecipeImages(Guid RecipeId, IReadOnlyDictionary<string, IReadOnlyList<string>>? Alternates = null);

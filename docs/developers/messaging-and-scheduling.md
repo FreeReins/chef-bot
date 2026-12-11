@@ -31,7 +31,7 @@ gets a `.v2` identity.
 | `AchievementsUnlockedNotificationHandler` | `AchievementsUnlocked` | Sends the achievement notification |
 | `PlanStagedNotificationHandler` | `PlanStaged` | Sends "a new plan is ready" |
 | `PlanStagedInboxHandler` | `PlanStaged` | Tells everyone in their inbox when the weekly schedule staged a plan (`INotificationManager.AnnouncePlanStagedAsync`). Plans staged by a person are left out |
-| `FetchRecipeImagesHandler` | `FetchRecipeImages` | Downloads imported photos |
+| `FetchRecipeImagesHandler` | `FetchRecipeImages` | Downloads imported photos, trying the alternate addresses the message carries for one over 5 MB |
 | `SuggestRecipeDetailsHandler` | `SuggestRecipeDetails` | Asks the AI model what one recipe is missing, for the library sweep (`IRecipeManager.SuggestDetailsForSweepAsync`). Skips a recipe that already has suggestions for how it is now |
 | `LiveTopicsHandler` | most events | Tells open pages what changed, through `/api/live` |
 | `CheckWeeklyScheduleHandler`, `SendDueRemindersHandler`, `RunDueBackupHandler` | scheduled commands | The timed jobs. The weekly check (`IPlanSettingsManager.CheckWeeklyScheduleAsync`) only publishes `ScheduledWeekDue`; PlanManager stages the week |

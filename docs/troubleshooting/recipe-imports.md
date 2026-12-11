@@ -50,7 +50,8 @@ Whatever was read, check it before saving: models can misread handwriting and am
 ## Photos are missing after importing from a link
 
 Photos download in the background, after the recipe is added. Give it a minute and reload. If they still don't
-appear, the site refused them, and **Settings → Logs** says so. Add your own with **Add a photo**.
+appear, the site refused them, or the first three photo addresses the page listed were all over 5 MB, and
+**Settings → Logs** says so. Add your own with **Add a photo**.
 
 ## A file import skipped recipes
 

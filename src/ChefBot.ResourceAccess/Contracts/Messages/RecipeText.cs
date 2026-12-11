@@ -22,6 +22,9 @@ namespace ChefBot.ResourceAccess.Contracts.Messages;
 /// <param name="Notes">The cook's notes.</param>
 /// <param name="Tags">Its tags and keywords.</param>
 /// <param name="ImageUrls">Photos to download, the cover first. The recipe form never sends these.</param>
+/// <param name="AlternateImageUrls">
+/// Other addresses for the cover photo, such as other sizes, tried in order when it is too large to keep.
+/// </param>
 public sealed record RecipeText(
     string Name,
     RecipeCourse Course,
@@ -38,4 +41,5 @@ public sealed record RecipeText(
     string? YieldText = null,
     string? Notes = null,
     IReadOnlyList<string>? Tags = null,
-    IReadOnlyList<string>? ImageUrls = null);
+    IReadOnlyList<string>? ImageUrls = null,
+    IReadOnlyList<string>? AlternateImageUrls = null);
