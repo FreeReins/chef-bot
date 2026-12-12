@@ -19,8 +19,8 @@ restore one.
 
 Under **Settings → Backups**:
 
-- **Back up now** starts one straight away. It is made in the background, so you can leave the page; it appears in
-  the list when it is done, and the result shows above the button. Do this before upgrading. Only one backup is made
+- **Back up now** starts one straight away. It is made in the background, so you can leave the page. While it runs the
+  button reads **Backing up…**; the backup appears in the list when it is done, and the result shows above the button. Do this before upgrading. Only one backup is made
   at a time: pressing it again, or the nightly backup coming due, while one is running waits for that one and makes
   no second copy.
 - **Import a backup** adds a backup file from elsewhere to the list: one you downloaded, or one from another ChefBot.
