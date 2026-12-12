@@ -4,7 +4,8 @@ namespace ChefBot.Contracts.Services;
 
 /// <summary>
 /// Looks at plans without changing them: the current and open plans, what a plan needs and where each ingredient
-/// comes from, and replacements to suggest for a meal. Changes go through <see cref="IPlanManager"/>.
+/// comes from, and replacements to suggest for a meal. It also publishes what a plan needs for a reminder, which
+/// changes nothing stored. Changes go through <see cref="IPlanManager"/>.
 /// </summary>
 public interface IPlanViewManager
 {
@@ -15,6 +16,12 @@ public interface IPlanViewManager
 
     /// <summary>Every plan whose week hasn't ended, earliest first: this week's and any staged for later weeks.</summary>
     Task<IReadOnlyList<PlanSummaryResponse>> ListOpenAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Publishes <see cref="PlanNeedsWorkedOut"/> for a queued reminder: what the plan covering its day, or the next
+    /// one coming, still needs.
+    /// </summary>
+    Task PublishNeedsForReminderAsync(SendReminder command, CancellationToken cancellationToken);
 
     /// <summary>What the plan needs, where each ingredient comes from, and what the pantry holds.</summary>
     Task<IngredientsResponse> GetIngredientsAsync(Guid planId, CancellationToken cancellationToken);

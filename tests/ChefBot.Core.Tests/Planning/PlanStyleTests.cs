@@ -30,7 +30,7 @@ public class PlanStyleTests
         new() { Limit = limit, Count = count, Match = match, Slot = slot, Values = [.. values] };
 
     private static PlanDraft Plan(PlanStyle style, IReadOnlyList<Recipe>? recipes = null, IReadOnlyList<PlannedMeal>? kept = null, int? seed = null) =>
-        TestData.Planning.Plan(new PlanRequest(
+        TestData.Plan(new PlanRequest(
             TestData.Sunday, recipes ?? WithSlowCookers, new HashSet<Guid>(), PantrySnapshot.Empty, DateTimeOffset.UnixEpoch,
             Seed: seed, Style: style, Kept: kept));
 
@@ -216,7 +216,7 @@ public class PlanStyleTests
         var path = Path.Combine(AppContext.BaseDirectory, "config", "plan-styles.json");
         var styles = KnownPlanStyleAccess.FromJson(File.ReadAllText(path));
 
-        var checkedStyles = PlanValidationEngine.PlanStyles(styles.Select(style => PlanMapping.ToResponse(style, saved: false)).ToList());
+        var checkedStyles = new TestCore().Make<PlanValidationEngine>().PlanStyles(styles.Select(style => PlanMapping.ToResponse(style, saved: false)).ToList());
 
         await Assert.That(checkedStyles.Count).IsEqualTo(styles.Count);
         await Assert.That(styles.Count >= 5).IsTrue();
@@ -232,7 +232,7 @@ public class PlanStyleTests
         PlanStyleDetails Valid(string name, params PlanRuleDetails[] rules) =>
             new(null, name, null, false, [DayOfWeek.Sunday], true, 0, 0, 0, 0, rules);
 
-        var defaulted = PlanValidationEngine.PlanStyles([Valid("A"), Valid("B")]);
+        var defaulted = new TestCore().Make<PlanValidationEngine>().PlanStyles([Valid("A"), Valid("B")]);
 
         await Assert.That(defaulted[0].IsDefault).IsTrue();
         await Assert.That(Refused([Valid("A"), Valid("a")])).IsTrue();
@@ -248,7 +248,7 @@ public class PlanStyleTests
     {
         try
         {
-            PlanValidationEngine.PlanStyles(styles);
+            new TestCore().Make<PlanValidationEngine>().PlanStyles(styles);
             return false;
         }
         catch (RuleViolationException)

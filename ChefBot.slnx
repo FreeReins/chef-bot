@@ -4,7 +4,6 @@
     <Project Path="src/ChefBot.Api/ChefBot.Api.csproj" />
     <Project Path="src/ChefBot.Contracts/ChefBot.Contracts.csproj" />
     <Project Path="src/ChefBot.Core/ChefBot.Core.csproj" />
-    <Project Path="src/ChefBot.Engines/ChefBot.Engines.csproj" />
     <Project Path="src/ChefBot.Operations/ChefBot.Operations.csproj" />
     <Project Path="src/ChefBot.Planning/ChefBot.Planning.csproj" />
     <Project Path="src/ChefBot.Recipes/ChefBot.Recipes.csproj" />

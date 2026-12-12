@@ -13,6 +13,7 @@ internal sealed class PlanViewManager(
     IRecipeAccess recipes,
     IPantryAccess pantry,
     IAdvancedSettingsAccess advancedSettings,
+    IMessageAccess messages,
     ShoppingEngine shopping,
     SuggestionEngine suggestions,
     PlanValidationEngine planValidation,
@@ -37,10 +38,17 @@ internal sealed class PlanViewManager(
         Guid planId, Guid mealId, int recipeLimit, int creativeCount, CancellationToken cancellationToken)
     {
         var plan = await planValidation.PlanAsync(planId, cancellationToken);
-        var meal = PlanValidationEngine.Meal(plan, mealId);
+        var meal = planValidation.Meal(plan, mealId);
         var library = await recipes.ListActiveAsync(cancellationToken);
         var found = suggestions.ForMeal(plan, meal, library, await inputs.SnapshotAsync(cancellationToken), recipeLimit, creativeCount, Random.Shared);
         return found.ToResponse(meal);
+    }
+
+    public async Task PublishNeedsForReminderAsync(SendReminder command, CancellationToken cancellationToken)
+    {
+        var plan = await plans.FindCurrentAsync(command.On, cancellationToken);
+        IReadOnlyList<string> keys = plan is null ? [] : shopping.IngredientKeysStillNeeded(plan);
+        await messages.CommitAsync(cancellationToken, new PlanNeedsWorkedOut(command.Type, command.On, keys));
     }
 
     public async Task<IngredientsResponse> GetIngredientsAsync(Guid planId, CancellationToken cancellationToken)

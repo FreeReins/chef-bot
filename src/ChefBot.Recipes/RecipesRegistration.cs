@@ -30,6 +30,7 @@ public static class RecipesRegistration
         services.AddSingleton<RecipePhotoEngine>();
         // Reads through the accessors, so it lives per request.
         services.AddScoped<RecipeValidationEngine>();
+        services.AddScoped<JournalValidationEngine>();
 
         // One per request or message, sharing one database transaction.
         services.AddScoped<IRecipeManager, RecipeManager>();

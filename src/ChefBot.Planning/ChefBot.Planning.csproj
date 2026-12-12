@@ -10,6 +10,5 @@
     <ProjectReference Include="../ChefBot.Contracts/ChefBot.Contracts.csproj" />
     <ProjectReference Include="../ChefBot.Utilities/ChefBot.Utilities.csproj" />
     <ProjectReference Include="../ChefBot.ResourceAccess/ChefBot.ResourceAccess.csproj" />
-    <ProjectReference Include="../ChefBot.Engines/ChefBot.Engines.csproj" />
   </ItemGroup>
 </Project>

@@ -198,7 +198,7 @@ public class ApiTokenTests
         await accounts.FindApiTokenSessionAsync(issued.Token, default);
         await Assert.That((await accounts.ListApiTokensAsync(admin, default)).Single().LastUsedAt).IsEqualTo(first);
 
-        core.Clock.Now += SecurityEngine.LastUsedPrecision;
+        core.Clock.Now += core.Make<SecurityEngine>().LastUsedPrecision;
         await accounts.FindApiTokenSessionAsync(issued.Token, default);
         await Assert.That((await accounts.ListApiTokensAsync(admin, default)).Single().LastUsedAt).IsEqualTo(core.Clock.Now);
     }

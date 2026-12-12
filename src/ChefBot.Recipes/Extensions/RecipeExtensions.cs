@@ -34,4 +34,50 @@ internal static class RecipeExtensions
     public static RecipeText ToRecipeText(this Recipe recipe) => new(
         recipe.Name, recipe.Course, recipe.IngredientLines(), recipe.IsSlowCooker, recipe.Servings, recipe.Description, [.. recipe.Instructions],
         recipe.PrepMinutes, recipe.CookMinutes, recipe.TotalMinutes, recipe.SourceUrl, recipe.Author, recipe.YieldText, recipe.Notes, [.. recipe.Tags]);
+
+    /// <summary>Whether an imported photo may be added to a recipe already in the library: only when it has none.</summary>
+    public static bool NeedsPhoto(this Recipe recipe) => recipe.Images.Count == 0;
+
+    /// <summary>The recipe's photos that are waiting to be downloaded.</summary>
+    public static IReadOnlyList<RecipeImage> PendingImages(this Recipe recipe) =>
+        recipe.Images.Where(image => !image.IsStored && image.SourceUrl is not null).ToList();
+
+    /// <summary>Adds an uploaded photo after the recipe's others, already stored.</summary>
+    public static RecipeImage AddUploadedImage(this Recipe recipe, string contentType, DateTimeOffset now)
+    {
+        var image = new RecipeImage { ContentType = contentType };
+        recipe.Images.Add(image);
+        recipe.NumberImages();
+        recipe.UpdatedAt = now;
+        return image;
+    }
+
+    /// <summary>Takes a photo off a recipe. Its stored bytes go with it.</summary>
+    /// <returns>False when the recipe has no photo with that id.</returns>
+    public static bool RemoveImage(this Recipe recipe, Guid imageId, DateTimeOffset now)
+    {
+        if (recipe.Images.RemoveAll(image => image.Id == imageId) == 0) return false;
+        recipe.NumberImages();
+        recipe.UpdatedAt = now;
+        return true;
+    }
+
+    /// <summary>Takes a tag off a recipe, however it is spelled in upper or lower case.</summary>
+    /// <returns>False when the recipe has no such tag.</returns>
+    public static bool RemoveTag(this Recipe recipe, string tag, DateTimeOffset now)
+    {
+        var unwanted = tag.Trim();
+        if (recipe.Tags.RemoveAll(kept => string.Equals(kept.Trim(), unwanted, StringComparison.OrdinalIgnoreCase)) == 0) return false;
+        recipe.UpdatedAt = now;
+        return true;
+    }
+
+    /// <summary>Numbers the recipe's photos in their order.</summary>
+    public static void NumberImages(this Recipe recipe)
+    {
+        for (var position = 0; position < recipe.Images.Count; position++)
+        {
+            recipe.Images[position].Position = position;
+        }
+    }
 }

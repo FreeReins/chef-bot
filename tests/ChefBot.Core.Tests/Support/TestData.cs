@@ -3,6 +3,7 @@ using ChefBot.Operations.Engines;
 using ChefBot.Planning.Engines;
 using ChefBot.Planning.Engines.Contracts;
 using ChefBot.Planning.Extensions;
+using ChefBot.Recipes.Engines;
 using ChefBot.Recipes.Engines.Transformation;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;
@@ -58,11 +59,21 @@ internal static class TestData
 
     public static readonly PlanningEngine Planning = new(Catalog, Options);
 
+    public static readonly MealPlacementEngine Placement = new();
+
     public static readonly ShoppingEngine Shopping = new(Catalog);
 
     public static readonly SuggestionEngine Suggestions = new(Catalog, Options);
 
     public static readonly NotificationEngine Notifications = new();
+
+    public static readonly CalendarEngine Calendar = new();
+
+    /// <summary>The day's reminders, with what the plan still needs worked out as Planning does it.</summary>
+    public static IReadOnlyList<Notification> Daily(MealPlan? plan, IReadOnlyList<PantryItem> pantry, DateOnly day, int expiringSoonDays) =>
+        Notifications.Daily(plan, pantry, day, expiringSoonDays, plan is null ? [] : Shopping.IngredientKeysStillNeeded(plan));
+
+    public static readonly AchievementEngine Achievements = new();
 
     public static readonly Recipe Stew = NewRecipe("Slow Beef Stew", RecipeCourse.Main, true, "2 lb stew meat", "3 carrots", "1 tsp salt");
     public static readonly Recipe Tacos = NewRecipe("Slaw Fish Tacos", RecipeCourse.Main, false, "0.5 head cabbage", "1 bunch cilantro", "1 lb cod", "8 tortillas");
@@ -91,8 +102,11 @@ internal static class TestData
         Ingredients = Transformation.FromLines(ingredients),
     };
 
+    /// <summary>A week planned as <c>PlanManager</c> plans one: the meals, then the leftover lunches.</summary>
+    public static PlanDraft Plan(PlanRequest request) => Placement.AddLeftoverLunches(Planning.Plan(request), request.MaxLeftoverDays);
+
     public static PlanDraft PlanWeek(DateOnly weekStart, PantrySnapshot? pantry = null, IReadOnlyList<Recipe>? recipes = null) =>
-        Planning.Plan(new PlanRequest(
+        Plan(new PlanRequest(
             weekStart, recipes ?? Library, new HashSet<Guid>(), pantry ?? PantrySnapshot.Empty, DateTimeOffset.UnixEpoch));
 
     /// <summary>A meal cooking <paramref name="recipe"/>.</summary>

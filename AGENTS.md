@@ -19,8 +19,7 @@ change is done when the build has no warnings and the tests pass. Use the `scout
 
 ## Where code goes
 
-Project references only point down: subsystem → `ChefBot.Engines` → `ChefBot.ResourceAccess` → `ChefBot.Contracts`,
-`ChefBot.Utilities`. `ChefBot.Core` only composes them; `ChefBot.Api` holds endpoints, message handlers and MCP tools.
+Project references only point down: subsystem → `ChefBot.ResourceAccess` → `ChefBot.Contracts`, `ChefBot.Utilities`. `ChefBot.Core` only composes them; `ChefBot.Api` holds endpoints, message handlers and MCP tools.
 
 | Subsystem | Managers | Tests (`tests/ChefBot.Core.Tests/`) |
 |---|---|---|
@@ -33,7 +32,8 @@ Project references only point down: subsystem → `ChefBot.Engines` → `ChefBot
 
 - An endpoint, handler or MCP tool method calls exactly one manager (`ChefBot.Contracts/Services/I*Manager`).
   Managers call engines and accessors; only `*ValidationEngine`s call accessors. No manager calls a manager, no
-  engine calls an engine. A subsystem never references another: managers react to each other only through messages.
+  engine calls an engine. Engines have no non-private static members: a manager injects the engine, never reaches
+  past it to the classes it is built from (`ArchitectureTests` reads method bodies, so static calls count). A subsystem never references another: managers react to each other only through messages.
 - A class is data (a record, no logic) or a manager, engine, accessor or utility. Logic on data with no business rule
   goes in a `<Type>Extensions` class; business rules go in engines. Managers and mappers never call engine internals.
 - Contracts are `public` with an XML summary; implementations are `internal`. Records in `ChefBot.Contracts/Messages/`

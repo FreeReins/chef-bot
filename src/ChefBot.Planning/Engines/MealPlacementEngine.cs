@@ -1,5 +1,8 @@
 using ChefBot.Contracts.Messages;
+using ChefBot.Planning.Engines.Contracts;
+using ChefBot.Planning.Extensions;
 using ChefBot.ResourceAccess.Contracts.Messages;
+using ChefBot.Utilities;
 
 namespace ChefBot.Planning.Engines;
 
@@ -10,10 +13,70 @@ namespace ChefBot.Planning.Engines;
 internal sealed class MealPlacementEngine
 {
     /// <summary>
-    /// Rebuilds the weekday leftover lunches from the dinners as they stand, then sizes each dinner to cover the lunches
-    /// that depend on it. See <see cref="MealPlacement.PlaceLeftovers"/>.
+    /// Rebuilds the weekday leftover lunches from the dinners as they stand, then sizes each
+    /// dinner to cover the lunches that depend on it. Lunches that were set by hand, cooked
+    /// or skipped are left alone. A plan made without leftover lunches gets none. Changes <paramref name="plan"/> in place.
     /// </summary>
-    public void PlaceLeftovers(MealPlan plan, int maxLeftoverDays) => MealPlacement.PlaceLeftovers(plan, maxLeftoverDays);
+    /// <param name="plan">The plan to change.</param>
+    /// <param name="maxLeftoverDays">A lunch only uses a dinner cooked within this many days.</param>
+    public void PlaceLeftovers(MealPlan plan, int maxLeftoverDays)
+    {
+        plan.Meals.RemoveAll(meal => meal is { Slot: MealSlot.Lunch, IsLeftover: true, Status: MealStatus.Planned });
+
+        if (plan.LeftoverLunches)
+        {
+            var dinners = plan.Meals
+                .Where(meal => meal is { Slot: MealSlot.Dinner, Date: not null, PortionsChosen: false } && meal.Status != MealStatus.Skipped)
+                .OrderByDescending(meal => meal.Date)
+                .ToList();
+
+            foreach (var day in DayOfWeek.Weekdays)
+            {
+                var date = plan.WeekStart.DateFor(day);
+                if (plan.Meals.Any(meal => meal.Slot == MealSlot.Lunch && meal.Date == date))
+                {
+                    continue;
+                }
+
+                var earliest = date.AddDays(-maxLeftoverDays);
+                var source = dinners.FirstOrDefault(dinner => dinner.Date < date && dinner.Date >= earliest);
+                if (source is not null)
+                {
+                    plan.Meals.Add(LeftoverOf(source, date));
+                }
+            }
+        }
+
+        foreach (var dinner in plan.Meals.Where(meal => meal is { Slot: MealSlot.Dinner, Status: MealStatus.Planned, PortionsChosen: false }))
+        {
+            var lunches = plan.Meals.Count(meal => meal.LeftoverOfMealId == dinner.Id);
+            dinner.Portions = plan.People * (1 + lunches);
+        }
+    }
+
+    /// <summary>
+    /// The last step of planning a week, after <see cref="PlanningEngine"/>: places the leftover lunches, and notes the
+    /// weekdays left without lunch when the plan's style wants leftover lunches.
+    /// </summary>
+    public PlanDraft AddLeftoverLunches(PlanDraft draft, int maxLeftoverDays)
+    {
+        var plan = draft.Plan;
+        PlaceLeftovers(plan, maxLeftoverDays);
+        if (!plan.LeftoverLunches || !plan.Meals.Any(meal => meal.Slot == MealSlot.Dinner))
+        {
+            return draft;
+        }
+
+        var open = DayOfWeek.Weekdays
+            .Where(day => !plan.Meals.Any(meal => meal.Slot == MealSlot.Lunch && meal.Date == plan.WeekStart.DateFor(day)))
+            .ToList();
+        if (open.Count == 0)
+        {
+            return draft;
+        }
+
+        return draft with { Warnings = [.. draft.Warnings, $"No leftovers are available for lunch on {string.Join(", ", open)}."] };
+    }
 
     /// <summary>Makes a meal a fresh cooking of <paramref name="recipe"/>, for <paramref name="people"/>.</summary>
     public void UseRecipe(PlannedMeal meal, Recipe recipe, int people)
@@ -45,7 +108,7 @@ internal sealed class MealPlacementEngine
         plan.People = people;
         foreach (var meal in plan.Meals.Where(meal => meal is { IsLeftover: false, Status: MealStatus.Planned, PortionsChosen: false }))
         {
-            meal.Portions = MealPlacement.PortionsFor(meal.Slot, people);
+            meal.Portions = meal.Slot.PortionsFor(people);
         }
     }
 
@@ -55,7 +118,7 @@ internal sealed class MealPlacementEngine
     /// </summary>
     public PlannedMeal AddRecipe(MealPlan plan, Recipe recipe, DateOnly? date, MealSlot slot, int? servings)
     {
-        var meal = MealPlacement.ForRecipe(recipe, slot, date, MealPlacement.PortionsFor(slot, plan.People));
+        var meal = recipe.ToPlannedMeal(slot, date, slot.PortionsFor(plan.People));
         ChoosePortions(meal, servings);
         plan.Meals.Add(meal);
         return meal;
@@ -86,7 +149,7 @@ internal sealed class MealPlacementEngine
 
     private static void ResetAsFreshMeal(PlannedMeal meal, int people)
     {
-        meal.Portions = MealPlacement.PortionsFor(meal.Slot, people);
+        meal.Portions = meal.Slot.PortionsFor(people);
         meal.PortionsChosen = false;
         meal.LeftoverOfMealId = null;
         meal.Status = MealStatus.Planned;
@@ -108,4 +171,14 @@ internal sealed class MealPlacementEngine
         meal.Date = date;
         return other;
     }
+
+    private static PlannedMeal LeftoverOf(PlannedMeal dinner, DateOnly date) => new()
+    {
+        Slot = MealSlot.Lunch,
+        Date = date,
+        RecipeId = dinner.RecipeId,
+        Recipe = dinner.Recipe,
+        Title = $"Leftovers: {dinner.Title}",
+        LeftoverOfMealId = dinner.Id,
+    };
 }

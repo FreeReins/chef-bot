@@ -30,7 +30,6 @@ COPY Directory.Build.props Directory.Packages.props ChefBot.slnx global.json ./
 COPY src/ChefBot.Contracts/ChefBot.Contracts.csproj src/ChefBot.Contracts/
 COPY src/ChefBot.Utilities/ChefBot.Utilities.csproj src/ChefBot.Utilities/
 COPY src/ChefBot.ResourceAccess/ChefBot.ResourceAccess.csproj src/ChefBot.ResourceAccess/
-COPY src/ChefBot.Engines/ChefBot.Engines.csproj src/ChefBot.Engines/
 COPY src/ChefBot.Accounts/ChefBot.Accounts.csproj src/ChefBot.Accounts/
 COPY src/ChefBot.Operations/ChefBot.Operations.csproj src/ChefBot.Operations/
 COPY src/ChefBot.Recipes/ChefBot.Recipes.csproj src/ChefBot.Recipes/

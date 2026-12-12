@@ -1,7 +1,6 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
 using ChefBot.Contracts.Services;
-using ChefBot.Engines;
 using ChefBot.Recipes.Engines;
 using ChefBot.Recipes.Engines.Transformation;
 using ChefBot.Recipes.Extensions;
@@ -22,15 +21,14 @@ internal sealed class RecipeSuggestionManager(
     IAiSettingsAccess aiSettings,
     IMessageAccess messages,
     TransformationEngine transformation,
-    ValidationEngine validation,
+    RecipeValidationEngine recipeValidation,
     RecipeHealthEngine recipeHealth,
-    AiModelEngine aiModels,
     TimeProvider clock) : IRecipeSuggestionManager
 {
     public async Task<RecipeSuggestionResponse> SuggestDetailsAsync(Guid id, CancellationToken cancellationToken)
     {
         var recipe = await ActiveAsync(id, cancellationToken);
-        var model = aiModels.ModelFor(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
+        var model = (await aiSettings.GetAiAsync(cancellationToken)).ModelFor(AiTask.RecipeDetails);
 
         var suggestion = await SuggestAsync(recipe, model, cancellationToken);
         await messages.CommitAsync(cancellationToken);
@@ -40,18 +38,18 @@ internal sealed class RecipeSuggestionManager(
     public async Task<RecipeSuggestionResponse> GetSuggestionAsync(Guid id, CancellationToken cancellationToken)
     {
         var recipe = await ActiveAsync(id, cancellationToken);
-        var suggestion = RecipeValidationEngine.Suggestion(await suggestions.FindAsync(recipe.Id, cancellationToken));
+        var suggestion = recipeValidation.Suggestion(await suggestions.FindAsync(recipe.Id, cancellationToken));
         return suggestion.ToResponse(stale: suggestion.BasedOn != recipe.SuggestionFingerprint());
     }
 
     public async Task<RecipeResponse> ApplySuggestionAsync(Guid id, ApplySuggestionRequest request, CancellationToken cancellationToken)
     {
         var recipe = await ActiveAsync(id, cancellationToken);
-        var suggestion = RecipeValidationEngine.Suggestion(await suggestions.FindAsync(recipe.Id, cancellationToken));
-        var chosen = RecipeValidationEngine.ChangesToApply(suggestion, recipe.SuggestionFingerprint(), request.ChangeIds);
+        var suggestion = recipeValidation.Suggestion(await suggestions.FindAsync(recipe.Id, cancellationToken));
+        var chosen = recipeValidation.ChangesToApply(suggestion, recipe.SuggestionFingerprint(), request.ChangeIds);
 
         var text = recipeHealth.Apply(recipe.ToRecipeText(), chosen);
-        RecipeValidationEngine.Recipe(text);
+        recipeValidation.Recipe(text);
         transformation.ApplyText(text, recipe, clock.GetUtcNow());
         suggestion.Status = RecipeSuggestionStatus.Applied;
         suggestion.BasedOn = recipe.SuggestionFingerprint();
@@ -77,7 +75,7 @@ internal sealed class RecipeSuggestionManager(
 
     public async Task<DetailsSweepStatusResponse> GetDetailsSweepAsync(CancellationToken cancellationToken)
     {
-        var model = aiModels.ModelOrNull(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
+        var model = (await aiSettings.GetAiAsync(cancellationToken)).ModelOrNull(AiTask.RecipeDetails);
         var library = await recipes.ListActiveAsync(cancellationToken);
         var saved = (await suggestions.ListAllAsync(cancellationToken)).ToDictionary(suggestion => suggestion.RecipeId);
         var waiting = library.Count(recipe => saved.TryGetValue(recipe.Id, out var suggestion)
@@ -87,7 +85,7 @@ internal sealed class RecipeSuggestionManager(
 
     public async Task<DetailsSweepResponse> StartDetailsSweepAsync(CancellationToken cancellationToken)
     {
-        var model = aiModels.ModelFor(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
+        var model = (await aiSettings.GetAiAsync(cancellationToken)).ModelFor(AiTask.RecipeDetails);
         var library = await recipes.ListActiveAsync(cancellationToken);
         var saved = (await suggestions.ListAllAsync(cancellationToken)).ToDictionary(suggestion => suggestion.RecipeId);
 
@@ -115,7 +113,7 @@ internal sealed class RecipeSuggestionManager(
             return false;
         }
 
-        var model = aiModels.ModelFor(AiTask.RecipeDetails, await aiSettings.GetAiAsync(cancellationToken));
+        var model = (await aiSettings.GetAiAsync(cancellationToken)).ModelFor(AiTask.RecipeDetails);
         await SuggestAsync(recipe, model, cancellationToken);
         await messages.CommitAsync(cancellationToken);
         return true;
@@ -154,5 +152,5 @@ internal sealed class RecipeSuggestionManager(
     /// <summary>A recipe that can be planned.</summary>
     /// <exception cref="NotFoundException">There is no such recipe, or it has been archived.</exception>
     private async Task<Recipe> ActiveAsync(Guid id, CancellationToken cancellationToken) =>
-        RecipeValidationEngine.Active(await validation.RecipeAsync(id, cancellationToken));
+        recipeValidation.Active(await recipeValidation.RecipeAsync(id, cancellationToken));
 }

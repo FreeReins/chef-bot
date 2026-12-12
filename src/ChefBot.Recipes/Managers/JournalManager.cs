@@ -1,7 +1,6 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
 using ChefBot.Contracts.Services;
-using ChefBot.Engines;
 using ChefBot.Recipes.Engines;
 using ChefBot.Recipes.Mapping;
 using ChefBot.ResourceAccess.Contracts.Messages;
@@ -30,13 +29,14 @@ internal sealed class JournalManager(
     IMessageAccess messages,
     HistoryEngine storyteller,
     AchievementEngine achievements,
-    ValidationEngine validation,
+    JournalValidationEngine journalValidation,
+    RecipeValidationEngine recipeValidation,
     TimeProvider clock) : IJournalManager
 {
     public async Task<RecipeSummaryResponse> AddFavouriteAsync(Guid id, Guid userId, CancellationToken cancellationToken)
     {
         var recipe = await ActiveAsync(id, cancellationToken);
-        var user = await validation.UserAsync(userId, cancellationToken);
+        var user = await journalValidation.UserAsync(userId, cancellationToken);
         var favourite = await favourites.FindAsync(recipe.Id, user.Id, cancellationToken);
         if (favourite is null)
         {
@@ -162,7 +162,7 @@ internal sealed class JournalManager(
 
     public async Task<AchievementsResponse> GetAchievementsAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var user = await validation.UserAsync(userId, cancellationToken);
+        var user = await journalValidation.UserAsync(userId, cancellationToken);
         var unseen = (await unlocks.ListAsync(cancellationToken))
             .Where(unlock => !unlock.Quiet && (user.AchievementsSeenAt is null || unlock.EarnedAt > user.AchievementsSeenAt))
             .Select(unlock => unlock.ToResponse())
@@ -172,7 +172,7 @@ internal sealed class JournalManager(
 
     public async Task MarkAchievementsSeenAsync(Guid userId, AchievementsSeenRequest request, CancellationToken cancellationToken)
     {
-        var user = await validation.UserAsync(userId, cancellationToken);
+        var user = await journalValidation.UserAsync(userId, cancellationToken);
         var shown = (await unlocks.ListAsync(cancellationToken)).FirstOrDefault(unlock => unlock.Id == request.UpTo);
         if (shown is null || shown.EarnedAt <= user.AchievementsSeenAt)
         {
@@ -188,7 +188,7 @@ internal sealed class JournalManager(
     {
         var kept = await unlocks.ListAsync(cancellationToken);
         var quiet = kept.Count == 0;
-        var fresh = AchievementEngine.Unlocks(await ScoreAsync(cancellationToken), kept, clock.GetUtcNow(), causedBy, quiet);
+        var fresh = achievements.Unlocks(await ScoreAsync(cancellationToken), kept, clock.GetUtcNow(), causedBy, quiet);
         if (fresh.Count == 0)
         {
             return [];
@@ -223,9 +223,9 @@ internal sealed class JournalManager(
     public async Task<RecipeReviewsResponse> AddReviewAsync(
         Guid id, Guid userId, RecipeReviewRequest request, CancellationToken cancellationToken)
     {
-        var (stars, notes) = JournalValidationEngine.Review(request);
+        var (stars, notes) = journalValidation.Review(request);
         var recipe = await ActiveAsync(id, cancellationToken);
-        var user = await validation.UserAsync(userId, cancellationToken);
+        var user = await journalValidation.UserAsync(userId, cancellationToken);
         var review = new RecipeReview
         {
             RecipeId = recipe.Id,
@@ -244,10 +244,10 @@ internal sealed class JournalManager(
     public async Task<RecipeReviewsResponse> UpdateReviewAsync(
         Guid id, Guid reviewId, Guid userId, RecipeReviewRequest request, CancellationToken cancellationToken)
     {
-        var (stars, notes) = JournalValidationEngine.Review(request);
+        var (stars, notes) = journalValidation.Review(request);
         var recipe = await ActiveAsync(id, cancellationToken);
-        var review = JournalValidationEngine.ReviewOf(await reviews.FindAsync(reviewId, cancellationToken), recipe);
-        JournalValidationEngine.MayChange(review, userId);
+        var review = journalValidation.ReviewOf(await reviews.FindAsync(reviewId, cancellationToken), recipe);
+        journalValidation.MayChange(review, userId);
 
         review.Stars = stars;
         review.Notes = notes;
@@ -261,8 +261,8 @@ internal sealed class JournalManager(
         Guid id, Guid reviewId, Guid userId, bool mayRemoveAnyone, CancellationToken cancellationToken)
     {
         var recipe = await ActiveAsync(id, cancellationToken);
-        var review = JournalValidationEngine.ReviewOf(await reviews.FindAsync(reviewId, cancellationToken), recipe);
-        JournalValidationEngine.MayChange(review, userId, mayRemoveAnyone);
+        var review = journalValidation.ReviewOf(await reviews.FindAsync(reviewId, cancellationToken), recipe);
+        journalValidation.MayChange(review, userId, mayRemoveAnyone);
 
         await reviews.RemoveAsync(review.Id, cancellationToken);
         await messages.CommitAsync(cancellationToken, new RecipeReviewRemoved(recipe.Id, review.Id));
@@ -290,5 +290,5 @@ internal sealed class JournalManager(
     /// <summary>A recipe that can be planned.</summary>
     /// <exception cref="NotFoundException">There is no such recipe, or it has been archived.</exception>
     private async Task<Recipe> ActiveAsync(Guid id, CancellationToken cancellationToken) =>
-        RecipeValidationEngine.Active(await validation.RecipeAsync(id, cancellationToken));
+        recipeValidation.Active(await recipeValidation.RecipeAsync(id, cancellationToken));
 }

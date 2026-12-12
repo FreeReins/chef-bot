@@ -6,18 +6,14 @@ using Wolverine.Attributes;
 namespace ChefBot.Api.Messaging;
 
 /// <summary>
-/// Delivers one of the day's reminders to the webhook. A webhook that is down is tried again later by the message
-/// bus; one that answers with a lasting problem, such as a wrong address, is logged.
+/// The first step of delivering one of the day's reminders: Planning works out what the plan still needs and
+/// publishes it, and <see cref="PlanNeedsWorkedOutHandler"/> words and delivers the reminder. It changes nothing, so
+/// a second run only publishes the same needs again. It stays on the <c>notifications</c> queue, where reminders
+/// queued before an upgrade are waiting.
 /// </summary>
 [StickyHandler(MessageQueues.Notifications)]
 public static class SendReminderHandler
 {
-    public static async Task Handle(SendReminder command, INotificationManager notifications, ILogger<SendReminder> logger, CancellationToken cancellationToken)
-    {
-        var run = await notifications.SendReminderAsync(command, cancellationToken);
-        if (run.Problems.Count > 0)
-        {
-            logger.LogWarning("A reminder wasn't delivered: {Problems}", string.Join("; ", run.Problems));
-        }
-    }
+    public static Task Handle(SendReminder command, IPlanViewManager plans, CancellationToken cancellationToken) =>
+        plans.PublishNeedsForReminderAsync(command, cancellationToken);
 }

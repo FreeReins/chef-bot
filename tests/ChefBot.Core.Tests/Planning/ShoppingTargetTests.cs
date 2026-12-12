@@ -1,6 +1,5 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Planning.Engines;
 using ChefBot.Planning.Engines.Contracts;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
@@ -157,7 +156,7 @@ public class ShoppingTargetTests
     [Test]
     public async Task Items_read_as_an_amount_with_their_store_and_meals()
     {
-        var items = ShoppingEngine.ToDoItems([
+        var items = TestData.Shopping.ToDoItems([
             new OverviewLine("limes", IngredientStatus.ToBuy, 3, string.Empty, null, IngredientGroup.Fruit, null, false, [], null, StoreArea.Produce, [], null),
             new OverviewLine("fish fillets", IngredientStatus.ToBuy, 600, "g", "Corner Market", IngredientGroup.Protein, null, false, ["Slaw Fish Tacos"], null, StoreArea.MeatAndSeafood, [], null),
             new OverviewLine("coconut milk", IngredientStatus.ToBuy, null, "can", string.Empty, IngredientGroup.Other, null, true, ["Curry", "Soup"], null, StoreArea.CannedAndDry, [], null),
@@ -172,7 +171,7 @@ public class ShoppingTargetTests
     [Test]
     public async Task Items_list_every_amount_and_what_could_be_used_instead()
     {
-        var items = ShoppingEngine.ToDoItems([
+        var items = TestData.Shopping.ToDoItems([
             new OverviewLine("shallot", IngredientStatus.ToBuy, 2, string.Empty, null, IngredientGroup.Herb, null, false, [], null, StoreArea.Produce,
                 [new ShoppingAmount(3, "tbsp")], "onion"),
         ]);

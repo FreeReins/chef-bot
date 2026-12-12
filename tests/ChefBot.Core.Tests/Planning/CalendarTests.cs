@@ -92,7 +92,7 @@ public class CalendarTests
     public async Task Text_is_escaped_and_long_lines_are_folded_without_splitting_a_character()
     {
         var text = new StringBuilder();
-        CalendarEngine.Fold(text, $"SUMMARY:{CalendarEngine.Escape("Crème brûlée, again; with \\ and\nmore " + new string('é', 60))}");
+        TestData.Calendar.Fold(text, $"SUMMARY:{TestData.Calendar.Escape("Crème brûlée, again; with \\ and\nmore " + new string('é', 60))}");
         var lines = text.ToString().Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
 
         await Assert.That(lines.All(line => Encoding.UTF8.GetByteCount(line) <= 75)).IsTrue();

@@ -39,4 +39,17 @@ public static class TextExtensions
     /// <summary>True for an absolute http or https address.</summary>
     public static bool IsHttpAddress(this string? value) =>
         Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+
+    /// <summary>
+    /// A name as a file name: "Slaw Fish Tacos!" is "slaw-fish-tacos". Letters in any alphabet stay; a name with none
+    /// gives <paramref name="fallback"/>.
+    /// </summary>
+    public static string ToFileSlug(this string name, string fallback)
+    {
+        var words = new string(name.Trim().ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : ' ').ToArray())
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var slug = string.Join('-', words);
+        slug = slug.Length > 60 ? slug[..60].TrimEnd('-') : slug;
+        return slug.Length > 0 ? slug : fallback;
+    }
 }

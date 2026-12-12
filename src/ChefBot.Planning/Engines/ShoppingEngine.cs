@@ -1,7 +1,5 @@
 using System.Globalization;
 using ChefBot.Contracts.Messages;
-using ChefBot.Engines;
-using ChefBot.Engines.Contracts.Messages;
 using ChefBot.Planning.Engines.Contracts;
 using ChefBot.Planning.Extensions;
 using ChefBot.ResourceAccess.Contracts.Messages;
@@ -25,7 +23,7 @@ internal sealed class ShoppingEngine(IngredientCatalog catalog)
         var covered = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
         var needed = new List<RequiredIngredient>();
 
-        foreach (var requirement in MealRequirements.For(plan.Meals))
+        foreach (var requirement in Requirements(plan.Meals))
         {
             if (catalog.Get(requirement.Ingredient.CatalogName)?.PantryStaple == true)
             {
@@ -142,7 +140,7 @@ internal sealed class ShoppingEngine(IngredientCatalog catalog)
     /// Sends an ingredient to <paramref name="target"/> from now on: takes it off every store's items, then adds it to
     /// the target's. A null target leaves it to the seasonal and main stores. Changes <paramref name="stores"/> in place.
     /// </summary>
-    public static void SendTo(IReadOnlyList<GroceryStore> stores, IIngredientRef ingredient, GroceryStore? target)
+    public void SendTo(IReadOnlyList<GroceryStore> stores, IIngredientRef ingredient, GroceryStore? target)
     {
         foreach (var store in stores)
         {
@@ -161,7 +159,7 @@ internal sealed class ShoppingEngine(IngredientCatalog catalog)
         var lines = new List<OverviewLine>();
         var mealsByKey = new Dictionary<string, IReadOnlyList<PlannedMeal>>(StringComparer.Ordinal);
 
-        foreach (var group in MealRequirements.For(plan.Meals).GroupBy(requirement => requirement.Ingredient.Key))
+        foreach (var group in Requirements(plan.Meals).GroupBy(requirement => requirement.Ingredient.Key))
         {
             mealsByKey[group.Key] = group
                 .SelectMany(requirement => requirement.Meals)
@@ -196,7 +194,7 @@ internal sealed class ShoppingEngine(IngredientCatalog catalog)
     public IReadOnlyList<PantryItem> DeductCooked(IReadOnlyCollection<PantryItem> pantry, PlannedMeal meal)
     {
         var finished = new List<PantryItem>();
-        foreach (var use in MealRequirements.For([meal]))
+        foreach (var use in Requirements([meal]))
         {
             // What is still to take, in the recipe's unit.
             var remaining = use.Quantity ?? 0m;
@@ -297,7 +295,7 @@ internal sealed class ShoppingEngine(IngredientCatalog catalog)
     /// What is left to buy as to-do items, by store (those with none last) and then by name: "fish fillets, 600 g",
     /// described as "Corner Market · For Slaw Fish Tacos · Optional".
     /// </summary>
-    public static IReadOnlyList<ToDoItem> ToDoItems(IEnumerable<OverviewLine> toBuy) =>
+    public IReadOnlyList<ToDoItem> ToDoItems(IEnumerable<OverviewLine> toBuy) =>
         toBuy
             .OrderBy(line => string.IsNullOrEmpty(line.Store))
             .ThenBy(line => line.Store ?? string.Empty, StringComparer.OrdinalIgnoreCase)
@@ -323,4 +321,53 @@ internal sealed class ShoppingEngine(IngredientCatalog catalog)
 
     private static string Amount(decimal quantity, string unit) =>
         string.Join(' ', new[] { quantity.ToString("0.##", CultureInfo.InvariantCulture), unit }.Where(part => part.Length > 0));
+
+    /// <summary>The catalog keys of the ingredients a plan's meals still to be cooked need, each once.</summary>
+    public IReadOnlyList<string> IngredientKeysStillNeeded(MealPlan plan) =>
+        Requirements(plan.Meals).Select(need => need.Ingredient.Key).Distinct(StringComparer.Ordinal).ToList();
+
+    /// <summary>
+    /// Ingredients for the meals still to be cooked, scaled to their portions. Leftovers need nothing: their dinner
+    /// covers them.
+    /// </summary>
+    public IReadOnlyList<RequiredIngredient> Requirements(IEnumerable<PlannedMeal> meals)
+    {
+        var toCook = meals.Where(meal => meal.Status == MealStatus.Planned && !meal.IsLeftover).ToList();
+        var required = new List<RequiredIngredient>();
+
+        // A recipe planned more than once is scaled once, from its total portions.
+        foreach (var batch in toCook.Where(meal => meal.Recipe is not null).GroupBy(meal => meal.Recipe!.Id))
+        {
+            var recipe = batch.First().Recipe!;
+            var batchMeals = batch.ToList();
+            var scale = Scale(batchMeals, recipe.Servings);
+            var optional = batchMeals.All(meal => meal.IsOptional);
+            required.AddRange(recipe.Ingredients
+                .OrderBy(ingredient => ingredient.Position)
+                .Select(ingredient => new RequiredIngredient(ingredient, ingredient.Quantity * scale, ingredient.Unit, optional, recipe.Name, batchMeals)));
+        }
+
+        foreach (var meal in toCook.Where(m => m.Recipe is null))
+        {
+            required.AddRange(meal.CustomIngredients
+                .Select(ingredient => new RequiredIngredient(ingredient, null, string.Empty, meal.IsOptional, meal.Title, [meal])));
+        }
+
+        return required;
+    }
+
+    /// <summary>
+    /// How many times to multiply a recipe, rounded up to the nearest half batch.
+    /// Meals with zero portions count as one batch each.
+    /// </summary>
+    private static decimal Scale(IReadOnlyCollection<PlannedMeal> meals, decimal servings)
+    {
+        var portions = meals.Sum(meal => meal.Portions);
+        if (portions <= 0)
+        {
+            return meals.Count;
+        }
+
+        return Math.Ceiling(portions / Math.Max(servings, 1m) * 2m) / 2m;
+    }
 }

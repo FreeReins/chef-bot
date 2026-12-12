@@ -24,7 +24,7 @@ internal sealed class RecipeHealthEngine
     private const int MaxTags = 8;
 
     /// <summary>Every issue, in the order a report lists them.</summary>
-    public static IReadOnlyList<RecipeIssue> All { get; } = Enum.GetValues<RecipeIssue>();
+    public IReadOnlyList<RecipeIssue> All { get; } = Enum.GetValues<RecipeIssue>();
 
     /// <summary>Words on an ingredient line that mean it needs no amount, such as "salt, to taste".</summary>
     private static readonly string[] NoAmountNeeded = ["taste", "needed", "serving", "garnish", "optional", "pinch", "dash", "spray", "drizzle"];

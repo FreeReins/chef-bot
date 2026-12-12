@@ -15,7 +15,6 @@
     <ProjectReference Include="../ChefBot.Contracts/ChefBot.Contracts.csproj" PrivateAssets="all" />
     <ProjectReference Include="../ChefBot.Utilities/ChefBot.Utilities.csproj" PrivateAssets="all" />
     <ProjectReference Include="../ChefBot.ResourceAccess/ChefBot.ResourceAccess.csproj" PrivateAssets="all" />
-    <ProjectReference Include="../ChefBot.Engines/ChefBot.Engines.csproj" PrivateAssets="all" />
     <ProjectReference Include="../ChefBot.Accounts/ChefBot.Accounts.csproj" PrivateAssets="all" />
     <ProjectReference Include="../ChefBot.Operations/ChefBot.Operations.csproj" PrivateAssets="all" />
     <ProjectReference Include="../ChefBot.Recipes/ChefBot.Recipes.csproj" PrivateAssets="all" />

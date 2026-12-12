@@ -93,7 +93,7 @@ public class WeekPlannerTests
     public async Task Avoids_recipes_planned_recently()
     {
         var recent = new HashSet<Guid> { TestData.Tacos.Id };
-        var draft = TestData.Planning.Plan(new PlanRequest(
+        var draft = TestData.Plan(new PlanRequest(
             TestData.Sunday, TestData.Library, recent, PantrySnapshot.Empty, DateTimeOffset.UnixEpoch));
 
         await Assert.That(TestData.Dinners(draft.Plan).Any(dinner => dinner.RecipeId == TestData.Tacos.Id)).IsFalse();
@@ -134,7 +134,7 @@ public class WeekPlannerTests
         var replacement = TestData.Library.First(recipe => recipe.Course == RecipeCourse.Main && plan.Meals.All(meal => meal.RecipeId != recipe.Id));
 
         new MealPlacementEngine().UseRecipe(sunday, replacement, plan.People);
-        MealPlacement.PlaceLeftovers(plan, PlannerSettings.DefaultMaxLeftoverDays);
+        TestData.Placement.PlaceLeftovers(plan, PlannerSettings.DefaultMaxLeftoverDays);
 
         var monday = plan.Meals.Single(meal => meal.Slot == MealSlot.Lunch && meal.Date == TestData.Sunday.AddDays(1));
         await Assert.That(monday.RecipeId == replacement.Id).IsTrue();
@@ -149,7 +149,7 @@ public class WeekPlannerTests
         var thursday = TestData.Dinners(plan)[2];
 
         thursday.Status = MealStatus.Skipped;
-        MealPlacement.PlaceLeftovers(plan, PlannerSettings.DefaultMaxLeftoverDays);
+        TestData.Placement.PlaceLeftovers(plan, PlannerSettings.DefaultMaxLeftoverDays);
 
         // Friday's lunch falls back to Tuesday's dinner, which is still within three days.
         var friday = plan.Meals.Single(meal => meal.Slot == MealSlot.Lunch && meal.Date == TestData.Sunday.AddDays(5));

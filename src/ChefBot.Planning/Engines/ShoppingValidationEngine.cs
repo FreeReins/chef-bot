@@ -24,42 +24,42 @@ internal sealed class ShoppingValidationEngine(IPantryAccess pantry, IShoppingLi
         (await shoppingList.FindAsync(id, cancellationToken))
             .OrNotFound("That item is no longer on the shopping list. Reload the page to see the current list.");
 
-    public static ShoppingItem ShoppingItem(MealPlan plan, Guid itemId) =>
+    public ShoppingItem ShoppingItem(MealPlan plan, Guid itemId) =>
         plan.ShoppingItems.FirstOrDefault(item => item.Id == itemId)
             .OrNotFound($"This plan has no shopping item with id {itemId}.");
 
     /// <summary>Purchases are recorded against the working plan only.</summary>
-    public static void CanShopFor(MealPlan plan)
+    public void CanShopFor(MealPlan plan)
     {
         Rule.NoConflict(plan.Status != PlanStatus.Confirmed, "Confirm the staged plan before recording purchases against it.");
     }
 
-    public static void NotYetPurchased(ShoppingItem item)
+    public void NotYetPurchased(ShoppingItem item)
     {
         Rule.NoConflict(item.IsPurchased, $"{item.DisplayName} is already marked as purchased.");
     }
 
     /// <summary>Something typed in for the shopping list: it needs a name, and an amount above zero if it has one.</summary>
-    public static void ShoppingRequest(NewShoppingItem request)
+    public void ShoppingRequest(NewShoppingItem request)
     {
         Rule.Require(!string.IsNullOrWhiteSpace(request.Name), "Type what to buy, for example \"milk\".");
 
         Rule.Require(request.Quantity is not (<= 0m), "An amount must be more than zero. Leave it empty if it doesn't matter.");
     }
 
-    public static void PantryItemName(string? name)
+    public void PantryItemName(string? name)
     {
         Rule.Require(!string.IsNullOrWhiteSpace(name), "A pantry item needs a name.");
     }
 
-    public static void Stock(decimal? quantity, DateOnly purchasedOn, DateOnly? expiresOn)
+    public void Stock(decimal? quantity, DateOnly purchasedOn, DateOnly? expiresOn)
     {
         Rule.Require(quantity is not (<= 0m), "A quantity must be more than zero.");
 
         Rule.Require(expiresOn is null || expiresOn >= purchasedOn, "The expiration date can't be before the purchase date.");
     }
 
-    public static void QuantityLeft(decimal? quantity)
+    public void QuantityLeft(decimal? quantity)
     {
         Rule.Require(quantity is not (< 0m), "A quantity can't be negative.");
     }
@@ -68,7 +68,7 @@ internal sealed class ShoppingValidationEngine(IPantryAccess pantry, IShoppingLi
     /// Checks a new list of stores: each has a name of its own, at most one is the main store, and a seasonal store
     /// says which months it is open.
     /// </summary>
-    public static IReadOnlyList<GroceryStoreDetails> GroceryStores(IReadOnlyList<GroceryStoreDetails>? stores)
+    public IReadOnlyList<GroceryStoreDetails> GroceryStores(IReadOnlyList<GroceryStoreDetails>? stores)
     {
         var list = stores ?? [];
         Rule.Require(list.Count <= MaxStores, $"Keep to {MaxStores} stores or fewer.");
@@ -100,7 +100,7 @@ internal sealed class ShoppingValidationEngine(IPantryAccess pantry, IShoppingLi
     /// its kind needs one (a new one, or one already saved for it in <paramref name="current"/>).
     /// </summary>
     /// <exception cref="RuleViolationException">A target is missing something, or there are too many.</exception>
-    public static IReadOnlyList<ShoppingTargetDraft> ShoppingTargets(IReadOnlyList<ShoppingTargetDraft>? targets, IReadOnlyList<ShoppingTarget> current)
+    public IReadOnlyList<ShoppingTargetDraft> ShoppingTargets(IReadOnlyList<ShoppingTargetDraft>? targets, IReadOnlyList<ShoppingTarget> current)
     {
         var list = targets ?? [];
         Rule.Require(list.Count <= MaxShoppingTargets, $"Keep to {MaxShoppingTargets} to-do apps or fewer.");
@@ -148,7 +148,7 @@ internal sealed class ShoppingValidationEngine(IPantryAccess pantry, IShoppingLi
 
     /// <summary>One of the saved to-do apps.</summary>
     /// <exception cref="NotFoundException">There is no saved to-do app with that id.</exception>
-    public static ShoppingTarget ShoppingTarget(IReadOnlyList<ShoppingTarget> targets, Guid id) =>
+    public ShoppingTarget ShoppingTarget(IReadOnlyList<ShoppingTarget> targets, Guid id) =>
         targets.FirstOrDefault(target => target.Id == id)
             .OrNotFound("That to-do app isn't set up any more. Reload the page and choose another.");
 
@@ -157,7 +157,7 @@ internal sealed class ShoppingValidationEngine(IPantryAccess pantry, IShoppingLi
         : "Copy your API token from Todoist's settings, under Integrations, then Developer.";
 
     /// <summary>The household's store with this name, or null for an empty name, meaning no particular store.</summary>
-    public static GroceryStore? StoreNamed(IReadOnlyList<GroceryStore> stores, string? name)
+    public GroceryStore? StoreNamed(IReadOnlyList<GroceryStore> stores, string? name)
     {
         if (string.IsNullOrWhiteSpace(name))
         {

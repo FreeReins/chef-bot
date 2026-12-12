@@ -1,7 +1,6 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
 using ChefBot.Contracts.Services;
-using ChefBot.Engines;
 using ChefBot.Operations.Engines;
 using ChefBot.Operations.Mapping;
 using ChefBot.ResourceAccess.Contracts.Messages;
@@ -21,7 +20,7 @@ internal sealed class NotificationManager(
     INotificationAccess webhook,
     IMessageAccess messages,
     NotificationEngine notifications,
-    ValidationEngine validation,
+    OperationsValidationEngine operationsValidation,
     TimeProvider clock) : INotificationManager
 {
     /// <summary>How many messages each person keeps. Older ones are dropped as new ones arrive.</summary>
@@ -37,8 +36,8 @@ internal sealed class NotificationManager(
 
     public async Task<InboxResponse> AddInboxNoteAsync(Guid userId, InboxNoteRequest request, CancellationToken cancellationToken)
     {
-        var text = OperationsValidationEngine.InboxNote(request.Text);
-        await validation.UserAsync(userId, cancellationToken);
+        var text = operationsValidation.InboxNote(request.Text);
+        await operationsValidation.UserAsync(userId, cancellationToken);
         await AddAsync(userId, text, InboxSource.Page, sourceId: null, cancellationToken);
         await messages.CommitAsync(cancellationToken, new InboxChanged(userId));
         return await GetInboxAsync(userId, cancellationToken);
@@ -91,8 +90,8 @@ internal sealed class NotificationManager(
 
     public async Task<NotificationSettingsResponse> UpdateNotificationSettingsAsync(NotificationSettingsRequest request, CancellationToken cancellationToken)
     {
-        var url = OperationsValidationEngine.Webhook(request.WebhookUrl);
-        var time = ValidationEngine.TimeOfDay(request.DailyTime);
+        var url = operationsValidation.Webhook(request.WebhookUrl);
+        var time = request.DailyTime.ToSavedDailyTime();
 
         var current = await notificationSettings.GetNotificationsAsync(cancellationToken);
         current.WebhookUrl = url;
@@ -142,10 +141,11 @@ internal sealed class NotificationManager(
         return run;
     }
 
-    public async Task<ReminderRun> SendReminderAsync(SendReminder command, CancellationToken cancellationToken)
+    public async Task<ReminderRun> SendReminderAsync(PlanNeedsWorkedOut needs, CancellationToken cancellationToken)
     {
         // Worded now, so it says what is true when it goes out; dropped if it no longer applies.
-        var reminder = (await DailyAsync(command.On, cancellationToken)).FirstOrDefault(reminder => reminder.Type == command.Type);
+        var daily = await DailyAsync(needs.On, needs.IngredientKeys, cancellationToken);
+        var reminder = daily.FirstOrDefault(reminder => reminder.Type == needs.Type);
         if (reminder is null)
         {
             return new ReminderRun([], []);
@@ -208,7 +208,9 @@ internal sealed class NotificationManager(
         List<Notification> queued = [];
         if (current.WebhookUrl.Length > 0)
         {
-            var daily = await DailyAsync(today, cancellationToken);
+            // Only which reminders apply is needed here, and that doesn't depend on what the plan needs: each is
+            // worded when delivered, after Planning has said (PlanNeedsWorkedOut).
+            var daily = await DailyAsync(today, plannedKeys: [], cancellationToken);
             queued = daily.Where(reminder => notifications.IsWanted(current, reminder.Type)).ToList();
         }
 
@@ -233,12 +235,14 @@ internal sealed class NotificationManager(
         await messages.ScheduleAsync(new SendDueReminders(next), next);
     }
 
-    private async Task<IReadOnlyList<Notification>> DailyAsync(DateOnly day, CancellationToken cancellationToken) =>
+    private async Task<IReadOnlyList<Notification>> DailyAsync(
+        DateOnly day, IReadOnlyCollection<string> plannedKeys, CancellationToken cancellationToken) =>
         notifications.Daily(
             await plans.FindCurrentAsync(day, cancellationToken),
             await pantry.ListAsync(cancellationToken),
             day,
-            (await advancedSettings.GetAdvancedAsync(cancellationToken)).ExpiringSoonDays);
+            (await advancedSettings.GetAdvancedAsync(cancellationToken)).ExpiringSoonDays,
+            plannedKeys);
 
     /// <summary>
     /// Sends one notification to the webhook, if one is set and the household wants this kind.

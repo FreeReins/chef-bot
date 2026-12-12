@@ -1,6 +1,5 @@
 using ChefBot.Accounts;
 using ChefBot.Contracts;
-using ChefBot.Engines;
 using ChefBot.Operations;
 using ChefBot.Planning;
 using ChefBot.Recipes;
@@ -42,9 +41,6 @@ public static class CoreRegistration
             DataPath(configuration, "Data:SampleRecipes", "config/sample-recipes.json"),
             DataPath(configuration, "Data:KnownStores", "config/stores.json"),
             DataPath(configuration, "Data:PlanStyles", "config/plan-styles.json")));
-
-        // Engines that more than one subsystem uses.
-        services.AddEngines();
 
         // Subsystems in their own projects.
         services.AddAccounts();

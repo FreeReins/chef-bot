@@ -1,6 +1,5 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Planning.Engines;
 using ChefBot.Planning.Engines.Contracts;
 using ChefBot.Planning.Extensions;
 using ChefBot.ResourceAccess;
@@ -112,7 +111,7 @@ public class StoreTests
         var butcher = Selling("Butcher");
         var thigh = TestData.Catalog.Identify("chicken thigh");
 
-        ShoppingEngine.SendTo([costco, butcher], thigh, butcher);
+        TestData.Shopping.SendTo([costco, butcher], thigh, butcher);
 
         await Assert.That(costco.Items).IsEquivalentTo(["egg"]);
         await Assert.That(butcher.Items).IsEquivalentTo(["chicken"]);

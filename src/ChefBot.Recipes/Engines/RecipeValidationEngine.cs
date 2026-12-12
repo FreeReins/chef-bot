@@ -32,15 +32,18 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
     /// <summary>The most recipes put in a cookbook at once.</summary>
     private const int MaxCookbookRecipesAtOnce = 500;
 
+    public async Task<Recipe> RecipeAsync(Guid id, CancellationToken cancellationToken) =>
+        (await recipes.FindAsync(id, cancellationToken)).OrNotFound($"There is no recipe with id {id}.");
+
     /// <summary>The recipe, when it can still be planned.</summary>
     /// <exception cref="NotFoundException">It has been archived.</exception>
-    public static Recipe Active(Recipe recipe)
+    public Recipe Active(Recipe recipe)
     {
         Rule.Found(!recipe.IsArchived, "That recipe has been archived, so it is no longer in the library.");
         return recipe;
     }
 
-    public static void Recipe(RecipeText recipe)
+    public void Recipe(RecipeText recipe)
     {
         Rule.Require(!string.IsNullOrWhiteSpace(recipe.Name), "A recipe needs a name.");
 
@@ -62,7 +65,7 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
     /// The address of a recipe page to import. An address typed without <c>https://</c>, such as
     /// <c>example.com/soup</c>, gets it added.
     /// </summary>
-    public static Uri RecipePageAddress(string? url)
+    public Uri RecipePageAddress(string? url)
     {
         var trimmed = url?.Trim() ?? string.Empty;
         if (trimmed.Length > 0 && !trimmed.Contains("://", StringComparison.Ordinal))
@@ -77,14 +80,14 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
     }
 
     /// <summary>Refuses a page the library already has a recipe from, archived ones included, before it is downloaded.</summary>
-    public static void PageNotInLibrary(string sourceUrl, IEnumerable<Recipe> library)
+    public void PageNotInLibrary(string sourceUrl, IEnumerable<Recipe> library)
     {
         var same = library.FirstOrDefault(existing => SamePage(existing.SourceUrl, sourceUrl));
         Rule.NoConflict(same is not null, $"That page is already in your recipes{Archived(same)} as {same?.Name}, so nothing was added.");
     }
 
     /// <summary>Refuses a recipe whose name the library already has, archived ones included, as file imports do.</summary>
-    public static void NameNotInLibrary(RecipeText recipe, IEnumerable<Recipe> library)
+    public void NameNotInLibrary(RecipeText recipe, IEnumerable<Recipe> library)
     {
         var same = library.FirstOrDefault(existing => existing.Name.Equals(recipe.Name.Trim(), StringComparison.OrdinalIgnoreCase));
         Rule.NoConflict(
@@ -94,7 +97,7 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
 
     /// <summary>Checks a photo's bytes and says what kind of image it is, judged from the bytes, not the file name.</summary>
     /// <returns>The image's media type, such as image/jpeg.</returns>
-    public static string Image(byte[]? data)
+    public string Image(byte[]? data)
     {
         Rule.Require(data is { Length: > 0 }, "That image is empty. Choose a photo file and try again.");
 
@@ -105,11 +108,11 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
     }
 
     /// <summary>True when a photo's bytes are more than <see cref="MaxImageBytes"/>, too large to keep.</summary>
-    public static bool ImageTooLarge(byte[] data) => data.Length > MaxImageBytes;
+    public bool ImageTooLarge(byte[] data) => data.Length > MaxImageBytes;
 
     /// <summary>Checks photos of a recipe to read: one to <see cref="MaxRecipePhotos"/> images ChefBot can show.</summary>
     /// <returns>The photos with their media types, in order.</returns>
-    public static IReadOnlyList<AiImage> RecipePhotos(IReadOnlyList<byte[]>? photos)
+    public IReadOnlyList<AiImage> RecipePhotos(IReadOnlyList<byte[]>? photos)
     {
         Rule.Require(photos is { Count: > 0 }, "Choose a photo of the recipe first.");
 
@@ -120,14 +123,14 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
 
     /// <summary>The tag asked for, trimmed.</summary>
     /// <exception cref="RuleViolationException">No tag was given.</exception>
-    public static string Tag(string? tag)
+    public string Tag(string? tag)
     {
         Rule.Require(!string.IsNullOrWhiteSpace(tag), "Say which tag to take off the recipe, such as ?tag=veggie.");
         return tag!.Trim();
     }
 
     /// <summary>Checks the recipe has room for one more photo.</summary>
-    public static void RoomForImage(Recipe recipe)
+    public void RoomForImage(Recipe recipe)
     {
         Rule.Require(
             recipe.Images.Count < MaxImagesPerRecipe,
@@ -135,7 +138,7 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
     }
 
     /// <summary>The recipe's photo with that id.</summary>
-    public static RecipeImage ImageOn(Recipe recipe, Guid imageId) =>
+    public RecipeImage ImageOn(Recipe recipe, Guid imageId) =>
         recipe.Images.FirstOrDefault(image => image.Id == imageId)
             .OrNotFound($"{recipe.Name} has no photo with id {imageId}.");
 
@@ -231,7 +234,7 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
 
     /// <summary>The recipe's suggestion, when there is one.</summary>
     /// <exception cref="NotFoundException">The recipe has no suggestions.</exception>
-    public static RecipeSuggestion Suggestion(RecipeSuggestion? suggestion) =>
+    public RecipeSuggestion Suggestion(RecipeSuggestion? suggestion) =>
         suggestion.OrNotFound("This recipe has no suggestions. Ask for some with Improve with AI.");
 
     /// <summary>The changes to make: suggestions still waiting, for the recipe as it is now, with at least one chosen.</summary>
@@ -241,7 +244,7 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
     /// <exception cref="NotFoundException">The suggestions were already applied or dismissed.</exception>
     /// <exception cref="ConflictException">The recipe changed after the suggestions were made.</exception>
     /// <exception cref="RuleViolationException">None of the chosen changes is one of the suggestions.</exception>
-    public static IReadOnlyList<SuggestedChange> ChangesToApply(RecipeSuggestion suggestion, string fingerprint, IReadOnlyList<int>? changeIds)
+    public IReadOnlyList<SuggestedChange> ChangesToApply(RecipeSuggestion suggestion, string fingerprint, IReadOnlyList<int>? changeIds)
     {
         Rule.Found(
             suggestion.Status == RecipeSuggestionStatus.Waiting,

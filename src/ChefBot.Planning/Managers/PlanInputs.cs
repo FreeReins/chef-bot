@@ -21,6 +21,7 @@ internal sealed class PlanInputs(
     IPlannerSettingsAccess plannerSettings,
     IPlanStyleAccess planStyleSettings,
     IKnownPlanStyleAccess knownStyles,
+    PlanValidationEngine planValidation,
     PlannerOptions options,
     TimeProvider clock)
 {
@@ -31,7 +32,7 @@ internal sealed class PlanInputs(
     public async Task<PlanStyle> StyleAsync(Guid? id, CancellationToken cancellationToken)
     {
         var saved = await planStyleSettings.ListPlanStylesAsync(cancellationToken);
-        return PlanValidationEngine.StyleWithId(saved, knownStyles.All(), id) ?? DefaultStyle(saved);
+        return planValidation.StyleWithId(saved, knownStyles.All(), id) ?? DefaultStyle(saved);
     }
 
     /// <summary>The saved style with this name, as when a plan is made again; the default style when it has gone.</summary>

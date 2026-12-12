@@ -10,7 +10,7 @@ namespace ChefBot.Operations.Engines;
 /// <summary>
 /// Checks on inbox notes, backups, the webhook, the advanced settings and the AI models.
 /// </summary>
-internal sealed class OperationsValidationEngine(IBackupAccess backups)
+internal sealed class OperationsValidationEngine(IAccountAccess accounts, IBackupAccess backups)
 {
     public const int InboxNoteLength = 500;
 
@@ -20,8 +20,19 @@ internal sealed class OperationsValidationEngine(IBackupAccess backups)
 
     private static readonly Regex ValidBackupName = new(@"^chefbot-backup-\d{8}-\d{6}\.json\.gz$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
+    public async Task<UserAccount> UserAsync(Guid id, CancellationToken cancellationToken) =>
+        (await accounts.FindUserAsync(id, cancellationToken)).OrNotFound("That account no longer exists.");
+
+    /// <summary>A short question that only checks a model is reachable and answers in JSON.</summary>
+    public AiQuestion ConnectionCheck() => new(
+        "You are checking that a connection works. Answer only with the JSON asked for.",
+        "Set ok to true.",
+        [],
+        """{"type":"object","properties":{"ok":{"type":"boolean"}},"required":["ok"],"additionalProperties":false}""",
+        "connection_check");
+
     /// <summary>A trimmed inbox note: not blank, and at most <see cref="InboxNoteLength"/> characters.</summary>
-    public static string InboxNote(string? text)
+    public string InboxNote(string? text)
     {
         var trimmed = (text ?? string.Empty).Trim();
         Rule.Require(trimmed.Length != 0, "An inbox message needs some text.");
@@ -56,14 +67,14 @@ internal sealed class OperationsValidationEngine(IBackupAccess backups)
     }
 
     /// <summary>The webhook address to save: empty, or a full http or https address.</summary>
-    public static string Webhook(string? url)
+    public string Webhook(string? url)
     {
         var trimmed = url?.Trim() ?? string.Empty;
         Rule.Require(trimmed.Length == 0 || trimmed.IsHttpAddress(), "The webhook must be a full http or https address.");
         return trimmed;
     }
 
-    public static void BackupLimits(int keepCount, int keepDays)
+    public void BackupLimits(int keepCount, int keepDays)
     {
         Rule.Require(
             keepCount is not (< 0 or > 1000) && keepDays is not (< 0 or > 3650),
@@ -71,7 +82,7 @@ internal sealed class OperationsValidationEngine(IBackupAccess backups)
     }
 
     /// <summary>The advanced settings to save, with anything left out set back to its default.</summary>
-    public static AdvancedSettings Advanced(AdvancedSettingsRequest request)
+    public AdvancedSettings Advanced(AdvancedSettingsRequest request)
     {
         var defaults = new AdvancedSettings();
         Rule.Require(
@@ -131,7 +142,7 @@ internal sealed class OperationsValidationEngine(IBackupAccess backups)
     /// is the default, and every task names one of them.
     /// </summary>
     /// <exception cref="RuleViolationException">Something is missing or doesn't match.</exception>
-    public static AiSettingsRequest Ai(AiSettingsRequest request, AiSettings current)
+    public AiSettingsRequest Ai(AiSettingsRequest request, AiSettings current)
     {
         var models = request.Models ?? [];
         Rule.Require(models.Count <= MaxAiModels, $"Keep to {MaxAiModels} AI models or fewer.");
@@ -195,7 +206,7 @@ internal sealed class OperationsValidationEngine(IBackupAccess backups)
 
     /// <summary>One of the saved AI models.</summary>
     /// <exception cref="NotFoundException">There is no saved model with that id.</exception>
-    public static AiModel AiModel(AiSettings settings, Guid id) =>
+    public AiModel AiModel(AiSettings settings, Guid id) =>
         settings.Models.FirstOrDefault(model => model.Id == id)
             .OrNotFound("That AI model isn't set up any more. Reload the page and choose another.");
 }

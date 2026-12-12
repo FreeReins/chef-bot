@@ -150,7 +150,7 @@ public class AddMealTests
         new MealPlacementEngine().ChoosePortions(dinner, 7);
 
         new MealPlacementEngine().Resize(plan, 3);
-        MealPlacement.PlaceLeftovers(plan, maxLeftoverDays: 3);
+        TestData.Placement.PlaceLeftovers(plan, maxLeftoverDays: 3);
 
         await Assert.That(dinner.Portions).IsEqualTo(7);
         await Assert.That(plan.Meals.Any(meal => meal.LeftoverOfMealId == dinner.Id)).IsFalse();

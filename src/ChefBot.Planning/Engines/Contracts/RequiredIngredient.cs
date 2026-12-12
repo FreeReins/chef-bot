@@ -1,7 +1,7 @@
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;
 
-namespace ChefBot.Engines.Contracts.Messages;
+namespace ChefBot.Planning.Engines.Contracts;
 
 /// <summary>An ingredient a plan needs, scaled to the portions being cooked.</summary>
 /// <param name="Ingredient">What is needed.</param>
@@ -10,5 +10,5 @@ namespace ChefBot.Engines.Contracts.Messages;
 /// <param name="IsOptional">True when only optional meals need it.</param>
 /// <param name="UsedIn">The meal that needs it.</param>
 /// <param name="Meals">The planned meals behind it: more than one when a recipe is cooked once for several meals.</param>
-public sealed record RequiredIngredient(
+internal sealed record RequiredIngredient(
     IIngredientRef Ingredient, decimal? Quantity, string Unit, bool IsOptional, string UsedIn, IReadOnlyList<PlannedMeal> Meals);

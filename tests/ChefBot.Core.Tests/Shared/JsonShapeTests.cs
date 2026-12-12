@@ -103,8 +103,8 @@ public class JsonShapeTests
         TestData.Shopping.ApplyList(plan, TestData.Shopping.BuildList(plan, PantrySnapshot.Empty, []));
         var tomatoes = TestData.Stocked("tomatoes", 4, expiresOn: TestData.Sunday.AddDays(4));
         var notifications = new List<Notification> { TestData.Notifications.PlanReady(plan, "schedule"), TestData.Notifications.Test() };
-        notifications.AddRange(TestData.Notifications.Daily(plan, [tomatoes], TestData.Sunday.AddDays(-1), 3));
-        notifications.AddRange(TestData.Notifications.Daily(plan, [tomatoes], TestData.Sunday.AddDays(2), 3));
+        notifications.AddRange(TestData.Daily(plan, [tomatoes], TestData.Sunday.AddDays(-1), 3));
+        notifications.AddRange(TestData.Daily(plan, [tomatoes], TestData.Sunday.AddDays(2), 3));
         notifications.Add(TestData.Notifications.Achievements(
             [new AchievementUnlockResponse(Guid.NewGuid(), AchievementKind.Dinners, 2, DateTimeOffset.UnixEpoch), new AchievementUnlockResponse(Guid.NewGuid(), null, 1, DateTimeOffset.UnixEpoch)]));
 

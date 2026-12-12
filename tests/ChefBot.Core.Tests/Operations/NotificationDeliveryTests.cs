@@ -51,10 +51,41 @@ public class NotificationDeliveryTests
     {
         var core = Kitchen();
 
-        var run = await core.NotificationManager().SendReminderAsync(new SendReminder(NotificationTypes.SlowCooker, Tuesday), default);
+        var run = await core.NotificationManager().SendReminderAsync(new PlanNeedsWorkedOut(NotificationTypes.SlowCooker, Tuesday, []), default);
 
         await Assert.That(run.Sent.Single()).IsEqualTo(NotificationTypes.SlowCooker);
         await Assert.That(core.Webhook.Sent.Single().Message.Contains(TestData.Stew.Name)).IsTrue();
+    }
+
+    [Test]
+    public async Task Planning_publishes_what_the_plan_still_needs_for_a_queued_reminder()
+    {
+        var core = Kitchen();
+        var plan = core.Plans.Rows.Single();
+
+        await core.PlanViewManager().PublishNeedsForReminderAsync(new SendReminder(NotificationTypes.ExpiringFood, Tuesday), default);
+
+        var needs = core.Messages.Published.OfType<PlanNeedsWorkedOut>().Single();
+        await Assert.That(needs.Type).IsEqualTo(NotificationTypes.ExpiringFood);
+        await Assert.That(needs.On).IsEqualTo(Tuesday);
+        await Assert.That(needs.IngredientKeys).IsNotEmpty();
+        await Assert.That(needs.IngredientKeys).IsEquivalentTo(TestData.Shopping.IngredientKeysStillNeeded(plan));
+        await Assert.That(core.Messages.Commits).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task An_expiring_food_reminder_is_worded_with_what_Planning_said_the_plan_needs()
+    {
+        var core = Kitchen();
+        var carrots = TestData.Stocked("carrots", 3, expiresOn: Tuesday.AddDays(1));
+        core.Pantry.Rows.Add(carrots);
+
+        await core.NotificationManager().SendReminderAsync(new PlanNeedsWorkedOut(NotificationTypes.ExpiringFood, Tuesday, []), default);
+        await core.NotificationManager().SendReminderAsync(new PlanNeedsWorkedOut(NotificationTypes.ExpiringFood, Tuesday, [carrots.Key]), default);
+
+        await Assert.That(core.Webhook.Sent.Count).IsEqualTo(2);
+        await Assert.That(core.Webhook.Sent[0].Message.Contains("swap a meal")).IsTrue();
+        await Assert.That(core.Webhook.Sent[1].Message.Contains("swap a meal")).IsFalse();
     }
 
     [Test]
@@ -62,7 +93,7 @@ public class NotificationDeliveryTests
     {
         var core = Kitchen();
 
-        var run = await core.NotificationManager().SendReminderAsync(new SendReminder(NotificationTypes.SlowCooker, Tuesday.AddDays(2)), default);
+        var run = await core.NotificationManager().SendReminderAsync(new PlanNeedsWorkedOut(NotificationTypes.SlowCooker, Tuesday.AddDays(2), []), default);
 
         await Assert.That(run.Sent.Count).IsEqualTo(0);
         await Assert.That(core.Webhook.Sent.Count).IsEqualTo(0);
@@ -74,7 +105,7 @@ public class NotificationDeliveryTests
         var core = Kitchen();
         core.Webhook.Answer = new Delivery(false, "The webhook answered HTTP 503.", Transient: true);
 
-        await Assert.That(async () => await core.NotificationManager().SendReminderAsync(new SendReminder(NotificationTypes.SlowCooker, Tuesday), default))
+        await Assert.That(async () => await core.NotificationManager().SendReminderAsync(new PlanNeedsWorkedOut(NotificationTypes.SlowCooker, Tuesday, []), default))
             .Throws<TransientDeliveryException>();
     }
 
@@ -84,7 +115,7 @@ public class NotificationDeliveryTests
         var core = Kitchen();
         core.Webhook.Answer = new Delivery(false, "The webhook answered HTTP 404.");
 
-        var run = await core.NotificationManager().SendReminderAsync(new SendReminder(NotificationTypes.SlowCooker, Tuesday), default);
+        var run = await core.NotificationManager().SendReminderAsync(new PlanNeedsWorkedOut(NotificationTypes.SlowCooker, Tuesday, []), default);
 
         await Assert.That(run.Problems.Single().Contains("404")).IsTrue();
     }

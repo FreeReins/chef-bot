@@ -17,12 +17,12 @@ internal sealed class SecurityEngine
     /// <summary>How every API token's secret starts, so one pasted in the wrong place is easy to recognise.</summary>
     public const string ApiTokenPrefix = "chefbot_";
 
-    public static readonly TimeSpan InviteLifetime = TimeSpan.FromDays(7);
+    public TimeSpan InviteLifetime { get; } = TimeSpan.FromDays(7);
 
-    public static readonly TimeSpan PasswordResetLifetime = TimeSpan.FromDays(1);
+    public TimeSpan PasswordResetLifetime { get; } = TimeSpan.FromDays(1);
 
     /// <summary>How often a token's last use is recorded: once in this long is enough to tell whether it is in use.</summary>
-    public static readonly TimeSpan LastUsedPrecision = TimeSpan.FromMinutes(5);
+    public TimeSpan LastUsedPrecision { get; } = TimeSpan.FromMinutes(5);
 
     /// <summary>The longest an API token can be made to last, in days, short of lasting until it is revoked.</summary>
     public const int MaxApiTokenDays = 3650;

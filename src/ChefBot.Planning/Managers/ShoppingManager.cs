@@ -35,7 +35,7 @@ internal sealed class ShoppingManager(
 
     public async Task<IReadOnlyList<ManualShoppingItemResponse>> AddManualItemAsync(NewShoppingItem request, CancellationToken cancellationToken)
     {
-        ShoppingValidationEngine.ShoppingRequest(request);
+        shoppingValidation.ShoppingRequest(request);
         using var _ = await writeLock.AcquireAsync(cancellationToken);
         var list = await shoppingList.ListAsync(cancellationToken);
         var item = shopping.AddToList(list, catalog.Identify(request.Name), request.Quantity, request.Unit.NormalizeUnit(), clock.Today());
@@ -90,7 +90,7 @@ internal sealed class ShoppingManager(
         using var _ = await writeLock.AcquireAsync(cancellationToken);
         var item = await shoppingValidation.ManualShoppingItemAsync(itemId, cancellationToken);
         var stores = await shoppingSettings.ListStoresAsync(cancellationToken);
-        ShoppingEngine.SendTo(stores, item, ShoppingValidationEngine.StoreNamed(stores, request.Store));
+        shopping.SendTo(stores, item, shoppingValidation.StoreNamed(stores, request.Store));
 
         await shoppingSettings.SaveStoresAsync(stores, cancellationToken);
         await messages.CommitAsync(
@@ -107,7 +107,7 @@ internal sealed class ShoppingManager(
         SaveShoppingTargetsRequest request, CancellationToken cancellationToken)
     {
         var current = await shoppingSettings.ListShoppingTargetsAsync(cancellationToken);
-        var targets = ShoppingValidationEngine.ShoppingTargets(request.Targets, current).ToShoppingTargets(current);
+        var targets = shoppingValidation.ShoppingTargets(request.Targets, current).ToShoppingTargets(current);
 
         await shoppingSettings.SaveShoppingTargetsAsync(targets, cancellationToken);
         await messages.CommitAsync(cancellationToken);
@@ -116,7 +116,7 @@ internal sealed class ShoppingManager(
 
     public async Task<SendShoppingListResult> SendShoppingListAsync(SendShoppingListRequest request, CancellationToken cancellationToken)
     {
-        var target = ShoppingValidationEngine.ShoppingTarget(await shoppingSettings.ListShoppingTargetsAsync(cancellationToken), request.TargetId);
+        var target = shoppingValidation.ShoppingTarget(await shoppingSettings.ListShoppingTargetsAsync(cancellationToken), request.TargetId);
         var today = clock.Today();
         var toBuy = new List<OverviewLine>();
         if (request.PlanId is Guid planId)
@@ -132,7 +132,7 @@ internal sealed class ShoppingManager(
             catalog.Get(item.CatalogName)?.Group ?? IngredientGroup.Other, null, false, [], null,
             catalog.Get(item.CatalogName)?.Area ?? StoreArea.Other, item.ExtraAmounts, item.OrInstead())));
 
-        var items = ShoppingEngine.ToDoItems(toBuy);
+        var items = shopping.ToDoItems(toBuy);
         Rule.Require(items.Count != 0, "Nothing is left to buy, so nothing was sent.");
 
         var delivery = await toDoLists.SendAsync(target, items, cancellationToken);
@@ -141,7 +141,7 @@ internal sealed class ShoppingManager(
 
     public async Task<SendShoppingListResult> SendTestShoppingItemAsync(Guid targetId, CancellationToken cancellationToken)
     {
-        var target = ShoppingValidationEngine.ShoppingTarget(await shoppingSettings.ListShoppingTargetsAsync(cancellationToken), targetId);
+        var target = shoppingValidation.ShoppingTarget(await shoppingSettings.ListShoppingTargetsAsync(cancellationToken), targetId);
         var delivery = await toDoLists.SendAsync(
             target, [new ToDoItem("Test item from ChefBot", "Sent to check the connection. You can delete it.")], cancellationToken);
         return new SendShoppingListResult(delivery.Sent, 1, delivery.Problem);
@@ -152,7 +152,7 @@ internal sealed class ShoppingManager(
 
     public async Task<GroceryStoresResponse> SaveStoresAsync(SaveGroceryStoresRequest request, CancellationToken cancellationToken)
     {
-        var details = ShoppingValidationEngine.GroceryStores(request.Stores);
+        var details = shoppingValidation.GroceryStores(request.Stores);
         using var _ = await writeLock.AcquireAsync(cancellationToken);
         var stores = details.ToStores(await shoppingSettings.ListStoresAsync(cancellationToken));
 

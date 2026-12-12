@@ -103,7 +103,7 @@ public class AccountTests
         await accounts.RevokeLinkAsync(revoked.Id, default);
         await Assert.That(await Throws<NotFoundException>(() => accounts.DescribeLinkAsync(revoked.Token, default))).IsTrue();
 
-        core.Clock.Now += SecurityEngine.InviteLifetime;
+        core.Clock.Now += core.Make<SecurityEngine>().InviteLifetime;
         await Assert.That(await Throws<NotFoundException>(() => accounts.DescribeLinkAsync(expiring.Token, default))).IsTrue();
         await Assert.That(await Throws<NotFoundException>(() => accounts.DescribeLinkAsync("not-a-real-token", default))).IsTrue();
 
