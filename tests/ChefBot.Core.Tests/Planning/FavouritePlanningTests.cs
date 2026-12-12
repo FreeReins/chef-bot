@@ -30,7 +30,7 @@ public class FavouritePlanningTests
     }
 
     private static PlanDraft Plan(PlanStyle style, int seed, IReadOnlySet<Guid>? recent = null) =>
-        TestData.Planning.Plan(new PlanRequest(
+        TestData.Plan(new PlanRequest(
             TestData.Sunday, Plain, recent ?? new HashSet<Guid>(), PantrySnapshot.Empty, DateTimeOffset.UnixEpoch,
             Seed: seed, Style: style, Fans: new Dictionary<Guid, int> { [First.Id] = 1, [Second.Id] = 2 }));
 

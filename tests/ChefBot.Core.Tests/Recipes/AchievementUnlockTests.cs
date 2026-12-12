@@ -1,5 +1,4 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Recipes.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Core.Tests.Recipes;
@@ -28,7 +27,7 @@ public class AchievementUnlockTests
     [Test]
     public async Task Jumping_tiers_unlocks_each_tier_passed()
     {
-        var fresh = AchievementEngine.Unlocks(Reached(0, Badge(AchievementKind.Cookbook, 2)), [Kept(null, 0)], Now, null, quiet: false);
+        var fresh = TestData.Achievements.Unlocks(Reached(0, Badge(AchievementKind.Cookbook, 2)), [Kept(null, 0)], Now, null, quiet: false);
 
         await Assert.That(string.Join(", ", fresh.Select(unlock => $"{unlock.Kind} {unlock.Tier}"))).IsEqualTo("Cookbook 1, Cookbook 2");
     }
@@ -38,9 +37,9 @@ public class AchievementUnlockTests
     {
         var kept = new[] { Kept(null, 0), Kept(AchievementKind.Cookbook, 1), Kept(AchievementKind.Cookbook, 2) };
 
-        var dropped = AchievementEngine.Unlocks(Reached(0, Badge(AchievementKind.Cookbook, 1)), kept, Now, null, quiet: false);
-        var back = AchievementEngine.Unlocks(Reached(0, Badge(AchievementKind.Cookbook, 2)), kept, Now, null, quiet: false);
-        var further = AchievementEngine.Unlocks(Reached(0, Badge(AchievementKind.Cookbook, 3)), kept, Now, null, quiet: false);
+        var dropped = TestData.Achievements.Unlocks(Reached(0, Badge(AchievementKind.Cookbook, 1)), kept, Now, null, quiet: false);
+        var back = TestData.Achievements.Unlocks(Reached(0, Badge(AchievementKind.Cookbook, 2)), kept, Now, null, quiet: false);
+        var further = TestData.Achievements.Unlocks(Reached(0, Badge(AchievementKind.Cookbook, 3)), kept, Now, null, quiet: false);
 
         await Assert.That(dropped.Count).IsEqualTo(0);
         await Assert.That(back.Count).IsEqualTo(0);
@@ -52,7 +51,7 @@ public class AchievementUnlockTests
     {
         var guest = new Achievement(AchievementKind.FirstGuest, 1, 1, 1, null, true);
 
-        var fresh = AchievementEngine.Unlocks(Reached(2, guest), [Kept(null, 0)], Now, null, quiet: false);
+        var fresh = TestData.Achievements.Unlocks(Reached(2, guest), [Kept(null, 0)], Now, null, quiet: false);
 
         await Assert.That(string.Join(", ", fresh.Select(unlock => $"{unlock.Kind?.ToString() ?? "Rank"} {unlock.Tier}"))).IsEqualTo("Rank 1, Rank 2");
     }

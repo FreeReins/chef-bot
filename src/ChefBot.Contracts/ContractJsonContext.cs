@@ -81,6 +81,7 @@ namespace ChefBot.Contracts;
 [JsonSerializable(typeof(KitchenOpened))]
 [JsonSerializable(typeof(HistoryRecorded))]
 [JsonSerializable(typeof(SendReminder))]
+[JsonSerializable(typeof(PlanNeedsWorkedOut))]
 [JsonSerializable(typeof(AchievementsUnlocked))]
 [JsonSerializable(typeof(CheckAchievements))]
 [JsonSerializable(typeof(RefreshIngredientNames))]

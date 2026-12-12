@@ -36,4 +36,5 @@ description: "Add a ChefBot use case end to end: manager method, request/respons
 
 - `JsonShapeTests` fails: a record from step 2 is missing in step 3.
 - `ArchitectureTests` fails: something calls sideways. Move the logic down a layer.
-- A type from another subsystem isn't visible: move it down to `ChefBot.Engines`, or publish a message.
+- A type from another subsystem isn't visible: move data down to `ChefBot.ResourceAccess` or `ChefBot.Utilities`;
+  for a business rule, have the owning subsystem publish its result in a message.

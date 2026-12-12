@@ -31,9 +31,9 @@ internal sealed class PantryManager(
 
     public async Task<PantryItemResponse> AddAsync(NewPantryItem request, CancellationToken cancellationToken)
     {
-        ShoppingValidationEngine.PantryItemName(request.Name);
+        shoppingValidation.PantryItemName(request.Name);
         var purchasedOn = request.PurchasedOn ?? clock.Today();
-        ShoppingValidationEngine.Stock(request.Quantity, purchasedOn, request.ExpiresOn);
+        shoppingValidation.Stock(request.Quantity, purchasedOn, request.ExpiresOn);
 
         var item = ingredientEngine.ToPantryItem(request.Name, request.Quantity, request.Unit, purchasedOn, request.ExpiresOn);
         await pantry.SaveAsync(item, cancellationToken);
@@ -44,7 +44,7 @@ internal sealed class PantryManager(
     public async Task<PantryItemResponse> UpdateAsync(Guid id, UpdatePantryItemRequest request, CancellationToken cancellationToken)
     {
         var item = await shoppingValidation.PantryItemAsync(id, cancellationToken);
-        ShoppingValidationEngine.QuantityLeft(request.Quantity);
+        shoppingValidation.QuantityLeft(request.Quantity);
 
         item.Quantity = request.Quantity ?? item.Quantity;
         item.ExpiresOn = request.ExpiresOn ?? item.ExpiresOn;

@@ -15,7 +15,7 @@ internal sealed class AchievementEngine
     public const int ComebackDays = 90;
 
     /// <summary>The points each rank starts at, from Dishwasher (0) up.</summary>
-    public static readonly int[] RankPoints = [0, 150, 500, 1200, 2500, 5000];
+    private static readonly int[] RankPoints = [0, 150, 500, 1200, 2500, 5000];
 
     private const int StepPoints = 50;
 
@@ -74,7 +74,7 @@ internal sealed class AchievementEngine
     /// Nothing is taken back, so a tier that drops and comes back again is not new. With nothing kept yet, rank 0
     /// (where everyone starts) is included, so the next check knows tracking has begun.
     /// </summary>
-    public static IReadOnlyList<AchievementUnlock> Unlocks(
+    public IReadOnlyList<AchievementUnlock> Unlocks(
         AchievementsResponse current, IReadOnlyList<AchievementUnlock> kept, DateTimeOffset now, Guid? causedBy, bool quiet)
     {
         var fresh = new List<AchievementUnlock>();
@@ -97,7 +97,7 @@ internal sealed class AchievementEngine
     }
 
     /// <summary>The longest run of Sunday-to-Saturday weeks in a row with at least one cook.</summary>
-    internal static int BestStreak(IEnumerable<FoodMoment> cooks)
+    internal int BestStreak(IEnumerable<FoodMoment> cooks)
     {
         var weeks = cooks.Select(cook => cook.OccurredOn.AddDays(-(int)cook.OccurredOn.DayOfWeek)).Distinct().Order().ToList();
         int best = 0, run = 0;
@@ -111,7 +111,7 @@ internal sealed class AchievementEngine
     }
 
     /// <summary>How many times a recipe was cooked again after resting at least <see cref="ComebackDays"/>.</summary>
-    internal static int Comebacks(IEnumerable<FoodMoment> cooks) =>
+    internal int Comebacks(IEnumerable<FoodMoment> cooks) =>
         cooks.Where(cook => cook.RecipeId is not null)
             .GroupBy(cook => cook.RecipeId)
             .Sum(recipe =>

@@ -92,7 +92,7 @@ internal sealed class SuggestionEngine(IngredientCatalog catalog, PlannerOptions
     }
 
     /// <summary>The kind of recipe that can fill a meal slot.</summary>
-    public static RecipeCourse CourseFor(MealSlot slot) => slot switch
+    public RecipeCourse CourseFor(MealSlot slot) => slot switch
     {
         MealSlot.Breakfast => RecipeCourse.Breakfast,
         MealSlot.Snack => RecipeCourse.Snack,

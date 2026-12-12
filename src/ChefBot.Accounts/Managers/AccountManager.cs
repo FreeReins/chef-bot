@@ -3,7 +3,6 @@ using ChefBot.Accounts.Mapping;
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
 using ChefBot.Contracts.Services;
-using ChefBot.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
 using ChefBot.Utilities;
@@ -17,7 +16,6 @@ internal sealed class AccountManager(
     ISecuritySettingsAccess securitySettings,
     IFavouriteAccess favourites,
     IMessageAccess messages,
-    ValidationEngine validation,
     AccountValidationEngine accountValidation,
     SecurityEngine security,
     IPasswordHasher passwords,
@@ -128,9 +126,9 @@ internal sealed class AccountManager(
     public async Task<AccountSession> ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken)
     {
         var link = await UsableLinkAsync(request.Token, LinkPurpose.PasswordReset, cancellationToken);
-        var user = await validation.UserAsync(link.UserId ?? Guid.Empty, cancellationToken);
+        var user = await accountValidation.UserAsync(link.UserId ?? Guid.Empty, cancellationToken);
 
-        security.SetPassword(user, passwords.Hash(AccountValidationEngine.Password(request.Password)));
+        security.SetPassword(user, passwords.Hash(accountValidation.Password(request.Password)));
         await accounts.SaveUserAsync(user, cancellationToken);
         await accounts.RemoveLinkAsync(link.Id, cancellationToken);
 
@@ -142,10 +140,10 @@ internal sealed class AccountManager(
 
     public async Task<AccountSession> ChangePasswordAsync(Guid userId, ChangePasswordRequest request, CancellationToken cancellationToken)
     {
-        var user = await validation.UserAsync(userId, cancellationToken);
+        var user = await accountValidation.UserAsync(userId, cancellationToken);
         Rule.Require(passwords.Verify(user.PasswordHash, request.CurrentPassword ?? string.Empty), "The current password isn't right.");
 
-        security.SetPassword(user, passwords.Hash(AccountValidationEngine.Password(request.NewPassword)));
+        security.SetPassword(user, passwords.Hash(accountValidation.Password(request.NewPassword)));
         await accounts.SaveUserAsync(user, cancellationToken);
         if (request.RevokeApiTokens)
         {
@@ -158,7 +156,7 @@ internal sealed class AccountManager(
 
     public async Task<AccountSession> SignOutEverywhereAsync(Guid userId, CancellationToken cancellationToken)
     {
-        var user = await validation.UserAsync(userId, cancellationToken);
+        var user = await accountValidation.UserAsync(userId, cancellationToken);
         security.EndSessions(user);
         await accounts.SaveUserAsync(user, cancellationToken);
         await messages.CommitAsync(cancellationToken);
@@ -170,8 +168,8 @@ internal sealed class AccountManager(
 
     public async Task RemoveUserAsync(Guid id, Guid actingUserId, CancellationToken cancellationToken)
     {
-        AccountValidationEngine.CanRemove(id, actingUserId);
-        var user = await validation.UserAsync(id, cancellationToken);
+        accountValidation.CanRemove(id, actingUserId);
+        var user = await accountValidation.UserAsync(id, cancellationToken);
         await RemoveLinksAsync(link => link.UserId == user.Id, cancellationToken);
         await RemoveApiTokensAsync(user.Id, cancellationToken);
         await favourites.RemoveForUserAsync(user.Id, cancellationToken);
@@ -182,7 +180,7 @@ internal sealed class AccountManager(
 
     public async Task<UserResponse> UnlockUserAsync(Guid id, CancellationToken cancellationToken)
     {
-        var user = await validation.UserAsync(id, cancellationToken);
+        var user = await accountValidation.UserAsync(id, cancellationToken);
         security.Unlock(user);
         await accounts.SaveUserAsync(user, cancellationToken);
         await messages.CommitAsync(cancellationToken);
@@ -191,7 +189,7 @@ internal sealed class AccountManager(
 
     public async Task<IssuedLink> CreatePasswordResetAsync(Guid id, Guid actingUserId, CancellationToken cancellationToken)
     {
-        var user = await validation.UserAsync(id, cancellationToken);
+        var user = await accountValidation.UserAsync(id, cancellationToken);
         return await IssueResetAsync(user, actingUserId, cancellationToken);
     }
 
@@ -251,7 +249,7 @@ internal sealed class AccountManager(
 
     public async Task<SecurityResponse> UpdateSecurityAsync(SecurityRequest request, CancellationToken cancellationToken)
     {
-        AccountValidationEngine.SignInRules(request);
+        accountValidation.SignInRules(request);
         var rules = await securitySettings.GetSecurityAsync(cancellationToken);
         rules.MaxFailedSignIns = request.MaxFailedSignIns;
         rules.LockoutMinutes = request.LockoutMinutes;
@@ -331,9 +329,9 @@ internal sealed class AccountManager(
 
     public async Task<IssuedApiToken> CreateApiTokenAsync(Guid userId, CreateApiTokenRequest request, CancellationToken cancellationToken)
     {
-        var name = AccountValidationEngine.ApiTokenName(request.Name);
-        var days = AccountValidationEngine.ApiTokenDays(request.ExpiresInDays);
-        var user = await validation.UserAsync(userId, cancellationToken);
+        var name = accountValidation.ApiTokenName(request.Name);
+        var days = accountValidation.ApiTokenDays(request.ExpiresInDays);
+        var user = await accountValidation.UserAsync(userId, cancellationToken);
         var issued = security.IssueApiToken(user.Id, name, days, request.ReadOnly, clock.GetUtcNow());
         await accounts.SaveApiTokenAsync(issued.Token, cancellationToken);
         await messages.CommitAsync(cancellationToken);
@@ -369,7 +367,7 @@ internal sealed class AccountManager(
             return null;
         }
 
-        await accounts.MarkApiTokenUsedAsync(stored.Id, now, now - SecurityEngine.LastUsedPrecision, cancellationToken);
+        await accounts.MarkApiTokenUsedAsync(stored.Id, now, now - security.LastUsedPrecision, cancellationToken);
         return new ApiTokenSession(user.ToSession(), stored.ReadOnly);
     }
 

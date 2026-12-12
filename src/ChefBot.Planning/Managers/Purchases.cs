@@ -18,6 +18,7 @@ internal sealed class Purchases(
     IShoppingSettingsAccess shoppingSettings,
     ShoppingEngine shopping,
     IngredientEngine ingredientEngine,
+    ShoppingValidationEngine shoppingValidation,
     TimeProvider clock)
 {
     /// <summary>Ticks a plan's shopping item off and puts it in the pantry.</summary>
@@ -98,7 +99,7 @@ internal sealed class Purchases(
     {
         var purchasedOn = details.PurchasedOn ?? clock.Today();
         var quantity = details.Quantity ?? listed;
-        ShoppingValidationEngine.Stock(quantity, purchasedOn, details.ExpiresOn);
+        shoppingValidation.Stock(quantity, purchasedOn, details.ExpiresOn);
 
         await pantry.SaveAsync(ingredientEngine.ToPantryItem(ingredient, quantity, unit, purchasedOn, details.ExpiresOn), cancellationToken);
         return purchasedOn;

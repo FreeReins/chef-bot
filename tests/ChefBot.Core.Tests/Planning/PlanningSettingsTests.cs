@@ -155,8 +155,8 @@ public class PlanningSettingsTests
     {
         var defaults = new AdvancedSettings();
 
-        var reset = OperationsValidationEngine.Advanced(new AdvancedSettingsRequest(null, null, null, null));
-        var tidied = OperationsValidationEngine.Advanced(new AdvancedSettingsRequest(
+        var reset = new TestCore().Make<OperationsValidationEngine>().Advanced(new AdvancedSettingsRequest(null, null, null, null));
+        var tidied = new TestCore().Make<OperationsValidationEngine>().Advanced(new AdvancedSettingsRequest(
             14, 5, null, new CourseWords(null, null, [" Pudding ", "pudding", ""], null, null, null, ["Dinner"])));
 
         await Assert.That(reset.AvoidRepeatDays).IsEqualTo(defaults.AvoidRepeatDays);
@@ -168,7 +168,7 @@ public class PlanningSettingsTests
         await Assert.That(string.Join(", ", tidied.Words.BreakfastWords)).IsEqualTo(string.Join(", ", defaults.Words.BreakfastWords));
         await Assert.That(await TestData.Caught<RuleViolationException>(() =>
         {
-            OperationsValidationEngine.Advanced(new AdvancedSettingsRequest(null, null, 0, null));
+            new TestCore().Make<OperationsValidationEngine>().Advanced(new AdvancedSettingsRequest(null, null, 0, null));
             return Task.CompletedTask;
         })).IsNotNull();
     }

@@ -29,7 +29,7 @@ internal sealed class PlanSettingsManager(
 
     public async Task<CalendarFeedResponse> StartCalendarFeedAsync(Uri site, CancellationToken cancellationToken)
     {
-        var feed = new CalendarFeed { Token = CalendarEngine.NewToken(), CreatedAt = clock.GetUtcNow() };
+        var feed = new CalendarFeed { Token = calendar.NewToken(), CreatedAt = clock.GetUtcNow() };
         await plannerSettings.SaveCalendarFeedAsync(feed, cancellationToken);
         await messages.CommitAsync(cancellationToken);
         return Describe(feed, site);
@@ -45,7 +45,7 @@ internal sealed class PlanSettingsManager(
     public async Task<string> GetCalendarAsync(string token, Uri site, CancellationToken cancellationToken)
     {
         Rule.Found(
-            CalendarEngine.Matches(await plannerSettings.GetCalendarFeedAsync(cancellationToken), token),
+            calendar.Matches(await plannerSettings.GetCalendarFeedAsync(cancellationToken), token),
             "There is no calendar at that address. Copy the address again from ChefBot's settings.");
 
         var weeks = await plans.ListOpenAsync(clock.Today().AddDays(-7), cancellationToken);
@@ -58,7 +58,7 @@ internal sealed class PlanSettingsManager(
 
     public async Task<CalendarTimesResponse> SaveCalendarTimesAsync(CalendarTimesRequest request, CancellationToken cancellationToken)
     {
-        var times = PlanValidationEngine.CalendarTimes(request);
+        var times = planValidation.CalendarTimes(request);
         await plannerSettings.SaveCalendarTimesAsync(times, cancellationToken);
         await messages.CommitAsync(cancellationToken);
         times.IsSaved = true;
@@ -70,7 +70,7 @@ internal sealed class PlanSettingsManager(
 
     public async Task<PlanStylesResponse> SaveStylesAsync(SavePlanStylesRequest request, CancellationToken cancellationToken)
     {
-        var details = PlanValidationEngine.PlanStyles(request.Styles);
+        var details = planValidation.PlanStyles(request.Styles);
         await planValidation.CookbookRulesAsync(details, cancellationToken);
         using var _ = await writeLock.AcquireAsync(cancellationToken);
         var styles = details.ToStyles(await planStyleSettings.ListPlanStylesAsync(cancellationToken));
@@ -114,7 +114,7 @@ internal sealed class PlanSettingsManager(
 
     public async Task<PlannerSettingsResponse> SavePlannerSettingsAsync(PlannerSettingsRequest request, CancellationToken cancellationToken)
     {
-        var fresh = PlanValidationEngine.Planning(request);
+        var fresh = planValidation.Planning(request);
         using var _ = await writeLock.AcquireAsync(cancellationToken);
         var before = await plannerSettings.GetPlannerAsync(cancellationToken);
         await plannerSettings.SavePlannerAsync(fresh, cancellationToken);

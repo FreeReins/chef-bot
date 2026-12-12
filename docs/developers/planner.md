@@ -35,8 +35,8 @@ Every change to a plan (stage, confirm, swap, move, mark cooked, replan, a pantr
 and each one ends with **`ReconcileAsync`**, which:
 
 1. places the leftover lunches after the dinners they come from (`MaxLeftoverDays`);
-2. works out what the meals still to be cooked need, with `MealRequirements`, the only place ingredient needs come
-   from;
+2. works out what the meals still to be cooked need, with `ShoppingEngine.Requirements`, the only place ingredient
+   needs come from;
 3. rebuilds the shopping list with `ShoppingEngine`: totals, scaling to people, staples left off, pantry subtracted,
    stores assigned.
 
@@ -50,7 +50,7 @@ publishes `MealAdded`, and `MealAddedHandler` runs the same reconcile through `C
 ## Portions
 
 Each meal is cooked in `Portions`: one per person at breakfast, lunch and dinner, and zero (the recipe as written)
-for snacks, sweets and drinks. `MealRequirements` scales a recipe by its total portions over its servings, rounded up
+for snacks, sweets and drinks. `ShoppingEngine.Requirements` scales a recipe by its total portions over its servings, rounded up
 to half batches. A meal added with chosen servings has `PortionsChosen` set: `Resize` (a change of people) and
 `PlaceLeftovers` leave its size alone, it doesn't feed leftover lunches, and Shuffle keeps its size when the meal is
 kept. Swapping a different recipe in clears it.
@@ -73,10 +73,10 @@ Paths are in `src/ChefBot.Planning/` unless they name another project.
 
 | Concern | File |
 |---|---|
-| Slots, rules, leftovers, schedule | `Engines/PlanningEngine.cs`, `Engines/MealPlacementEngine.cs`, `Engines/MealPlacement.cs`, `Engines/ScheduleEngine.cs` |
+| Slots, rules, leftovers, schedule | `Engines/PlanningEngine.cs`, `Engines/MealPlacementEngine.cs`, `Engines/ScheduleEngine.cs` |
 | The search | `Engines/WeekSelector.cs` |
 | The score | `Engines/WeekScorer.cs`, `ChefBot.Utilities/ScoreWeights.cs` |
-| What meals need | `ChefBot.Engines/MealRequirements.cs` |
+| What meals need | `Engines/ShoppingEngine.cs` (`Requirements`) |
 | Shopping list | `Engines/ShoppingEngine.cs` |
 | Swaps | `Engines/SuggestionEngine.cs` |
 | Use cases | `Managers/PlanManager.cs` (changes), `Managers/PlanViewManager.cs` (reads), `Managers/PlanSettingsManager.cs` |

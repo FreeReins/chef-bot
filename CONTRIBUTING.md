@@ -55,8 +55,6 @@ ChefBot.Core           composition only: CoreRegistration calls each project's A
    ▼
 ChefBot.Planning   ChefBot.Recipes   ChefBot.Accounts   ChefBot.Operations      subsystems: managers + their engines
    ▼                  (a subsystem never references another; managers react to each other through messages)
-ChefBot.Engines        only what two or more subsystems use
-   ▼
 ChefBot.ResourceAccess accessors, EF Core entities, migrations, backups
    ▼
 ChefBot.Contracts, ChefBot.Utilities
@@ -67,7 +65,6 @@ ChefBot.Contracts, ChefBot.Utilities
 | `ChefBot.Contracts` | The manager interfaces (`Services/I*Manager`), their requests and responses, which are the HTTP JSON bodies, the commands and events sent through the message bus (`Messages/`), `ChefBotException` and the exceptions built on it, `ContractJsonContext`, `MessageQueues` | public |
 | `ChefBot.Utilities` | `IngredientCatalog`, `Rule` (the guard clauses that throw ChefBot's exceptions), the settings options, password hashing, `PlanWriteLock`, and extension methods for plain values: `TextExtensions`, `UnitExtensions`, `WeekExtensions`, `DailyTimeExtensions`, ... | public |
 | `ChefBot.ResourceAccess` | The accessor interfaces (`Contracts/Services/`) and the plain data they take and return (`Contracts/Messages/`); the accessors, EF Core entities, `ChefBotDbContext` and migrations (`Persistence/`), backups (`BackupTables`) | contracts public, the rest internal |
-| `ChefBot.Engines` | What two or more subsystems use: `ValidationEngine` (shared load-or-throw lookups), `AiModelEngine` (which model does a task), and `MealRequirements`, the shopping and reminder engines' shared calculation | public |
 | `ChefBot.Planning` | Plans, shopping, stores, the pantry, plan styles, planner settings, the calendar feed: `PlanManager`, `PlanViewManager`, `PlanSettingsManager`, `ShoppingManager`, `PantryManager` | internal |
 | `ChefBot.Recipes` | The recipe library, imports and the food journal: `RecipeManager`, `RecipeImportManager`, `RecipeSuggestionManager`, `JournalManager` | internal |
 | `ChefBot.Accounts` | Setup, sign-in, people, security settings, API tokens: `AccountManager` | internal |
@@ -84,17 +81,22 @@ Inside a subsystem project:
 | Folder | Holds | Rules |
 |---|---|---|
 | `Managers/` | The manager classes, one per area of use | Orchestrate a use case: load through accessors, hand the data to engines, save, and commit once through `IMessageAccess.CommitAsync`, which also sends what they published. Never call another manager |
-| `Engines/` | The engines (verbs: `PlanningEngine`, `TransformationEngine`, `MealPlacementEngine`, ...), the subsystem's `<Area>ValidationEngine`s, and engine internals: classes only engines use (`WeekScorer`, `WeekSelector`, `RecipeMatcher`, `AmountTotals`, `MealPlacement`, ...), which split a large engine's business logic or share it between two engines | Never call a manager or another engine. Only the `*ValidationEngine`s read through accessors, for rules that depend on what is stored; the others take everything as arguments and can be tested without a database. Managers and mappers never call an engine internal: what they need is an engine method |
+| `Engines/` | The engines (verbs: `PlanningEngine`, `TransformationEngine`, `MealPlacementEngine`, ...), the subsystem's `<Area>ValidationEngine`s, and engine internals: classes only engines use (`WeekScorer`, `WeekSelector`, `RecipeMatcher`, `AmountTotals`, ...), which split a large engine's business logic or share it between two engines | Never call a manager or another engine. An engine has no non-private static members: managers inject it. Only the `*ValidationEngine`s read through accessors, for rules that depend on what is stored; the others take everything as arguments and can be tested without a database. Managers and mappers never call an engine internal: what they need is an engine method. Anything else in `Engines/` is a `*Engine`, a record, a `*Extensions` class or a plug-in; `ArchitectureTests` checks all of this from method bodies, so a static call counts as much as an injected one |
 | `Engines/Contracts/` | The records engines take and return (`PlanRequest`, `PlanDraft`, ...), and plug-in interfaces such as `IRecipeFileFormat` and `IRecipePageReader` | |
 | `Extensions/` | `<Type>Extensions`: logic on data that holds no business rule, such as parsing, lookups and derived values (`PantrySnapshotExtensions`, `CookingStepExtensions`, `RecipeExtensions`) | Used by anything in the subsystem. Extensions every project needs go in `ChefBot.Utilities`, and extensions of a data contract next to it |
-| `Mapping/` | `<Subsystem>Mapping`: static extension methods from data contracts to responses (split by aggregate when one grows, as `RecipeMapping` and `JournalMapping`) | Mappers two subsystems need go in `ChefBot.Engines/Mapping/` |
+| `Mapping/` | `<Subsystem>Mapping`: static extension methods from data contracts to responses (split by aggregate when one grows, as `RecipeMapping` and `JournalMapping`) | |
 
 Placement:
 
 - **A type lives in the lowest project all its users can reference, and no lower.** One subsystem using it means
-  it lives in that subsystem; a second subsystem needing it moves it down to `ChefBot.Engines` (or lower).
-- **Validation:** `ChefBot.Engines.ValidationEngine` keeps only the shared load-or-throw lookups (a user, a
-  recipe). Each subsystem's rules live in its own `<Area>ValidationEngine`; a manager may take both.
+  it lives in that subsystem. There is no shared engine project: data, and logic on data with no business rule, can
+  move down to `ChefBot.ResourceAccess` (next to the data contract) or `ChefBot.Utilities`, but a business rule stays
+  in the subsystem that owns it, and another subsystem gets its result through a message (as Planning's
+  `PlanNeedsWorkedOut` gives the reminders what a plan still needs). Reading a setting with its fallbacks counts as
+  data: `AiSettingsExtensions.ModelFor` (the model chosen for a task, else the default, else the first) lives next to
+  `AiSettings`, so Recipes and Operations read it one way.
+- **Validation:** each subsystem's checks, including its load-or-throw lookups (a user, a recipe), live in its own
+  `<Area>ValidationEngine`. A one-line lookup two subsystems both need is written in each.
 - **Mapping between entities and data contracts** is written at build time by
   [Castaway](https://github.com/FreeReins/Castaway): `[MapsTo(typeof(<Contract>))]` on the entity, `[MapIgnore]` on a
   property that isn't copied (`Direction = MapDirection.From` for a navigation property that's read but never
@@ -141,7 +143,7 @@ Rules of thumb:
 - Some state lives in this one process, which is fine for one ChefBot per database: `PlanWriteLock`,
   `LiveUpdates` (the `/api/live` stream) and `HttpsPolicy`. A second server would need a PostgreSQL advisory
   lock, LISTEN/NOTIFY and a broadcast respectively; don't add more such state without listing it here.
-- One way to do each thing. Ingredient needs come only from `MealRequirements`. Every change to a plan goes
+- One way to do each thing. Ingredient needs come only from `ShoppingEngine.Requirements`. Every change to a plan goes
   through `PlanManager`, which ends each change by placing the leftover lunches and rebuilding the shopping list,
   so they can't drift. Plan changes run one at a time (`PlanWriteLock`), which is enough because ChefBot runs as
   a single instance per database. `PlanSettingsManager` and other subsystems never change a plan: they publish an

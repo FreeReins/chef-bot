@@ -6,7 +6,6 @@ using ChefBot.Planning.Managers;
 using ChefBot.Planning.Engines;
 using ChefBot.Recipes.Engines;
 using ChefBot.Recipes.Managers;
-using ChefBot.Engines;
 using ChefBot.Operations.Engines;
 using ChefBot.Operations.Managers;
 using ChefBot.ResourceAccess.Contracts.Services;
@@ -137,8 +136,8 @@ internal sealed class TestCore
         }
     }
 
-    /// <summary>A new manager each call, as each request gets in the app; the fakes and engines are shared.</summary>
-    private T Make<T>()
+    /// <summary>A new manager or validation engine each call, as each request gets in the app; the fakes and other engines are shared.</summary>
+    public T Make<T>()
         where T : notnull => services.Value.GetRequiredService<T>();
 
     private ServiceProvider Register()
@@ -188,22 +187,21 @@ internal sealed class TestCore
         services.AddSingleton(TestData.Shopping);
         services.AddSingleton(TestData.Suggestions);
         services.AddSingleton<PlanningEngine>();
-        services.AddSingleton<CalendarEngine>();
+        services.AddSingleton(TestData.Calendar);
         services.AddSingleton<ScheduleEngine>();
-        services.AddSingleton<MealPlacementEngine>();
+        services.AddSingleton(TestData.Placement);
         services.AddSingleton<HistoryEngine>();
-        services.AddSingleton<AchievementEngine>();
+        services.AddSingleton(TestData.Achievements);
         services.AddSingleton<RecipeHealthEngine>();
         services.AddSingleton<RecipePhotoEngine>();
-        services.AddSingleton<AiModelEngine>();
         services.AddSingleton(TestData.Notifications);
         services.AddSingleton<SecurityEngine>();
-        services.AddTransient<ValidationEngine>();
         services.AddTransient<AccountValidationEngine>();
         services.AddTransient<OperationsValidationEngine>();
         services.AddTransient<PlanValidationEngine>();
         services.AddTransient<ShoppingValidationEngine>();
         services.AddTransient<RecipeValidationEngine>();
+        services.AddTransient<JournalValidationEngine>();
 
         // The managers under test.
         services.AddTransient<Purchases>();

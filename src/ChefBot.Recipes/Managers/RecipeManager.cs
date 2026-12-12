@@ -1,9 +1,9 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
 using ChefBot.Contracts.Services;
-using ChefBot.Engines;
 using ChefBot.Recipes.Engines;
 using ChefBot.Recipes.Engines.Transformation;
+using ChefBot.Recipes.Extensions;
 using ChefBot.Recipes.Mapping;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
@@ -24,7 +24,6 @@ internal sealed class RecipeManager(
     ICookbookAccess cookbooks,
     IMessageAccess messages,
     TransformationEngine transformation,
-    ValidationEngine validation,
     RecipeValidationEngine recipeValidation,
     RecipeHealthEngine recipeHealth,
     TimeProvider clock) : IRecipeManager
@@ -113,7 +112,7 @@ internal sealed class RecipeManager(
             .Where(recipe => cookbook is null || recipe.CookbookIds.Contains(cookbook.Id))
             .ToList();
         var issues = library.ToDictionary(recipe => recipe.Id, recipeHealth.Issues);
-        var checks = RecipeHealthEngine.All
+        var checks = recipeHealth.All
             .Select(issue => new RecipeHealthCheck(issue, library.Where(recipe => issues[recipe.Id].Contains(issue)).Select(Ref).ToList()))
             .ToList();
         var duplicates = recipeHealth.Duplicates(library).Select(group => new RecipeDuplicateGroup(group.Select(Ref).ToList())).ToList();
@@ -131,16 +130,16 @@ internal sealed class RecipeManager(
         await ResponseAsync(await ActiveAsync(id, cancellationToken), cancellationToken);
 
     public async Task<RecipeExportFile> ExportAsync(Guid id, RecipeExportFormat format, CancellationToken cancellationToken) =>
-        TransformationEngine.ExportFile(await ActiveAsync(id, cancellationToken), format);
+        transformation.ExportFile(await ActiveAsync(id, cancellationToken), format);
 
     public async Task<RecipeExportFile> ExportAllAsync(RecipeExportFormat format, CancellationToken cancellationToken) =>
-        TransformationEngine.ExportFile(
+        transformation.ExportFile(
             await recipes.ListActiveAsync(cancellationToken), DateOnly.FromDateTime(clock.GetLocalNow().DateTime), format);
 
     public async Task<RecipeResponse> CreateAsync(RecipeDraft draft, CancellationToken cancellationToken)
     {
         var text = draft.ToText();
-        RecipeValidationEngine.Recipe(text);
+        recipeValidation.Recipe(text);
 
         var recipe = new Recipe();
         transformation.ApplyText(text, recipe, clock.GetUtcNow());
@@ -156,9 +155,9 @@ internal sealed class RecipeManager(
 
     public async Task<RecipeResponse> UpdateAsync(Guid id, RecipeDraft draft, CancellationToken cancellationToken)
     {
-        var recipe = await validation.RecipeAsync(id, cancellationToken);
+        var recipe = await recipeValidation.RecipeAsync(id, cancellationToken);
         var text = draft.ToText();
-        RecipeValidationEngine.Recipe(text);
+        recipeValidation.Recipe(text);
 
         transformation.ApplyText(text, recipe, clock.GetUtcNow());
         if (draft.CookbookIds is not null)
@@ -173,7 +172,7 @@ internal sealed class RecipeManager(
 
     public async Task ArchiveAsync(Guid id, CancellationToken cancellationToken)
     {
-        var recipe = await validation.RecipeAsync(id, cancellationToken);
+        var recipe = await recipeValidation.RecipeAsync(id, cancellationToken);
         if (!recipe.IsArchived)
         {
             await messages.PublishAsync(new RecipeArchived(recipe.Id, clock.Today(), clock.GetUtcNow()));
@@ -194,11 +193,11 @@ internal sealed class RecipeManager(
 
     public async Task<RecipeResponse> AddImageAsync(Guid id, AddRecipeImageRequest request, CancellationToken cancellationToken)
     {
-        var recipe = await validation.RecipeAsync(id, cancellationToken);
-        RecipeValidationEngine.RoomForImage(recipe);
-        var contentType = RecipeValidationEngine.Image(request.Data);
+        var recipe = await recipeValidation.RecipeAsync(id, cancellationToken);
+        recipeValidation.RoomForImage(recipe);
+        var contentType = recipeValidation.Image(request.Data);
 
-        var image = TransformationEngine.AddUploadedImage(recipe, contentType, clock.GetUtcNow());
+        var image = recipe.AddUploadedImage(contentType, clock.GetUtcNow());
         await recipes.SaveAsync(recipe, cancellationToken);
         await recipes.SaveImageFileAsync(new RecipeImageFile(image.Id, contentType, request.Data!), cancellationToken);
         await messages.CommitAsync(cancellationToken, new RecipeChanged(recipe.Id));
@@ -207,10 +206,10 @@ internal sealed class RecipeManager(
 
     public async Task<RecipeResponse> RemoveImageAsync(Guid id, Guid imageId, CancellationToken cancellationToken)
     {
-        var recipe = await validation.RecipeAsync(id, cancellationToken);
-        RecipeValidationEngine.ImageOn(recipe, imageId);
+        var recipe = await recipeValidation.RecipeAsync(id, cancellationToken);
+        recipeValidation.ImageOn(recipe, imageId);
 
-        TransformationEngine.RemoveImage(recipe, imageId, clock.GetUtcNow());
+        recipe.RemoveImage(imageId, clock.GetUtcNow());
         await recipes.SaveAsync(recipe, cancellationToken);
         await messages.CommitAsync(cancellationToken, new RecipeChanged(recipe.Id));
         return await ResponseAsync(recipe, cancellationToken);
@@ -218,9 +217,9 @@ internal sealed class RecipeManager(
 
     public async Task<RecipeResponse> RemoveTagAsync(Guid id, string? tag, CancellationToken cancellationToken)
     {
-        var unwanted = RecipeValidationEngine.Tag(tag);
-        var recipe = await validation.RecipeAsync(id, cancellationToken);
-        if (TransformationEngine.RemoveTag(recipe, unwanted, clock.GetUtcNow()))
+        var unwanted = recipeValidation.Tag(tag);
+        var recipe = await recipeValidation.RecipeAsync(id, cancellationToken);
+        if (recipe.RemoveTag(unwanted, clock.GetUtcNow()))
         {
             await recipes.SaveAsync(recipe, cancellationToken);
             await messages.CommitAsync(cancellationToken, new RecipeChanged(recipe.Id));
@@ -301,7 +300,7 @@ internal sealed class RecipeManager(
     public async Task<CookbookResponse> RemoveFromCookbookAsync(Guid id, Guid recipeId, CancellationToken cancellationToken)
     {
         var cookbook = await recipeValidation.CookbookAsync(id, cancellationToken);
-        var recipe = await validation.RecipeAsync(recipeId, cancellationToken);
+        var recipe = await recipeValidation.RecipeAsync(recipeId, cancellationToken);
         if (recipe.CookbookIds.RemoveAll(cookbookId => cookbookId == id) > 0)
         {
             await recipes.SaveAsync(recipe, cancellationToken);
@@ -315,7 +314,7 @@ internal sealed class RecipeManager(
     {
         var cookbook = await recipeValidation.CookbookAsync(id, cancellationToken);
         var members = (await recipes.ListInCookbookAsync(id, cancellationToken)).Where(recipe => !recipe.IsArchived);
-        return TransformationEngine.ExportFile(members, cookbook, format);
+        return transformation.ExportFile(members, cookbook, format);
     }
 
     public async Task<int> RefreshIngredientNamesAsync(RefreshIngredientNames command, CancellationToken cancellationToken)
@@ -350,5 +349,5 @@ internal sealed class RecipeManager(
     /// <summary>A recipe that can be planned.</summary>
     /// <exception cref="NotFoundException">There is no such recipe, or it has been archived.</exception>
     private async Task<Recipe> ActiveAsync(Guid id, CancellationToken cancellationToken) =>
-        RecipeValidationEngine.Active(await validation.RecipeAsync(id, cancellationToken));
+        recipeValidation.Active(await recipeValidation.RecipeAsync(id, cancellationToken));
 }

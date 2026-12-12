@@ -1,14 +1,15 @@
 using ChefBot.Contracts.Messages;
 using ChefBot.Planning.Engines.Contracts;
+using ChefBot.Planning.Extensions;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;
 
 namespace ChefBot.Planning.Engines;
 
 /// <summary>
-/// Plans weeks in a household's plan style: proposes dinners on its cooking days, leftover lunches, optional
-/// breakfasts, snacks, sweets and drinks, following the style's rules about recipes. Placing and sizing single meals
-/// is <see cref="MealPlacementEngine"/>; when the weekly schedule is due is <see cref="ScheduleEngine"/>. Reads and saves nothing.
+/// Plans weeks in a household's plan style: proposes dinners on its cooking days, optional breakfasts, snacks, sweets
+/// and drinks, following the style's rules about recipes. Leftover lunches, and placing and sizing single meals, are
+/// <see cref="MealPlacementEngine"/>; when the weekly schedule is due is <see cref="ScheduleEngine"/>. Reads and saves nothing.
 /// </summary>
 internal sealed class PlanningEngine(IngredientCatalog catalog, PlannerOptions options)
 {
@@ -41,7 +42,6 @@ internal sealed class PlanningEngine(IngredientCatalog catalog, PlannerOptions o
         AddExtras(run, MealSlot.Snack, RecipeCourse.Snack, style.Snacks);
         AddExtras(run, MealSlot.Sweet, RecipeCourse.Sweet, style.Sweets);
         AddExtras(run, MealSlot.Drink, RecipeCourse.Drink, style.Drinks);
-        AddLeftoverLunches(run);
 
         return new PlanDraft(run.Plan, run.Warnings.Distinct().ToList());
     }
@@ -63,7 +63,7 @@ internal sealed class PlanningEngine(IngredientCatalog catalog, PlannerOptions o
                 Recipe = kept.Recipe,
                 RecipeId = kept.RecipeId,
                 Title = kept.Title,
-                Portions = kept.PortionsChosen ? kept.Portions : MealPlacement.PortionsFor(kept.Slot, run.Request.People),
+                Portions = kept.PortionsChosen ? kept.Portions : kept.Slot.PortionsFor(run.Request.People),
                 PortionsChosen = kept.PortionsChosen,
                 IsOptional = kept.IsOptional,
                 CustomIngredients = kept.CustomIngredients
@@ -97,7 +97,7 @@ internal sealed class PlanningEngine(IngredientCatalog catalog, PlannerOptions o
         foreach (var day in days)
         {
             var date = run.Request.WeekStart.DateFor(day);
-            run.Plan.Meals.Add(MealPlacement.ForRecipe(picks[day], MealSlot.Dinner, date, run.Request.People));
+            run.Plan.Meals.Add(picks[day].ToPlannedMeal(MealSlot.Dinner, date, run.Request.People));
             run.Chosen.Add(picks[day]);
         }
     }
@@ -145,7 +145,7 @@ internal sealed class PlanningEngine(IngredientCatalog catalog, PlannerOptions o
         {
             var recipe = breakfasts[index * breakfasts.Count / weekdays.Count];
             var date = run.Request.WeekStart.DateFor(weekdays[index]);
-            var meal = MealPlacement.ForRecipe(recipe, MealSlot.Breakfast, date, run.Request.People);
+            var meal = recipe.ToPlannedMeal(MealSlot.Breakfast, date, run.Request.People);
             meal.IsOptional = true;
             run.Plan.Meals.Add(meal);
         }
@@ -169,25 +169,7 @@ internal sealed class PlanningEngine(IngredientCatalog catalog, PlannerOptions o
 
         foreach (var recipe in picks)
         {
-            run.Plan.Meals.Add(MealPlacement.ForRecipe(recipe, slot, date: null, MealPlacement.PortionsFor(slot, run.Request.People)));
-        }
-    }
-
-    private void AddLeftoverLunches(Run run)
-    {
-        MealPlacement.PlaceLeftovers(run.Plan, run.Request.MaxLeftoverDays);
-        if (!run.Style.LeftoverLunches || !run.Plan.Meals.Any(meal => meal.Slot == MealSlot.Dinner))
-        {
-            return;
-        }
-
-        var open = DayOfWeek.Weekdays
-            .Where(day => !run.Plan.Meals.Any(meal => meal.Slot == MealSlot.Lunch && meal.Date == run.Request.WeekStart.DateFor(day)))
-            .ToList();
-
-        if (open.Count > 0)
-        {
-            run.Warnings.Add($"No leftovers are available for lunch on {string.Join(", ", open)}.");
+            run.Plan.Meals.Add(recipe.ToPlannedMeal(slot, date: null, slot.PortionsFor(run.Request.People)));
         }
     }
 

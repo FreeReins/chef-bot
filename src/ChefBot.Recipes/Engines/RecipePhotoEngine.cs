@@ -31,7 +31,7 @@ internal sealed class RecipePhotoEngine
     public const string Question = "Read the recipe in these photos.";
 
     /// <summary>The answer's JSON schema. Every property is required, and unknown values are empty, since not every service accepts nulls.</summary>
-    public static string Schema { get; } = $$"""
+    public string Schema { get; } = $$"""
         {
           "type": "object",
           "properties": {

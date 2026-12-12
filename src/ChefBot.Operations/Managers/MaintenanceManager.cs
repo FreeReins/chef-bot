@@ -2,7 +2,6 @@ using System.Text.Json;
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
 using ChefBot.Contracts.Services;
-using ChefBot.Engines;
 using ChefBot.Operations.Engines;
 using ChefBot.Operations.Mapping;
 using ChefBot.ResourceAccess.Contracts.Messages;
@@ -21,7 +20,6 @@ internal sealed class MaintenanceManager(
     IMessageAccess messages,
     NotificationEngine notifications,
     OperationsValidationEngine operationsValidation,
-    AiModelEngine aiModels,
     TimeProvider clock) : IMaintenanceManager
 {
     // ---------- advanced settings ----------
@@ -31,7 +29,7 @@ internal sealed class MaintenanceManager(
 
     public async Task<AdvancedSettingsResponse> SaveAdvancedSettingsAsync(AdvancedSettingsRequest request, CancellationToken cancellationToken)
     {
-        var fresh = OperationsValidationEngine.Advanced(request);
+        var fresh = operationsValidation.Advanced(request);
         await advancedSettings.SaveAdvancedAsync(fresh, cancellationToken);
         await messages.CommitAsync(cancellationToken, new PlanningSettingsChanged());
         fresh.IsSaved = true;
@@ -44,8 +42,8 @@ internal sealed class MaintenanceManager(
 
     public async Task<BackupsResponse> UpdateBackupSettingsAsync(BackupSettingsRequest request, CancellationToken cancellationToken)
     {
-        OperationsValidationEngine.BackupLimits(request.KeepCount, request.KeepDays);
-        var time = ValidationEngine.TimeOfDay(request.Time);
+        operationsValidation.BackupLimits(request.KeepCount, request.KeepDays);
+        var time = request.Time.ToSavedDailyTime();
 
         var current = await backupSettings.GetBackupsAsync(cancellationToken);
         current.Enabled = request.Enabled;
@@ -174,7 +172,7 @@ internal sealed class MaintenanceManager(
     public async Task<AiSettingsResponse> SaveAiSettingsAsync(AiSettingsRequest request, CancellationToken cancellationToken)
     {
         var current = await aiSettings.GetAiAsync(cancellationToken);
-        var fresh = OperationsValidationEngine.Ai(request, current).ToAiSettings(current);
+        var fresh = operationsValidation.Ai(request, current).ToAiSettings(current);
 
         await aiSettings.SaveAiAsync(fresh, cancellationToken);
         await messages.CommitAsync(cancellationToken);
@@ -185,16 +183,16 @@ internal sealed class MaintenanceManager(
     {
         var current = await aiSettings.GetAiAsync(cancellationToken);
         return new AiFeaturesResponse(
-            aiModels.ModelOrNull(AiTask.RecipeFromPhoto, current) is not null,
-            aiModels.ModelOrNull(AiTask.RecipeDetails, current) is not null);
+            current.ModelOrNull(AiTask.RecipeFromPhoto) is not null,
+            current.ModelOrNull(AiTask.RecipeDetails) is not null);
     }
 
     public async Task<AiModelTestResult> TestAiModelAsync(Guid id, CancellationToken cancellationToken)
     {
-        var model = OperationsValidationEngine.AiModel(await aiSettings.GetAiAsync(cancellationToken), id);
+        var model = operationsValidation.AiModel(await aiSettings.GetAiAsync(cancellationToken), id);
         try
         {
-            await ai.AskAsync(model, aiModels.ConnectionCheck(), cancellationToken);
+            await ai.AskAsync(model, operationsValidation.ConnectionCheck(), cancellationToken);
             return new AiModelTestResult(true);
         }
         catch (AiUnavailableException exception)

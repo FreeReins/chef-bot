@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text;
 using ChefBot.Contracts.Messages;
-using ChefBot.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Operations.Engines;
@@ -80,13 +79,18 @@ internal sealed class NotificationEngine
     /// <param name="pantry">Everything in the pantry.</param>
     /// <param name="today">The day the reminders are for.</param>
     /// <param name="expiringSoonDays">Food expiring within this many days is worth a reminder.</param>
-    public IReadOnlyList<Notification> Daily(MealPlan? plan, IReadOnlyList<PantryItem> pantry, DateOnly today, int expiringSoonDays)
+    /// <param name="plannedKeys">
+    /// The catalog keys of the ingredients the plan still needs, as Planning worked them out. Only the wording of the
+    /// expiring food reminder depends on them, not whether it is sent.
+    /// </param>
+    public IReadOnlyList<Notification> Daily(
+        MealPlan? plan, IReadOnlyList<PantryItem> pantry, DateOnly today, int expiringSoonDays, IReadOnlyCollection<string> plannedKeys)
     {
         var reminders = new List<Notification?>
         {
             SlowCooker(plan, today),
             MealsToday(plan, today),
-            ExpiringFood(plan, pantry, today, expiringSoonDays),
+            ExpiringFood(pantry, today, expiringSoonDays, plannedKeys.ToHashSet(StringComparer.Ordinal)),
             Shopping(plan, today),
         };
 
@@ -197,7 +201,7 @@ internal sealed class NotificationEngine
         });
     }
 
-    private static Notification? ExpiringFood(MealPlan? plan, IReadOnlyList<PantryItem> pantry, DateOnly today, int expiringSoonDays)
+    private static Notification? ExpiringFood(IReadOnlyList<PantryItem> pantry, DateOnly today, int expiringSoonDays, HashSet<string> planned)
     {
         var expiring = pantry
             .Where(item => item.FreshnessOn(today, expiringSoonDays) == Freshness.ExpiringSoon)
@@ -208,9 +212,6 @@ internal sealed class NotificationEngine
             return null;
         }
 
-        var planned = (plan is null ? [] : MealRequirements.For(plan.Meals))
-            .Select(need => need.Ingredient.Key)
-            .ToHashSet(StringComparer.Ordinal);
         var unplanned = expiring.Where(item => !planned.Contains(item.Key)).Select(item => item.DisplayName).Distinct().ToList();
         var names = string.Join(", ", expiring.Select(item => $"{item.DisplayName} ({Short(item.ExpiresOn!.Value)})").Distinct());
         var advice = unplanned.Count > 0
@@ -291,7 +292,7 @@ internal sealed class NotificationEngine
     }
 
     /// <summary>What one unlock is called, such as "New silver badge: Weeknight Hero".</summary>
-    internal static string Describe(AchievementUnlockResponse unlock) => unlock.Kind switch
+    internal string Describe(AchievementUnlockResponse unlock) => unlock.Kind switch
     {
         null => $"Promoted to {Ranks[Math.Clamp(unlock.Tier, 0, Ranks.Length - 1)]}",
         { } kind when StepTitles.TryGetValue(kind, out var step) => $"First step done: {step}",

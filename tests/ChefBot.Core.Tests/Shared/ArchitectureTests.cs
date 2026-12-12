@@ -1,4 +1,6 @@
+using System.CodeDom.Compiler;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using ChefBot.Contracts.Services;
 using ChefBot.ResourceAccess;
@@ -9,7 +11,7 @@ namespace ChefBot.Core.Tests.Shared;
 /// <summary>
 /// Keeps the layers honest. Calls only go down: clients call managers, managers call engines and resource
 /// accessors, engines call accessors (only the *ValidationEngine ones do), and nothing calls sideways within a layer.
-/// Dependencies are read from constructors, which is how every component gets the ones it uses.
+/// Dependencies are read from constructors and from method bodies, so a static call counts as much as an injected one.
 /// </summary>
 public class ArchitectureTests
 {
@@ -18,8 +20,6 @@ public class ArchitectureTests
     private static readonly Assembly Utilities = typeof(ChefBot.Utilities.UtilitiesRegistration).Assembly;
 
     private static readonly Assembly ResourceAccess = typeof(ResourceAccessRegistration).Assembly;
-
-    private static readonly Assembly Engines = typeof(ChefBot.Engines.MealRequirements).Assembly;
 
     private static readonly Assembly Core = typeof(CoreRegistration).Assembly;
 
@@ -35,7 +35,7 @@ public class ArchitectureTests
     ];
 
     /// <summary>What every subsystem project may reference.</summary>
-    private static readonly string[] BelowSubsystems = ["ChefBot.Contracts", "ChefBot.Utilities", "ChefBot.ResourceAccess", "ChefBot.Engines"];
+    private static readonly string[] BelowSubsystems = ["ChefBot.Contracts", "ChefBot.Utilities", "ChefBot.ResourceAccess"];
 
     /// <summary>The ChefBot projects each project may reference (MAP §1): references only point down.</summary>
     private static readonly Dictionary<Assembly, string[]> AllowedReferences = new Dictionary<Assembly, string[]>
@@ -43,7 +43,6 @@ public class ArchitectureTests
         [Contracts] = [],
         [Utilities] = ["ChefBot.Contracts"],
         [ResourceAccess] = ["ChefBot.Contracts", "ChefBot.Utilities"],
-        [Engines] = ["ChefBot.Contracts", "ChefBot.Utilities", "ChefBot.ResourceAccess"],
         [Core] = [.. BelowSubsystems, .. Subsystems.Select(subsystem => subsystem.GetName().Name!)],
         [Api] = ["ChefBot.Contracts", "ChefBot.Core"],
     }.Concat(Subsystems.Select(subsystem => KeyValuePair.Create(subsystem, BelowSubsystems))).ToDictionary();
@@ -52,17 +51,17 @@ public class ArchitectureTests
     private static IEnumerable<Type> Layered() => Subsystems.Append(Core).SelectMany(assembly => assembly.GetTypes());
 
     private static IEnumerable<Type> Everything() =>
-        new[] { Contracts, Utilities, ResourceAccess, Engines }.SelectMany(assembly => assembly.GetTypes()).Concat(Layered());
+        new[] { Contracts, Utilities, ResourceAccess }.SelectMany(assembly => assembly.GetTypes()).Concat(Layered());
 
     /// <summary>
     /// The types of one layer: Managers is every <c>.Managers</c> folder of ChefBot.Core and the subsystems; Engines
-    /// is ChefBot.Engines plus every <c>.Engines</c> folder of those; the others are projects.
+    /// is every <c>.Engines</c> folder of those; the others are projects.
     /// </summary>
     private static IEnumerable<Type> In(string area) => area switch
     {
         "ResourceAccess" => ResourceAccess.GetTypes(),
         "Utilities" => Utilities.GetTypes(),
-        "Engines" => Engines.GetTypes().Concat(Layered().Where(InEnginesFolder)),
+        "Engines" => Layered().Where(InEnginesFolder),
         "Managers" => Layered().Where(InManagersFolder),
         _ => throw new ArgumentOutOfRangeException(nameof(area), area, "No such layer."),
     };
@@ -77,14 +76,45 @@ public class ArchitectureTests
 
     private static bool IsEngine(Type type) => InEnginesFolder(type) && type.Name.EndsWith("Engine", StringComparison.Ordinal);
 
+    /// <summary>
+    /// A class an engine is built from, such as the planner's <c>WeekScorer</c>: in an Engines folder, but not an
+    /// engine, data, extensions or a plug-in.
+    /// </summary>
+    private static bool IsEnginePart(Type type) =>
+        InEnginesFolder(type) && IsWrittenClass(type) && !IsEngine(type) && !IsData(type) && !IsExtensions(type) && !IsPlugIn(type);
+
+    /// <summary>A record, or anything in a <c>Contracts</c> folder: data with no logic.</summary>
+    private static bool IsData(Type type) =>
+        type.GetMethod("<Clone>$") is not null || type.Namespace?.Split('.').Contains("Contracts") == true;
+
+    private static bool IsExtensions(Type type) =>
+        type.IsAbstract && type.IsSealed && type.Name.EndsWith("Extensions", StringComparison.Ordinal);
+
+    /// <summary>One of the interchangeable parts an engine is given, such as a recipe file format: it implements an engine contract.</summary>
+    private static bool IsPlugIn(Type type) =>
+        type.GetInterfaces().Any(contract => InEnginesFolder(contract) && contract.Namespace!.Split('.').Contains("Contracts"));
+
     private static bool IsAccessor(Type type) => type.Namespace == "ChefBot.ResourceAccess.Contracts.Services" && type.IsInterface;
+
+    /// <summary>Classes as written: not nested, so the compiler's lambda and state machine classes count as their owner's.</summary>
+    private static bool IsWrittenClass(Type type) =>
+        type.IsClass && !type.IsNested && !type.Name.Contains('<')
+        && !type.IsDefined(typeof(CompilerGeneratedAttribute)) && !type.IsDefined(typeof(GeneratedCodeAttribute));
+
+    /// <summary>An extension class of a type, such as <c>MessageAccessExtensions</c> of <c>IMessageAccess</c>, is part of that type.</summary>
+    private static bool Extends(Type owner, Type type) =>
+        owner.Name == $"{(type.IsInterface ? type.Name[1..] : type.Name)}Extensions";
 
     private static IEnumerable<(Type Owner, Type Dependency)> Dependencies(IEnumerable<Type> owners) =>
         owners
-            .Where(type => type.IsClass && !type.IsAbstract)
+            .Where(IsWrittenClass)
             .SelectMany(type => type.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
                 .SelectMany(constructor => constructor.GetParameters())
-                .Select(parameter => (type, parameter.ParameterType)));
+                .Select(parameter => parameter.ParameterType)
+                .Concat(IlReferences.Of(type))
+                .Where(dependency => dependency != type && !Extends(type, dependency))
+                .Distinct()
+                .Select(dependency => (type, dependency)));
 
     private static string Describe(IEnumerable<(Type Owner, Type Dependency)> found) =>
         string.Join("; ", found.Select(pair => $"{pair.Owner.Name} -> {pair.Dependency.Name}"));
@@ -103,6 +133,33 @@ public class ArchitectureTests
         var wrong = Dependencies(In("Engines")).Where(pair => IsManager(pair.Dependency) || IsEngine(pair.Dependency)).ToList();
 
         await Assert.That(Describe(wrong)).IsEqualTo(string.Empty);
+    }
+
+    [Test]
+    public async Task Engines_have_no_static_members_to_call()
+    {
+        const BindingFlags statics = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        var members = In("Engines")
+            .Where(type => IsEngine(type) && IsWrittenClass(type))
+            .SelectMany(type => type.GetMethods(statics).Where(method => !method.IsPrivate && !method.IsSpecialName).Cast<MemberInfo>()
+                .Concat(type.GetProperties(statics).Where(property => property.GetMethod is { IsPrivate: false }))
+                .Concat(type.GetFields(statics).Where(field => !field.IsPrivate && !field.IsLiteral))
+                .Where(member => !member.Name.Contains('<'))
+                .Select(member => $"{type.Name}.{member.Name}"))
+            .Distinct()
+            .ToList();
+
+        await Assert.That(string.Join(", ", members)).IsEqualTo(string.Empty)
+            .Because("inject the engine, or move logic with no business rule to a <Type>Extensions class; constants are fine");
+    }
+
+    [Test]
+    public async Task Managers_call_engines_not_their_parts()
+    {
+        var wrong = Dependencies(In("Managers")).Where(pair => IsEnginePart(pair.Dependency)).ToList();
+
+        await Assert.That(Describe(wrong)).IsEqualTo(string.Empty)
+            .Because("a manager asks an engine; the classes an engine is built from, such as WeekScorer, are its own");
     }
 
     [Test]
@@ -207,7 +264,7 @@ public class ArchitectureTests
     {
         var root = FindRoot();
         var thrown = new Regex(@"throw new (RuleViolation|NotFound|Conflict|NotAllowed)Exception\b");
-        var outside = new[] { "ChefBot.Utilities", "ChefBot.ResourceAccess", "ChefBot.Engines", "ChefBot.Core" }
+        var outside = new[] { "ChefBot.Utilities", "ChefBot.ResourceAccess", "ChefBot.Core" }
             .Concat(Subsystems.Select(subsystem => subsystem.GetName().Name!))
             .SelectMany(project => Directory.EnumerateFiles(Path.Combine(root, "src", project), "*.cs", SearchOption.AllDirectories))
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))

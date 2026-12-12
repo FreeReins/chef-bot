@@ -2,6 +2,7 @@ using AngleSharp.Html.Parser;
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
 using ChefBot.Recipes.Engines.Contracts;
+using ChefBot.Recipes.Extensions;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;
 
@@ -61,7 +62,7 @@ internal sealed class TransformationEngine(
     }
 
     /// <summary>A page address as recipes keep it: absolute, without a <c>#fragment</c>.</summary>
-    public static string SourceAddress(Uri url) => url.GetLeftPart(UriPartial.Query);
+    public string SourceAddress(Uri url) => url.GetLeftPart(UriPartial.Query);
 
     /// <summary>Reads an uploaded recipe file with the format its name ending belongs to.</summary>
     /// <param name="fileName">The file's name, which decides the format.</param>
@@ -109,20 +110,20 @@ internal sealed class TransformationEngine(
     public const string TextType = "text/plain; charset=utf-8";
 
     /// <summary>One recipe as a file of the given format, named after it.</summary>
-    public static RecipeExportFile ExportFile(Recipe recipe, RecipeExportFormat format)
+    public RecipeExportFile ExportFile(Recipe recipe, RecipeExportFormat format)
     {
         var (extension, type) = FileType(format);
         var data = format == RecipeExportFormat.Json ? recipe.ToSchemaJson() : Readable([recipe], format);
-        return new RecipeExportFile($"{FileSlug(recipe.Name)}.{extension}", type, data);
+        return new RecipeExportFile($"{recipe.Name.ToFileSlug("recipe")}.{extension}", type, data);
     }
 
     /// <summary>Several recipes, in name order, as one file of the given format named after the day.</summary>
-    public static RecipeExportFile ExportFile(IEnumerable<Recipe> recipes, DateOnly today, RecipeExportFormat format) =>
+    public RecipeExportFile ExportFile(IEnumerable<Recipe> recipes, DateOnly today, RecipeExportFormat format) =>
         ExportFile(recipes, $"chefbot-recipes-{today:yyyy-MM-dd}", format);
 
     /// <summary>A cookbook's recipes, in name order, as one file of the given format named after the cookbook.</summary>
-    public static RecipeExportFile ExportFile(IEnumerable<Recipe> recipes, Cookbook cookbook, RecipeExportFormat format) =>
-        ExportFile(recipes, FileSlug(cookbook.Name) is { Length: > 0 } slug ? slug : "cookbook", format);
+    public RecipeExportFile ExportFile(IEnumerable<Recipe> recipes, Cookbook cookbook, RecipeExportFormat format) =>
+        ExportFile(recipes, cookbook.Name.ToFileSlug("cookbook"), format);
 
     private static RecipeExportFile ExportFile(IEnumerable<Recipe> recipes, string fileName, RecipeExportFormat format)
     {
@@ -148,19 +149,6 @@ internal sealed class TransformationEngine(
         RecipeExportFormat.Markdown => recipes.ToMarkdownFile(),
         _ => recipes.ToTextFile(),
     };
-
-    /// <summary>A name as a file name: "Slaw Fish Tacos!" is "slaw-fish-tacos". Letters in any alphabet stay.</summary>
-    public static string FileSlug(string name)
-    {
-        var words = new string(name.Trim().ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : ' ').ToArray())
-            .Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var slug = string.Join('-', words);
-        slug = slug.Length > 60 ? slug[..60].TrimEnd('-') : slug;
-        return slug.Length > 0 ? slug : "recipe";
-    }
-
-    /// <summary>Whether an imported photo may be added to a recipe already in the library: only when it has none.</summary>
-    public static bool NeedsPhoto(Recipe recipe) => recipe.Images.Count == 0;
 
     /// <summary>The recipes whose names aren't in the library yet, each name once.</summary>
     public IReadOnlyList<RecipeText> NotYetInLibrary(IEnumerable<RecipeText> recipes, IEnumerable<Recipe> library)
@@ -201,7 +189,7 @@ internal sealed class TransformationEngine(
     /// The addresses to try in place of the recipe's cover when it is too large to keep, by the cover's address, for
     /// <see cref="FetchRecipeImages"/>. Empty unless the text's cover is waiting to be downloaded and has alternates.
     /// </summary>
-    public static IReadOnlyDictionary<string, IReadOnlyList<string>> PhotoAlternates(RecipeText text, Recipe recipe)
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> PhotoAlternates(RecipeText text, Recipe recipe)
     {
         var cover = text.ImageUrls?.FirstOrDefault()?.Trim();
         var alternates = (text.AlternateImageUrls ?? [])
@@ -209,46 +197,12 @@ internal sealed class TransformationEngine(
             .Where(address => address.IsHttpAddress() && address != cover)
             .Distinct(StringComparer.Ordinal)
             .ToList();
-        if (cover is null || alternates.Count == 0 || !PendingImages(recipe).Any(image => image.SourceUrl == cover))
+        if (cover is null || alternates.Count == 0 || !recipe.PendingImages().Any(image => image.SourceUrl == cover))
         {
             return new Dictionary<string, IReadOnlyList<string>>();
         }
 
         return new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [cover] = alternates };
-    }
-
-    /// <summary>The recipe's photos that are waiting to be downloaded.</summary>
-    public static IReadOnlyList<RecipeImage> PendingImages(Recipe recipe) =>
-        recipe.Images.Where(image => !image.IsStored && image.SourceUrl is not null).ToList();
-
-    /// <summary>Adds an uploaded photo after the recipe's others, already stored.</summary>
-    public static RecipeImage AddUploadedImage(Recipe recipe, string contentType, DateTimeOffset now)
-    {
-        var image = new RecipeImage { ContentType = contentType };
-        recipe.Images.Add(image);
-        NumberImages(recipe);
-        recipe.UpdatedAt = now;
-        return image;
-    }
-
-    /// <summary>Takes a photo off a recipe. Its stored bytes go with it.</summary>
-    /// <returns>False when the recipe has no photo with that id.</returns>
-    public static bool RemoveImage(Recipe recipe, Guid imageId, DateTimeOffset now)
-    {
-        if (recipe.Images.RemoveAll(image => image.Id == imageId) == 0) return false;
-        NumberImages(recipe);
-        recipe.UpdatedAt = now;
-        return true;
-    }
-
-    /// <summary>Takes a tag off a recipe, however it is spelled in upper or lower case.</summary>
-    /// <returns>False when the recipe has no such tag.</returns>
-    public static bool RemoveTag(Recipe recipe, string tag, DateTimeOffset now)
-    {
-        var unwanted = tag.Trim();
-        if (recipe.Tags.RemoveAll(kept => string.Equals(kept.Trim(), unwanted, StringComparison.OrdinalIgnoreCase)) == 0) return false;
-        recipe.UpdatedAt = now;
-        return true;
     }
 
     /// <summary>Builds ingredients from free-text lines such as "1 lb chicken thighs". Blank lines are skipped.</summary>
@@ -272,7 +226,7 @@ internal sealed class TransformationEngine(
         var downloaded = wanted.Select(url => existing.GetValueOrDefault(url) ?? new RecipeImage { SourceUrl = url });
 
         recipe.Images = [.. downloaded, .. uploaded];
-        NumberImages(recipe);
+        recipe.NumberImages();
     }
 
     private static string Extension(string? fileName) => Path.GetExtension(fileName ?? string.Empty).ToLowerInvariant();
@@ -280,14 +234,6 @@ internal sealed class TransformationEngine(
     private RuleViolationException CannotImport(string extension) => new(
         $"ChefBot can't import {(extension.Length > 0 ? $"{extension} files" : "files without a type")} yet. " +
         $"Choose one of these instead: {string.Join(", ", Formats.Select(f => $"{f.Name} ({string.Join(", ", f.Extensions)})"))}.");
-
-    private static void NumberImages(Recipe recipe)
-    {
-        for (var position = 0; position < recipe.Images.Count; position++)
-        {
-            recipe.Images[position].Position = position;
-        }
-    }
 
     private static string? Tidy(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 

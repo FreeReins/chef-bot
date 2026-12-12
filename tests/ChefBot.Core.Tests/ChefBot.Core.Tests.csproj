@@ -9,7 +9,6 @@
     <ProjectReference Include="../../src/ChefBot.Contracts/ChefBot.Contracts.csproj" />
     <ProjectReference Include="../../src/ChefBot.Utilities/ChefBot.Utilities.csproj" />
     <ProjectReference Include="../../src/ChefBot.ResourceAccess/ChefBot.ResourceAccess.csproj" />
-    <ProjectReference Include="../../src/ChefBot.Engines/ChefBot.Engines.csproj" />
     <ProjectReference Include="../../src/ChefBot.Accounts/ChefBot.Accounts.csproj" />
     <ProjectReference Include="../../src/ChefBot.Operations/ChefBot.Operations.csproj" />
     <ProjectReference Include="../../src/ChefBot.Recipes/ChefBot.Recipes.csproj" />

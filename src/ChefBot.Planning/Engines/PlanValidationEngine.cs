@@ -1,5 +1,4 @@
 using ChefBot.Contracts.Messages;
-using ChefBot.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
 using ChefBot.Utilities;
@@ -10,7 +9,7 @@ namespace ChefBot.Planning.Engines;
 /// Checks on plans and their meals (staging a week, adding, replacing and moving meals), plan styles, and the
 /// planning and calendar settings.
 /// </summary>
-internal sealed class PlanValidationEngine(IPlanAccess plans, ICookbookAccess cookbooks)
+internal sealed class PlanValidationEngine(IPlanAccess plans, IRecipeAccess recipes, ICookbookAccess cookbooks)
 {
     /// <summary>The most servings a meal added from a recipe's page can be made for.</summary>
     public const int MaxServings = 50;
@@ -30,7 +29,10 @@ internal sealed class PlanValidationEngine(IPlanAccess plans, ICookbookAccess co
     public async Task<MealPlan> PlanAsync(Guid id, CancellationToken cancellationToken) =>
         (await plans.FindAsync(id, cancellationToken)).OrNotFound($"There is no meal plan with id {id}.");
 
-    public static PlannedMeal Meal(MealPlan plan, Guid mealId) =>
+    public async Task<Recipe> RecipeAsync(Guid id, CancellationToken cancellationToken) =>
+        (await recipes.FindAsync(id, cancellationToken)).OrNotFound($"There is no recipe with id {id}.");
+
+    public PlannedMeal Meal(MealPlan plan, Guid mealId) =>
         plan.Meals.FirstOrDefault(meal => meal.Id == mealId)
             .OrNotFound($"This plan has no meal with id {mealId}.");
 
@@ -47,12 +49,12 @@ internal sealed class PlanValidationEngine(IPlanAccess plans, ICookbookAccess co
         return existing;
     }
 
-    public static void CanBePlanned(Recipe recipe)
+    public void CanBePlanned(Recipe recipe)
     {
         Rule.Require(!recipe.IsArchived, $"{recipe.Name} has been archived and can't be planned.");
     }
 
-    public static void ReplaceRequest(ReplaceMealRequest request)
+    public void ReplaceRequest(ReplaceMealRequest request)
     {
         Rule.Require(
             request is { RecipeId: not null, Custom: null } or { RecipeId: null, Custom: not null },
@@ -63,7 +65,7 @@ internal sealed class PlanValidationEngine(IPlanAccess plans, ICookbookAccess co
     /// Checks a recipe can be added to a week: the week starts on a Sunday, the day falls inside it, only snacks,
     /// sweets and drinks go without a day, and the servings are sensible.
     /// </summary>
-    public static void AddMeal(AddMealRequest request)
+    public void AddMeal(AddMealRequest request)
     {
         Rule.Require(request.WeekStart.DayOfWeek == DayOfWeek.Sunday, "A plan's week must start on a Sunday.");
 
@@ -81,7 +83,7 @@ internal sealed class PlanValidationEngine(IPlanAccess plans, ICookbookAccess co
     }
 
     /// <summary>Checks the meal a recipe is swapped in for is the one in the chosen slot, and returns it.</summary>
-    public static PlannedMeal MealToReplace(MealPlan plan, Guid mealId, AddMealRequest request)
+    public PlannedMeal MealToReplace(MealPlan plan, Guid mealId, AddMealRequest request)
     {
         var meal = Meal(plan, mealId);
         Rule.NoConflict(
@@ -91,7 +93,7 @@ internal sealed class PlanValidationEngine(IPlanAccess plans, ICookbookAccess co
         return meal;
     }
 
-    public static void CustomMeal(string? title, IReadOnlyCollection<PlannedMealIngredient> ingredients)
+    public void CustomMeal(string? title, IReadOnlyCollection<PlannedMealIngredient> ingredients)
     {
         Rule.Require(
             !string.IsNullOrWhiteSpace(title) && ingredients.Count != 0,
@@ -102,7 +104,7 @@ internal sealed class PlanValidationEngine(IPlanAccess plans, ICookbookAccess co
     /// Checks a meal can move to <paramref name="date"/>: it is a planned dinner, breakfast or lunch of its own (leftovers
     /// follow their dinner), the day is in the plan's week, and a meal it would swap with isn't cooked or skipped yet.
     /// </summary>
-    public static void CanMove(MealPlan plan, PlannedMeal meal, DateOnly date)
+    public void CanMove(MealPlan plan, PlannedMeal meal, DateOnly date)
     {
         Rule.Require(meal.Date is not null, $"{meal.Title} can be made on any day, so it has no day to move.");
 
@@ -126,7 +128,7 @@ internal sealed class PlanValidationEngine(IPlanAccess plans, ICookbookAccess co
     /// Checks a new list of plan styles: each has a name of its own, plans something, has counts the week can hold,
     /// and has rules that say what they look for. When no style is marked as the default, the first one becomes it.
     /// </summary>
-    public static IReadOnlyList<PlanStyleDetails> PlanStyles(IReadOnlyList<PlanStyleDetails>? styles)
+    public IReadOnlyList<PlanStyleDetails> PlanStyles(IReadOnlyList<PlanStyleDetails>? styles)
     {
         var list = styles ?? [];
         Rule.Require(list.Count <= MaxPlanStyles, $"Keep to {MaxPlanStyles} plan styles or fewer.");
@@ -216,7 +218,7 @@ internal sealed class PlanValidationEngine(IPlanAccess plans, ICookbookAccess co
     }
 
     /// <summary>The household's style with this id, or null to use the default.</summary>
-    public static PlanStyle? StyleWithId(IReadOnlyList<PlanStyle> styles, IReadOnlyList<PlanStyle> starters, Guid? id)
+    public PlanStyle? StyleWithId(IReadOnlyList<PlanStyle> styles, IReadOnlyList<PlanStyle> starters, Guid? id)
     {
         if (id is not Guid wanted)
         {
@@ -248,7 +250,7 @@ internal sealed class PlanValidationEngine(IPlanAccess plans, ICookbookAccess co
     }
 
     /// <summary>The planning settings to save: people, the weekly schedule and leftovers.</summary>
-    public static PlannerSettings Planning(PlannerSettingsRequest request)
+    public PlannerSettings Planning(PlannerSettingsRequest request)
     {
         Rule.Require(request.People is not (< 1 or > 20), "Plan for between 1 and 20 people.");
 
@@ -263,13 +265,13 @@ internal sealed class PlanValidationEngine(IPlanAccess plans, ICookbookAccess co
             People = request.People,
             ScheduleEnabled = request.ScheduleEnabled,
             ScheduleDay = request.ScheduleDay,
-            ScheduleTime = ValidationEngine.TimeOfDay(request.ScheduleTime),
+            ScheduleTime = request.ScheduleTime.ToSavedDailyTime(),
             MaxLeftoverDays = request.MaxLeftoverDays,
         };
     }
 
     /// <summary>The calendar feed's meal times to save.</summary>
-    public static CalendarSettings CalendarTimes(CalendarTimesRequest request)
+    public CalendarSettings CalendarTimes(CalendarTimesRequest request)
     {
         Rule.Require(request.MealMinutes is not (< 5 or > 240), "A meal's calendar event can last between 5 and 240 minutes.");
 
@@ -279,9 +281,9 @@ internal sealed class PlanValidationEngine(IPlanAccess plans, ICookbookAccess co
 
         return new CalendarSettings
         {
-            BreakfastTime = ValidationEngine.TimeOfDay(request.BreakfastTime),
-            LunchTime = ValidationEngine.TimeOfDay(request.LunchTime),
-            DinnerTime = ValidationEngine.TimeOfDay(request.DinnerTime),
+            BreakfastTime = request.BreakfastTime.ToSavedDailyTime(),
+            LunchTime = request.LunchTime.ToSavedDailyTime(),
+            DinnerTime = request.DinnerTime.ToSavedDailyTime(),
             MealMinutes = request.MealMinutes,
             SlowCookerHours = request.SlowCookerHours,
         };

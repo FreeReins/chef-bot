@@ -15,14 +15,14 @@ public class ReminderAndBackupTests
     private static readonly DateOnly Tuesday = TestData.Sunday.AddDays(2);
 
     private static IReadOnlyList<string> TypesOn(MealPlan? plan, DateOnly day, params PantryItem[] pantry) =>
-        TestData.Notifications.Daily(plan, pantry, day, expiringSoonDays: 3).Select(reminder => reminder.Type).ToList();
+        TestData.Daily(plan, pantry, day, expiringSoonDays: 3).Select(reminder => reminder.Type).ToList();
 
     [Test]
     public async Task The_slow_cooker_reminder_goes_out_on_the_morning_of_the_meal()
     {
         var plan = TestData.PlanWeek(TestData.Sunday).Plan;
 
-        var tuesday = TestData.Notifications.Daily(plan, [], Tuesday, 3).Single(reminder => reminder.Type == NotificationTypes.SlowCooker);
+        var tuesday = TestData.Daily(plan, [], Tuesday, 3).Single(reminder => reminder.Type == NotificationTypes.SlowCooker);
 
         await Assert.That(tuesday.Message.Contains(TestData.Stew.Name)).IsTrue();
         await Assert.That(TypesOn(plan, TestData.Sunday.AddDays(4)).Contains(NotificationTypes.SlowCooker)).IsFalse();
@@ -42,7 +42,7 @@ public class ReminderAndBackupTests
     {
         var plan = TestData.PlanWeek(TestData.Sunday).Plan;
 
-        var today = TestData.Notifications.Daily(plan, [], Tuesday, 3).Single(reminder => reminder.Type == NotificationTypes.MealsToday);
+        var today = TestData.Daily(plan, [], Tuesday, 3).Single(reminder => reminder.Type == NotificationTypes.MealsToday);
 
         await Assert.That(today.Message.IndexOf("Breakfast", StringComparison.Ordinal) < today.Message.IndexOf("Dinner", StringComparison.Ordinal)).IsTrue();
         await Assert.That(today.Message.Contains("Leftovers")).IsTrue();
@@ -55,7 +55,7 @@ public class ReminderAndBackupTests
         var tomatoes = TestData.Stocked("tomatoes", 4, expiresOn: TestData.Sunday.AddDays(2));
         var quinoa = TestData.Stocked("quinoa", 2, "cup");
 
-        var reminder = TestData.Notifications.Daily(plan, [tomatoes, quinoa], TestData.Sunday, 3)
+        var reminder = TestData.Daily(plan, [tomatoes, quinoa], TestData.Sunday, 3)
             .Single(item => item.Type == NotificationTypes.ExpiringFood);
 
         // Quinoa keeps for a year, so only the tomatoes are mentioned; no November meal uses them.
@@ -70,7 +70,7 @@ public class ReminderAndBackupTests
         var plan = TestData.PlanWeek(TestData.Sunday).Plan;
         var saturday = TestData.Sunday.AddDays(-1);
 
-        var reminder = TestData.Notifications.Daily(plan, [], saturday, 3).Single();
+        var reminder = TestData.Daily(plan, [], saturday, 3).Single();
 
         await Assert.That(reminder.Type).IsEqualTo(NotificationTypes.Shopping);
         await Assert.That(reminder.Title.Contains("confirming")).IsTrue();
@@ -183,7 +183,7 @@ public class ReminderAndBackupTests
         var pantry = TestData.PantryOf(TestData.Stocked("tomatoes", 6), TestData.Stocked("basil", 2, "bunch"));
         var request = new PlanRequest(TestData.Sunday, TestData.Library, new HashSet<Guid>(), pantry, DateTimeOffset.UnixEpoch, PantryBoost: 4);
 
-        var titles = TestData.Dinners(TestData.Planning.Plan(request).Plan).Select(dinner => dinner.Title).ToList();
+        var titles = TestData.Dinners(TestData.Plan(request).Plan).Select(dinner => dinner.Title).ToList();
 
         // ...but with them bought, both tomato-and-basil meals are planned.
         await Assert.That(titles.Contains(TestData.Caprese.Name)).IsTrue();

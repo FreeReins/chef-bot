@@ -2,7 +2,8 @@ using System.Text;
 using System.Text.Json;
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
-using ChefBot.Recipes.Engines.Transformation;
+using ChefBot.ResourceAccess.Contracts.Messages;
+using ChefBot.Utilities;
 
 namespace ChefBot.Core.Tests.Recipes;
 
@@ -125,6 +126,14 @@ public class RecipeExportTests
     [Arguments("!!!", "recipe")]
     public async Task File_names_are_made_from_the_recipe_name(string name, string expected)
     {
-        await Assert.That(TransformationEngine.FileSlug(name)).IsEqualTo(expected);
+        await Assert.That(name.ToFileSlug("recipe")).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task A_cookbook_whose_name_has_no_letters_is_exported_as_cookbook()
+    {
+        var file = TestData.Transformation.ExportFile([TestData.Soup], new Cookbook { Name = "★★★" }, RecipeExportFormat.Json);
+
+        await Assert.That(file.FileName).IsEqualTo("cookbook.json");
     }
 }

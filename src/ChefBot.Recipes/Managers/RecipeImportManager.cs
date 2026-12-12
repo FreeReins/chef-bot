@@ -1,9 +1,9 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
 using ChefBot.Contracts.Services;
-using ChefBot.Engines;
 using ChefBot.Recipes.Engines;
 using ChefBot.Recipes.Engines.Transformation;
+using ChefBot.Recipes.Extensions;
 using ChefBot.Recipes.Mapping;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
@@ -26,7 +26,6 @@ internal sealed class RecipeImportManager(
     RecipeValidationEngine recipeValidation,
     RecipeHealthEngine recipeHealth,
     RecipePhotoEngine recipePhotos,
-    AiModelEngine aiModels,
     TimeProvider clock) : IRecipeImportManager
 {
     public async Task<IReadOnlyList<string>> FetchImagesAsync(FetchRecipeImages command, CancellationToken cancellationToken)
@@ -38,7 +37,7 @@ internal sealed class RecipeImportManager(
         }
 
         var problems = new List<string>();
-        foreach (var image in TransformationEngine.PendingImages(recipe))
+        foreach (var image in recipe.PendingImages())
         {
             var alternates = command.Alternates?.GetValueOrDefault(image.SourceUrl!) ?? [];
             var reasons = await DownloadImageAsync(image, alternates, cancellationToken);
@@ -75,7 +74,7 @@ internal sealed class RecipeImportManager(
         var photosAdded = 0;
         foreach (var recipe in await recipes.ListActiveAsync(cancellationToken))
         {
-            if (TransformationEngine.NeedsPhoto(recipe) && photos.TryGetValue(recipe.Name, out var data)
+            if (recipe.NeedsPhoto() && photos.TryGetValue(recipe.Name, out var data)
                 && PhotoFile(recipe, data) is { } photo)
             {
                 await recipes.SaveAsync(recipe, cancellationToken);
@@ -90,21 +89,21 @@ internal sealed class RecipeImportManager(
 
     public async Task<WebImportResponse> ImportFromWebAsync(WebRecipeRequest request, CancellationToken cancellationToken)
     {
-        var url = RecipeValidationEngine.RecipePageAddress(request.Url);
+        var url = recipeValidation.RecipePageAddress(request.Url);
         var cookbookIds = await ImportCookbookAsync(request.CookbookId, cancellationToken);
         var library = await recipes.ListAllPlainAsync(cancellationToken);
-        RecipeValidationEngine.PageNotInLibrary(TransformationEngine.SourceAddress(url), library);
+        recipeValidation.PageNotInLibrary(transformation.SourceAddress(url), library);
 
         var reader = transformation.PageReader(url);
         var page = await web.FetchAsync(reader.PageToFetch(url), cancellationToken);
         var text = transformation.ReadPage(reader, url, page, await WordsAsync(cancellationToken));
-        RecipeValidationEngine.Recipe(text);
-        RecipeValidationEngine.NameNotInLibrary(text, library);
+        recipeValidation.Recipe(text);
+        recipeValidation.NameNotInLibrary(text, library);
 
         var recipe = new Recipe { CookbookIds = cookbookIds };
         transformation.ApplyText(text, recipe, clock.GetUtcNow());
         await recipes.SaveAsync(recipe, cancellationToken);
-        await RequestImagesAsync(recipe, TransformationEngine.PhotoAlternates(text, recipe));
+        await RequestImagesAsync(recipe, transformation.PhotoAlternates(text, recipe));
         await messages.CommitAsync(cancellationToken, Added([recipe.Id]));
         return new WebImportResponse(recipe.ToResponse([], null, recipeHealth.Issues(recipe), cookbookNames: await cookbooks.CookbookNamesAsync(cancellationToken)), reader.Name);
     }
@@ -114,8 +113,8 @@ internal sealed class RecipeImportManager(
 
     public async Task<RecipePhotoResponse> ReadRecipePhotoAsync(RecipePhotoRequest request, CancellationToken cancellationToken)
     {
-        var photos = RecipeValidationEngine.RecipePhotos(request.Photos);
-        var model = aiModels.ModelFor(AiTask.RecipeFromPhoto, await aiSettings.GetAiAsync(cancellationToken));
+        var photos = recipeValidation.RecipePhotos(request.Photos);
+        var model = (await aiSettings.GetAiAsync(cancellationToken)).ModelFor(AiTask.RecipeFromPhoto);
 
         var answer = await ai.AskAsync(model, recipePhotos.QuestionFor(photos), cancellationToken);
         var text = recipePhotos.ReadAnswer(answer, await WordsAsync(cancellationToken))
@@ -166,7 +165,7 @@ internal sealed class RecipeImportManager(
         var added = new List<Guid>();
         foreach (var text in fresh)
         {
-            RecipeValidationEngine.Recipe(text);
+            recipeValidation.Recipe(text);
             var recipe = new Recipe { CookbookIds = [.. cookbookIds] };
             transformation.ApplyText(text, recipe, clock.GetUtcNow());
             var photo = photos.TryGetValue(recipe.Name, out var data) ? PhotoFile(recipe, data) : null;
@@ -199,15 +198,15 @@ internal sealed class RecipeImportManager(
         string contentType;
         try
         {
-            RecipeValidationEngine.RoomForImage(recipe);
-            contentType = RecipeValidationEngine.Image(data);
+            recipeValidation.RoomForImage(recipe);
+            contentType = recipeValidation.Image(data);
         }
         catch (RuleViolationException)
         {
             return null;
         }
 
-        var image = TransformationEngine.AddUploadedImage(recipe, contentType, clock.GetUtcNow());
+        var image = recipe.AddUploadedImage(contentType, clock.GetUtcNow());
         return new RecipeImageFile(image.Id, contentType, data);
     }
 
@@ -224,13 +223,13 @@ internal sealed class RecipeImportManager(
             try
             {
                 var data = await images.DownloadAsync(url, RecipeValidationEngine.MaxImageBytes, cancellationToken);
-                if (RecipeValidationEngine.ImageTooLarge(data))
+                if (recipeValidation.ImageTooLarge(data))
                 {
                     reasons.Add($"{url} is larger than {RecipeValidationEngine.MaxImageBytes / 1024 / 1024} MB.");
                     continue;
                 }
 
-                var contentType = RecipeValidationEngine.Image(data);
+                var contentType = recipeValidation.Image(data);
                 await recipes.SaveImageFileAsync(new RecipeImageFile(image.Id, contentType, data), cancellationToken);
                 image.ContentType = contentType;
                 image.SourceUrl = url;
@@ -253,7 +252,7 @@ internal sealed class RecipeImportManager(
     /// <summary>Asks for the recipe's photos, with any alternates by address, to be downloaded once this change is saved.</summary>
     private async Task RequestImagesAsync(Recipe recipe, IReadOnlyDictionary<string, IReadOnlyList<string>>? alternates = null)
     {
-        if (TransformationEngine.PendingImages(recipe).Count > 0)
+        if (recipe.PendingImages().Count > 0)
         {
             await messages.PublishAsync(new FetchRecipeImages(recipe.Id, alternates is { Count: > 0 } ? alternates : null));
         }

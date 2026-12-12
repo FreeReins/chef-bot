@@ -233,7 +233,7 @@ public class CookbookTests
         var style = PlanStyle.Classic();
         style.Rules = [new PlanRule { Limit = RuleLimit.AtLeast, Count = 2, Slot = MealSlot.Dinner, Match = RecipeMatchKind.Cookbook, Values = [winter.ToString()] }];
 
-        var draft = TestData.Planning.Plan(new PlanRequest(
+        var draft = TestData.Plan(new PlanRequest(
             TestData.Sunday, [.. TestData.Library, soup], new HashSet<Guid>(), PantrySnapshot.Empty, DateTimeOffset.UnixEpoch,
             Style: style, CookbookNames: new Dictionary<Guid, string> { [winter] = "Winter" }));
 

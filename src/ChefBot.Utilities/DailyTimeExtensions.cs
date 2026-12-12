@@ -19,6 +19,10 @@ public static class DailyTimeExtensions
     public static TimeOnly ParseDailyTimeOr(this string? text, TimeOnly fallback) =>
         TimeOnly.TryParseExact(text, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) ? parsed : fallback;
 
+    /// <summary>A time of day in its saved form, HH:mm.</summary>
+    /// <exception cref="RuleViolationException">The text isn't a time of day.</exception>
+    public static string ToSavedDailyTime(this string? text) => text.ParseDailyTime().ToDailyTime();
+
     public static string ToDailyTime(this TimeOnly time) => time.ToString("HH:mm", CultureInfo.InvariantCulture);
 
     /// <summary>True when today's run hasn't happened yet and its time has come.</summary>

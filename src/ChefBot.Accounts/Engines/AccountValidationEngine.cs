@@ -18,6 +18,9 @@ internal sealed class AccountValidationEngine(IAccountAccess accounts)
 
     private static readonly Regex ValidUsername = new("^[a-z0-9._-]{3,32}$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
+    public async Task<UserAccount> UserAsync(Guid id, CancellationToken cancellationToken) =>
+        (await accounts.FindUserAsync(id, cancellationToken)).OrNotFound("That account no longer exists.");
+
     public async Task<AccessLink> LinkAsync(Guid id, CancellationToken cancellationToken) =>
         (await accounts.FindLinkAsync(id, cancellationToken)).OrNotFound("That link no longer exists.");
 
@@ -44,7 +47,7 @@ internal sealed class AccountValidationEngine(IAccountAccess accounts)
         return username;
     }
 
-    public static string Password(string? password)
+    public string Password(string? password)
     {
         Rule.Require(
             (password ?? string.Empty).Length >= MinimumPasswordLength,
@@ -53,7 +56,7 @@ internal sealed class AccountValidationEngine(IAccountAccess accounts)
     }
 
     /// <summary>A trimmed API token name: not blank, and at most <see cref="ApiTokenNameLength"/> characters.</summary>
-    public static string ApiTokenName(string? name)
+    public string ApiTokenName(string? name)
     {
         var trimmed = (name ?? string.Empty).Trim();
         Rule.Require(trimmed.Length != 0, "Give the token a name, such as the assistant it is for.");
@@ -63,7 +66,7 @@ internal sealed class AccountValidationEngine(IAccountAccess accounts)
     }
 
     /// <summary>How many days a new API token lasts: null for until it is revoked, otherwise 1 to <see cref="SecurityEngine.MaxApiTokenDays"/>.</summary>
-    public static int? ApiTokenDays(int? days)
+    public int? ApiTokenDays(int? days)
     {
         Rule.Require(
             days is null or (>= 1 and <= SecurityEngine.MaxApiTokenDays),
@@ -71,12 +74,12 @@ internal sealed class AccountValidationEngine(IAccountAccess accounts)
         return days;
     }
 
-    public static void CanRemove(Guid id, Guid actingUserId)
+    public void CanRemove(Guid id, Guid actingUserId)
     {
         Rule.Require(id != actingUserId, "You can't remove your own account.");
     }
 
-    public static void SignInRules(SecurityRequest request)
+    public void SignInRules(SecurityRequest request)
     {
         Rule.Require(request.MaxFailedSignIns is not (< 0 or > 100), "Failed attempts must be between 0 and 100. Zero turns lockout off.");
 

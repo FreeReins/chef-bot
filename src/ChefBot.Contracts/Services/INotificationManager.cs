@@ -45,9 +45,12 @@ public interface INotificationManager
     /// </summary>
     Task<ReminderRun> SendTodayAsync(CancellationToken cancellationToken);
 
-    /// <summary>Delivers one queued reminder, worded as things are now; nothing when it no longer applies.</summary>
+    /// <summary>
+    /// Delivers one queued reminder once Planning has said what the plan still needs, worded as things are now;
+    /// nothing when it no longer applies.
+    /// </summary>
     /// <exception cref="TransientDeliveryException">The webhook is unreachable for now; try again later.</exception>
-    Task<ReminderRun> SendReminderAsync(SendReminder command, CancellationToken cancellationToken);
+    Task<ReminderRun> SendReminderAsync(PlanNeedsWorkedOut needs, CancellationToken cancellationToken);
 
     /// <summary>Announces new achievement tiers and chef ranks, when the household wants that.</summary>
     /// <exception cref="TransientDeliveryException">The webhook is unreachable for now; try again later.</exception>

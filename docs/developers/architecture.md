@@ -19,9 +19,7 @@ flowchart TB
     accounts["ChefBot.Accounts<br/>people, sign-in, tokens"]
     operations["ChefBot.Operations<br/>inbox, reminders, backups, AI"]
   end
-  subsystems --> engines["ChefBot.Engines<br/>what 2+ subsystems share"]
-  subsystems --> access
-  engines --> access["ChefBot.ResourceAccess<br/>database, web, webhook, backups, config files"]
+  subsystems --> access["ChefBot.ResourceAccess<br/>database, web, webhook, backups, config files"]
   access --> base["ChefBot.Contracts, ChefBot.Utilities"]
   access --> db[("PostgreSQL")]
   access --> outside["Webhook, to-do apps,<br/>recipe sites, backup folder"]
@@ -38,7 +36,6 @@ the message bus. Subsystems never reference each other; they react to each other
 | `ChefBot.Contracts` | The manager interfaces, the records that are the HTTP JSON and the messages, the exceptions |
 | `ChefBot.Utilities` | The ingredient catalog, units, text, clock, settings options, `Rule` guard clauses |
 | `ChefBot.ResourceAccess` | Accessors, EF Core entities and migrations, backups |
-| `ChefBot.Engines` | Only what two or more subsystems use: shared lookups, `MealRequirements`, `AiModelEngine` |
 | `ChefBot.Planning` | `PlanManager`, `PlanViewManager`, `PlanSettingsManager`, `ShoppingManager`, `PantryManager` |
 | `ChefBot.Recipes` | `RecipeManager`, `RecipeImportManager`, `RecipeSuggestionManager`, `JournalManager` |
 | `ChefBot.Accounts` | `AccountManager` |
@@ -62,11 +59,12 @@ The design follows *volatility-based decomposition*: each layer hides a differen
 Rules that keep it this way:
 
 - Project references only point down, so the compiler refuses a call the wrong way. Inside a project, no manager calls
-  a manager, no engine calls an engine, and only the `*ValidationEngine`s read through accessors.
+  a manager, no engine calls an engine, only the `*ValidationEngine`s read through accessors, and managers inject
+  engines instead of calling static methods on them or on the classes an engine is built from.
   [`ArchitectureTests`](https://github.com/FreeReins/chef-bot/blob/main/tests/ChefBot.Core.Tests/Shared/ArchitectureTests.cs)
   fails the tests when a call goes the wrong way.
 - An endpoint, handler or MCP tool calls one manager.
-- One way to do each thing: ingredient needs come only from `MealRequirements`, and every plan change goes through
+- One way to do each thing: ingredient needs come only from `ShoppingEngine.Requirements`, and every plan change goes through
   `PlanManager`, which ends with `ReconcileAsync`. See [The planner](planner.md).
 
 Contracts in the lower projects are public; implementations are internal. The records in
