@@ -1,3 +1,5 @@
+using Castaway;
+
 namespace ChefBot.ResourceAccess.Contracts.Messages;
 
 /// <summary>How plans weigh repeats, expiring food and perishables, and the words that sort imported recipes. Admins change them.</summary>
@@ -20,6 +22,7 @@ public sealed class AdvancedSettings
 
     public ClassifierWords Words { get; set; } = new();
 
-    /// <summary>False until these are first saved: until then they are the defaults. Not stored itself.</summary>
+    /// <summary>False until these are first saved: until then they are the defaults. Not stored itself: true for any read from the row.</summary>
+    [MapValue(true)]
     public bool IsSaved { get; set; }
 }

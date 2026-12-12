@@ -8,8 +8,8 @@ internal sealed class RecipeIngredientEntity
 {
     public Guid Id { get; set; }
 
-    /// <summary>Set by <see cref="RecipeEntityMapping"/>, which knows the recipe.</summary>
-    [MapIgnore]
+    /// <summary>The recipe's id, filled when the row is mapped as part of its recipe.</summary>
+    [MapFromParent(nameof(RecipeEntity.Id))]
     public Guid RecipeId { get; set; }
 
     public int Position { get; set; }

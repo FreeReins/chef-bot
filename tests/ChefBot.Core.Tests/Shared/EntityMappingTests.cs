@@ -9,38 +9,40 @@ using Microsoft.EntityFrameworkCore;
 namespace ChefBot.Core.Tests.Shared;
 
 /// <summary>
-/// Every stored entity maps to its contract and back without losing a value: the ones Castaway generates
-/// (<c>[MapsTo]</c>), checked all at once, and the hand-written ones, one test each.
+/// Every stored entity maps to its contract and back without losing a value. The mappings Castaway generates
+/// (<c>[MapsTo]</c>) are checked all at once; the tests after those check what the generic ones can't see: rows that
+/// point at their parent, lists read in order, shared recipes, and mappings that take <c>Inputs</c>.
 /// </summary>
 public class EntityMappingTests
 {
     private static readonly Assembly ResourceAccess = typeof(RecipeEntity).Assembly;
 
-    /// <summary>Entities mapped by hand, and why. Everything else in Persistence must be <c>[MapsTo]</c>.</summary>
-    private static readonly HashSet<string> HandWritten =
+    /// <summary>Entities with no contract, and why. Everything else in Persistence must be <c>[MapsTo]</c>.</summary>
+    private static readonly HashSet<string> Unmapped =
     [
-        nameof(MealPlanEntity), // meals that follow the same recipe share one copy; children need the plan's id
-        nameof(PlannedMealEntity), // part of MealPlanEntityMapping
-        nameof(RecipeEntity), // children need the recipe's id, and are listed in Position order
-        nameof(RecipeFavouriteEntity), // the contract carries the person's name from another table
         nameof(RecipeImageDataEntity), // raw photo bytes, never turned into a contract
-        nameof(SecuritySettingsEntity), // these four: the contract's IsSaved says whether the row exists
-        nameof(PlannerSettingsEntity),
-        nameof(CalendarSettingsEntity),
-        nameof(AdvancedSettingsEntity), // also groups its word lists into ClassifierWords
+    ];
+
+    /// <summary>
+    /// Contract properties read from a row but never written back, which the filler leaves at their default so a round
+    /// trip keeps them.
+    /// </summary>
+    private static readonly HashSet<PropertyInfo> ReadOnly =
+    [
+        typeof(PlannedMeal).GetProperty(nameof(PlannedMeal.Recipe))!, // [MapIgnore(Direction = MapDirection.From)]
     ];
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
     [Test]
-    public async Task Every_entity_is_generated_or_listed_as_hand_written()
+    public async Task Every_entity_is_generated_or_listed_as_unmapped()
     {
         var unmapped = Entities()
-            .Where(entity => MapsTo(entity) is null && !HandWritten.Contains(entity.Name))
+            .Where(entity => MapsTo(entity) is null && !Unmapped.Contains(entity.Name))
             .Select(entity => entity.Name)
             .ToList();
         var listedButGenerated = Entities()
-            .Where(entity => MapsTo(entity) is not null && HandWritten.Contains(entity.Name))
+            .Where(entity => MapsTo(entity) is not null && Unmapped.Contains(entity.Name))
             .Select(entity => entity.Name)
             .ToList();
 
@@ -51,7 +53,7 @@ public class EntityMappingTests
     [Test]
     public async Task Every_generated_mapping_round_trips_every_property()
     {
-        var mapped = Entities().Where(entity => MapsTo(entity) is not null).ToList();
+        var mapped = WithoutInputs().ToList();
         var lost = new List<string>();
         foreach (var entity in mapped)
         {
@@ -72,11 +74,15 @@ public class EntityMappingTests
         await Assert.That(lost).IsEmpty();
     }
 
-    /// <summary>The accessors save over a tracked row with the generated update method, so it must set every column.</summary>
+    /// <summary>
+    /// Most accessors save over a tracked row with the generated update method (<c>contract.ToEntity(tracked)</c>), so
+    /// it must set every column. The settings, recipe and plan accessors instead copy a fresh <c>ToEntity()</c> over
+    /// the row, which the round-trip test covers.
+    /// </summary>
     [Test]
     public async Task Every_generated_update_sets_every_property_of_a_stored_row()
     {
-        var mapped = Entities().Where(entity => MapsTo(entity) is not null).ToList();
+        var mapped = WithoutInputs().ToList();
         var lost = new List<string>();
         foreach (var entity in mapped)
         {
@@ -112,7 +118,7 @@ public class EntityMappingTests
     {
         using var db = new ChefBotDbContext(new DbContextOptionsBuilder<ChefBotDbContext>().UseNpgsql("Host=unused").Options);
         var set = typeof(DbContext).GetMethod(nameof(DbContext.Set), Type.EmptyTypes)!;
-        var mapped = Entities().Where(entity => MapsTo(entity) is not null).ToList();
+        var mapped = WithoutInputs().ToList();
         var failed = new List<string>();
         foreach (var entity in mapped)
         {
@@ -157,11 +163,7 @@ public class EntityMappingTests
     [Test]
     public async Task A_meal_plan_round_trips_and_its_rows_point_at_it()
     {
-        var plan = new Filler().Fill<MealPlan>();
-        foreach (var meal in plan.Meals)
-        {
-            meal.Recipe = null; // a meal's recipe is read with the plan, never written through it
-        }
+        var plan = new Filler().Fill<MealPlan>(); // leaves each meal's Recipe out: it's never written through the plan
 
         var entity = plan.ToEntity();
         var back = entity.ToContract();
@@ -201,18 +203,76 @@ public class EntityMappingTests
         await Assert.That(Show(back)).IsEqualTo(Show(favourite));
     }
 
+    [Test]
+    public async Task A_favourite_update_sets_every_property_with_the_name_it_is_read_with()
+    {
+        var filler = new Filler();
+        var row = filler.Fill<RecipeFavourite>().ToEntity();
+        var read = filler.Fill<RecipeFavourite>();
+        var wanted = filler.Fill<RecipeFavourite>();
+
+        wanted.ToEntity(row);
+        row.ToContract(read, wanted.UserName);
+
+        await Assert.That(Show(read)).IsEqualTo(Show(wanted));
+    }
+
+    [Test]
+    public async Task A_favourite_projection_reads_the_name_as_a_query_parameter()
+    {
+        using var db = new ChefBotDbContext(new DbContextOptionsBuilder<ChefBotDbContext>().UseNpgsql("Host=unused").Options);
+
+        var sql = db.RecipeFavourites.ProjectToContract("Sam").ToQueryString();
+
+        // ToQueryString shows each parameter's value in a comment above the query; the query itself must not hold it.
+        var query = string.Join('\n', sql.Split('\n').Where(line => !line.StartsWith("--", StringComparison.Ordinal)));
+
+        await Assert.That(query).Contains("SELECT");
+        await Assert.That(query).Contains("@");
+        await Assert.That(query).DoesNotContain("Sam");
+    }
+
+    [Test]
+    public async Task Settings_read_from_a_row_are_saved()
+    {
+        await Assert.That(new SecuritySettingsEntity().ToContract().IsSaved).IsTrue();
+        await Assert.That(new PlannerSettingsEntity().ToContract().IsSaved).IsTrue();
+        await Assert.That(new CalendarSettingsEntity().ToContract().IsSaved).IsTrue();
+        await Assert.That(new AdvancedSettingsEntity().ToContract().IsSaved).IsTrue();
+    }
+
+    [Test]
+    public async Task Advanced_settings_group_their_word_columns_into_one_object()
+    {
+        var entity = new AdvancedSettingsEntity { BreakfastWords = ["brunch"], MainWords = ["stew"] };
+
+        var settings = entity.ToContract();
+
+        await Assert.That(settings.Words.BreakfastWords).IsEquivalentTo(["brunch"]);
+        await Assert.That(settings.Words.MainWords).IsEquivalentTo(["stew"]);
+        await Assert.That(settings.ToEntity().BreakfastWords).IsEquivalentTo(["brunch"]);
+    }
+
     private static IEnumerable<Type> Entities() =>
         ResourceAccess.GetTypes().Where(type => type.Namespace == typeof(RecipeEntity).Namespace
             && type.IsClass && !type.IsAbstract && type.Name.EndsWith("Entity", StringComparison.Ordinal));
 
     /// <summary>The contract a Castaway-generated mapping turns this entity into, if it has one.</summary>
     /// <remarks>The <c>[MapsTo]</c> attribute isn't kept in the assembly, so this looks for the generated class.</remarks>
-    private static Type? MapsTo(Type entity) =>
+    private static Type? MapsTo(Type entity) => GeneratedToContract(entity)?.ReturnType;
+
+    /// <summary>
+    /// The generated entities whose mapping needs no <c>Inputs</c> from the caller, which the generic tests can call.
+    /// </summary>
+    private static IEnumerable<Type> WithoutInputs() =>
+        Entities().Where(entity => GeneratedToContract(entity)?.GetParameters().Length == 1);
+
+    private static MethodInfo? GeneratedToContract(Type entity) =>
         ResourceAccess.GetTypes()
             .Where(type => type.GetCustomAttribute<GeneratedCodeAttribute>()?.Tool == "Castaway")
-            .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static))
-            .FirstOrDefault(method => method.Name == "ToContract" && method.GetParameters() is [{ } only] && only.ParameterType == entity)?
-            .ReturnType;
+            .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static))
+            .FirstOrDefault(method => method.Name == "ToContract" && method.GetParameters() is [{ } first, ..]
+                && first.ParameterType == entity && method.ReturnType != typeof(void));
 
     private static MethodInfo Mapping(Type from, Type to, string name) =>
         ResourceAccess.GetTypes()
@@ -238,7 +298,7 @@ public class EntityMappingTests
             var instance = constructor.Invoke(
                 constructor.GetParameters().Select(parameter => Value(parameter.ParameterType, null, depth)).ToArray());
             foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                .Where(property => property.SetMethod is { IsPublic: true }))
+                .Where(property => property.SetMethod is { IsPublic: true } && !ReadOnly.Contains(property)))
             {
                 property.SetValue(instance, Value(property.PropertyType, property.GetValue(instance), depth));
             }

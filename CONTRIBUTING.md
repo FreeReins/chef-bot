@@ -97,10 +97,14 @@ Placement:
   recipe). Each subsystem's rules live in its own `<Area>ValidationEngine`; a manager may take both.
 - **Mapping between entities and data contracts** is written at build time by
   [Castaway](https://github.com/FreeReins/Castaway): `[MapsTo(typeof(<Contract>))]` on the entity, `[MapIgnore]` on a
-  property that isn't copied, `[MapWith]` for a converter. Accessors call what it generates: `rows.ToContractList()`
-  for a list, `contract.ToEntity(tracked)` to save over a tracked row, and `ProjectToContract()` only in an
-  `AsNoTracking()` query (a tracked read must see changes made earlier in the request). Only a few entities that
-  need more are mapped by hand (`EntityMappingTests` lists them).
+  property that isn't copied (`Direction = MapDirection.From` for a navigation property that's read but never
+  written), `[MapWith]` for a converter. A child row's parent key is `[MapFromParent(nameof(<Parent>.Id))]`, a list
+  read in order is `[MapOrderBy]`, a column filling a nested contract object is `[MapFrom("Words.MainWords")]`, a
+  contract value no column holds is `[MapValue]` (as `IsSaved`) or an `Inputs` parameter (as a favourite's
+  `UserName`), and `PreserveReferences` keeps shared objects shared (`MealPlanEntity`). Accessors call what it
+  generates: `rows.ToContractList()` for a list, `contract.ToEntity(tracked)` to save over a tracked row, and
+  `ProjectToContract()` only in an `AsNoTracking()` query (a tracked read must see changes made earlier in the
+  request). No entity is mapped by hand.
 - **No hand-written `partial`.** A class over 400 lines (`FileSizeTests`) is split by responsibility into a new
   class with its own name, never into `<Type>.<Area>.cs` files. A `partial` is allowed only where a source
   generator needs one (`[LoggerMessage]`, `[GeneratedRegex]`, `[JsonSerializable]`), in one file;

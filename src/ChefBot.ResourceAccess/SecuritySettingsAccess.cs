@@ -9,20 +9,9 @@ internal sealed class SecuritySettingsAccess(ChefBotDbContext db) : ISecuritySet
 {
     public async Task<SecuritySettings> GetSecurityAsync(CancellationToken cancellationToken) =>
         await db.FindSettingsRowAsync<SecuritySettingsEntity>(cancellationToken) is { } row
-            ? new SecuritySettings
-            {
-                MaxFailedSignIns = row.MaxFailedSignIns,
-                LockoutMinutes = row.LockoutMinutes,
-                RequireHttps = row.RequireHttps,
-                IsSaved = true,
-            }
+            ? row.ToContract()
             : new SecuritySettings();
 
     public Task SaveSecurityAsync(SecuritySettings settings, CancellationToken cancellationToken) =>
-        db.SaveSettingsRowAsync(new SecuritySettingsEntity
-        {
-            MaxFailedSignIns = settings.MaxFailedSignIns,
-            LockoutMinutes = settings.LockoutMinutes,
-            RequireHttps = settings.RequireHttps,
-        }, cancellationToken);
+        db.SaveSettingsRowAsync(settings.ToEntity(), cancellationToken);
 }

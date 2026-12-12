@@ -15,7 +15,8 @@ Edit these instead of reading them first; each step names the line to copy.
    and indexes before `StoreEnumsByName`. Enum columns are stored by name automatically.
 4. `[MapsTo(typeof(<Name>))]` on the entity (see `FoodMomentEntity.cs`): Castaway generates `ToContract` and
    `ToEntity` at build time. A column that isn't a plain copy gets `[MapWith]` with a pair in `MappingConverters`;
-   an entity-only column gets `[MapIgnore]`. `EntityMappingTests` round-trips it, checks its update method and
+   an entity-only column gets `[MapIgnore]`, a child's parent key `[MapFromParent]`, and a contract value no column
+   holds `[MapValue]` or `Inputs` on `[MapsTo]` (CONTRIBUTING.md lists the rest). `EntityMappingTests` round-trips it, checks its update method and
    translates its `ProjectToContract` to SQL.
 5. `src/ChefBot.ResourceAccess/BackupTables.cs`: a line at the end of `All`
    (`new BackupTable<<Name>Entity>("<names>", BackupJson.Default.List<Name>Entity)`, with a comment

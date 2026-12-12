@@ -1,7 +1,11 @@
+using Castaway;
 using ChefBot.Contracts.Messages;
+using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.ResourceAccess.Persistence;
 
+// PreserveReferences: meals that follow the same recipe share one RecipeEntity, so they share one Recipe too.
+[MapsTo(typeof(MealPlan), PreserveReferences = true)]
 internal sealed class MealPlanEntity
 {
     public Guid Id { get; set; }
