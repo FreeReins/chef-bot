@@ -9,26 +9,11 @@ internal sealed class PlannerSettingsAccess(ChefBotDbContext db) : IPlannerSetti
 {
     public async Task<PlannerSettings> GetPlannerAsync(CancellationToken cancellationToken) =>
         await db.FindSettingsRowAsync<PlannerSettingsEntity>(cancellationToken) is { } row
-            ? new PlannerSettings
-            {
-                People = row.People,
-                ScheduleEnabled = row.ScheduleEnabled,
-                ScheduleDay = row.ScheduleDay,
-                ScheduleTime = row.ScheduleTime,
-                MaxLeftoverDays = row.MaxLeftoverDays,
-                IsSaved = true,
-            }
+            ? row.ToContract()
             : new PlannerSettings();
 
     public Task SavePlannerAsync(PlannerSettings settings, CancellationToken cancellationToken) =>
-        db.SaveSettingsRowAsync(new PlannerSettingsEntity
-        {
-            People = settings.People,
-            ScheduleEnabled = settings.ScheduleEnabled,
-            ScheduleDay = settings.ScheduleDay,
-            ScheduleTime = settings.ScheduleTime,
-            MaxLeftoverDays = settings.MaxLeftoverDays,
-        }, cancellationToken);
+        db.SaveSettingsRowAsync(settings.ToEntity(), cancellationToken);
 
     public async Task<ScheduleState> GetScheduleAsync(CancellationToken cancellationToken) =>
         await db.FindSettingsRowAsync<ScheduleStateEntity>(cancellationToken) is { } row
@@ -48,24 +33,9 @@ internal sealed class PlannerSettingsAccess(ChefBotDbContext db) : IPlannerSetti
 
     public async Task<CalendarSettings> GetCalendarTimesAsync(CancellationToken cancellationToken) =>
         await db.FindSettingsRowAsync<CalendarSettingsEntity>(cancellationToken) is { } row
-            ? new CalendarSettings
-            {
-                BreakfastTime = row.BreakfastTime,
-                LunchTime = row.LunchTime,
-                DinnerTime = row.DinnerTime,
-                MealMinutes = row.MealMinutes,
-                SlowCookerHours = row.SlowCookerHours,
-                IsSaved = true,
-            }
+            ? row.ToContract()
             : new CalendarSettings();
 
     public Task SaveCalendarTimesAsync(CalendarSettings settings, CancellationToken cancellationToken) =>
-        db.SaveSettingsRowAsync(new CalendarSettingsEntity
-        {
-            BreakfastTime = settings.BreakfastTime,
-            LunchTime = settings.LunchTime,
-            DinnerTime = settings.DinnerTime,
-            MealMinutes = settings.MealMinutes,
-            SlowCookerHours = settings.SlowCookerHours,
-        }, cancellationToken);
+        db.SaveSettingsRowAsync(settings.ToEntity(), cancellationToken);
 }

@@ -1,7 +1,10 @@
+using Castaway;
 using ChefBot.Contracts.Messages;
+using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.ResourceAccess.Persistence;
 
+[MapsTo(typeof(Recipe))]
 internal sealed class RecipeEntity
 {
     public Guid Id { get; set; }
@@ -40,7 +43,9 @@ internal sealed class RecipeEntity
 
     public List<Guid> CookbookIds { get; set; } = [];
 
+    [MapOrderBy(nameof(RecipeIngredientEntity.Position))]
     public List<RecipeIngredientEntity> Ingredients { get; set; } = [];
 
+    [MapOrderBy(nameof(RecipeImageEntity.Position))]
     public List<RecipeImageEntity> Images { get; set; } = [];
 }
