@@ -8,7 +8,8 @@ restore one.
 - Writes a backup every day at **03:00** and keeps the newest **14**.
 - An admin changes the time, how many to keep, and a maximum age under **Settings → Backups**.
 - Backups are compressed JSON files with all of ChefBot's own data: recipes and their photos, plans, the pantry,
-  accounts, settings and to-do app tokens. API tokens for AI assistants aren't included.
+  accounts, settings, recipe feeds and to-do app tokens. API tokens for AI assistants aren't included, nor are the
+  recipes the feeds found that are still waiting: the next check finds them again.
 - Each backup is one consistent moment: changes saved while it is being written go in the next one. A backup that
   fails part way leaves no file behind, and the failure shows under **Settings → Backups**.
 - AI API keys are stored encrypted, with the keys in ChefBot's keys folder (`Data:SessionKeys`), which isn't in the

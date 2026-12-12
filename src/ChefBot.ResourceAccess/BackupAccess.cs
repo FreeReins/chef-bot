@@ -149,6 +149,9 @@ internal sealed class BackupAccess(ChefBotDbContext db, string folder) : IBackup
         // tokens after a restore.
         await db.AccessLinks.ExecuteDeleteAsync(cancellationToken);
         await db.ApiTokens.ExecuteDeleteAsync(cancellationToken);
+
+        // Nor are the recipes the feeds staged: the next check of each restored feed finds them again.
+        await db.StagedRecipes.ExecuteDeleteAsync(cancellationToken);
         foreach (var table in BackupTables.All.Reverse())
         {
             await table.ClearAsync(db, cancellationToken);

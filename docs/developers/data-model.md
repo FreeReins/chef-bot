@@ -7,7 +7,7 @@ is made, and how backups relate to it.
 
 | Area | Tables (entities in `ChefBot.ResourceAccess/Persistence/`) |
 |---|---|
-| Recipes | `Recipe`, `RecipeIngredient`, `RecipeImage`, `RecipeImageData`, `RecipeFavourite`, `RecipeReview`, `RecipeSuggestion` (an AI model's suggestions, one per recipe, with its changes as `jsonb`), `Cookbook` (a named group of recipes; each recipe lists the cookbooks it is in as a `uuid[]` column, `CookbookIds`, so removing a cookbook takes its id off those recipes and leaves them in the library) |
+| Recipes | `Recipe`, `RecipeIngredient`, `RecipeImage`, `RecipeImageData`, `RecipeFavourite`, `RecipeReview`, `RecipeSuggestion` (an AI model's suggestions, one per recipe, with its changes as `jsonb`), `Cookbook` (a named group of recipes; each recipe lists the cookbooks it is in as a `uuid[]` column, `CookbookIds`, so removing a cookbook takes its id off those recipes and leaves them in the library), `RecipeFeed` (an RSS or Atom feed read every day, with when its next check is due), `StagedRecipe` (each page a feed linked to and what became of it: waiting, added, dismissed or skipped, with the recipe read from it as `jsonb`; rows are forgotten once the feed stops listing their page, and removed with their feed) |
 | Plans | `MealPlan`, `PlannedMeal`, `PlannedMealIngredient`, `ShoppingItem`, `PlanStyle` |
 | Shopping and pantry | `PantryItem`, `ManualShoppingItem`, `GroceryStore`, `ShoppingTarget` |
 | People | `User`, `AccessLink` (invites and resets), `ApiToken`, `InboxEntry` (each person's messages behind the bell, the newest 50; `SourceId` is the event that added one, so handling it twice adds nothing) |
@@ -41,7 +41,8 @@ A change to an entity needs a new migration; `MigrationTests` fails until there 
 ## Backups
 
 A backup is the entities serialized as JSON and gzipped (`chefbot-backup-<time>.json.gz`). Every table is either
-listed in `BackupTables.All` or explicitly left out (API tokens are left out). `SchemaTests` fails when a new
+listed in `BackupTables.All` or explicitly left out (API tokens, access links and staged recipes are left out; a
+restore clears the staged recipes, which the restored feeds' next checks find again). `SchemaTests` fails when a new
 table is neither. Renaming an entity property changes the backup format, so old names must stay readable.
 
 ## Adding a table

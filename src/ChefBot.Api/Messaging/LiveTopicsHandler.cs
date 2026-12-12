@@ -41,6 +41,8 @@ public static class LiveTopicsHandler
 
     public static void Handle(RecipeSuggestionsChanged message, LiveUpdates live) => live.Broadcast(LiveTopics.Recipes);
 
+    public static void Handle(RecipeFeedsChanged message, LiveUpdates live) => live.Broadcast(LiveTopics.Recipes);
+
     public static void Handle(RecipeArchived message, LiveUpdates live) => live.Broadcast(LiveTopics.Recipes);
 
     public static void Handle(RecipeFavourited message, LiveUpdates live) => live.Broadcast(LiveTopics.Recipes);

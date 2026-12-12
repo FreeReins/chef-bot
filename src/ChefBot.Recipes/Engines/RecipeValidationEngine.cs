@@ -1,5 +1,6 @@
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
+using ChefBot.Recipes.Extensions;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.ResourceAccess.Contracts.Services;
 using ChefBot.Utilities;
@@ -82,8 +83,42 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
     /// <summary>Refuses a page the library already has a recipe from, archived ones included, before it is downloaded.</summary>
     public void PageNotInLibrary(string sourceUrl, IEnumerable<Recipe> library)
     {
-        var same = library.FirstOrDefault(existing => SamePage(existing.SourceUrl, sourceUrl));
+        var same = library.FirstOrDefault(existing => existing.SourceUrl.IsSamePageAs(sourceUrl));
         Rule.NoConflict(same is not null, $"That page is already in your recipes{Archived(same)} as {same?.Name}, so nothing was added.");
+    }
+
+    /// <summary>The address of a recipe feed, with https:// added when it has no scheme.</summary>
+    /// <exception cref="RuleViolationException">It isn't a web address.</exception>
+    public Uri FeedAddress(string? url)
+    {
+        var trimmed = url?.Trim() ?? string.Empty;
+        if (trimmed.Length > 0 && !trimmed.Contains("://", StringComparison.Ordinal))
+        {
+            trimmed = "https://" + trimmed;
+        }
+
+        var address = trimmed.IsHttpAddress() && Uri.TryCreate(trimmed, UriKind.Absolute, out var parsed) && parsed.Host.Contains('.')
+            ? parsed
+            : null;
+        return address.OrRuleViolation("Enter the full address of an RSS or Atom feed, such as https://example.com/feed.");
+    }
+
+    /// <summary>Refuses a feed that is already added.</summary>
+    public void FeedNotAdded(Uri url, IEnumerable<RecipeFeed> feeds)
+    {
+        var same = feeds.FirstOrDefault(feed => feed.Url.IsSamePageAs(url.AbsoluteUri));
+        Rule.NoConflict(same is not null, $"That feed is already added, as {same?.Title ?? same?.Url}.");
+    }
+
+    /// <summary>A staged recipe still waiting to be added or dismissed, with the recipe a feed found.</summary>
+    /// <exception cref="NotFoundException">There is no such staged recipe, or it was already added or dismissed.</exception>
+    public (StagedRecipe Staged, RecipeText Recipe) Waiting(StagedRecipe? staged)
+    {
+        var found = staged.OrNotFound("That recipe from your feeds is gone. It may have been removed with its feed.");
+        Rule.Found(
+            found.Status == StagedRecipeStatus.Waiting,
+            "That recipe from your feeds was already added or dismissed. Refresh to see what is waiting.");
+        return (found, found.Recipe.OrNotFound("That recipe from your feeds has nothing to add. Dismiss it instead."));
     }
 
     /// <summary>Refuses a recipe whose name the library already has, archived ones included, as file imports do.</summary>
@@ -143,14 +178,6 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
             .OrNotFound($"{recipe.Name} has no photo with id {imageId}.");
 
     private static string Archived(Recipe? recipe) => recipe is { IsArchived: true } ? " (archived)" : string.Empty;
-
-    /// <summary>Whether two page addresses are the same page, ignoring case and a leading www. in the host, and a trailing slash.</summary>
-    private static bool SamePage(string? first, string? second) =>
-        Uri.TryCreate(first, UriKind.Absolute, out var a) && Uri.TryCreate(second, UriKind.Absolute, out var b)
-        && string.Equals(Normal(a), Normal(b), StringComparison.Ordinal);
-
-    private static string Normal(Uri url) =>
-        $"{(url.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? url.Host[4..] : url.Host).ToLowerInvariant()}{url.AbsolutePath.TrimEnd('/')}{url.Query}";
 
     /// <summary>A cookbook that exists.</summary>
     /// <exception cref="NotFoundException">There is no such cookbook.</exception>

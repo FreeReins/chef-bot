@@ -12,7 +12,7 @@ public static class LiveTopics
     /// <summary>The pantry.</summary>
     public const string Pantry = "pantry";
 
-    /// <summary>The recipe library, including a recipe's photos.</summary>
+    /// <summary>The recipe library, including a recipe's photos, and the recipes feeds found and the feeds themselves.</summary>
     public const string Recipes = "recipes";
 
     /// <summary>The kitchen achievements, including ones not seen yet.</summary>

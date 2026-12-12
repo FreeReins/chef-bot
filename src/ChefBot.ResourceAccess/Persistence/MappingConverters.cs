@@ -39,6 +39,12 @@ internal static partial class MappingConverters
 
     public static string WriteChanges(List<SuggestedChange> changes) => JsonSerializer.Serialize(changes, ChangeJson.Default.ListSuggestedChange);
 
+    public static RecipeText? ReadRecipeText(string? json) =>
+        string.IsNullOrWhiteSpace(json) ? null : JsonSerializer.Deserialize(json, RecipeTextJson.Default.RecipeText);
+
+    public static string? WriteRecipeText(RecipeText? recipe) =>
+        recipe is null ? null : JsonSerializer.Serialize(recipe, RecipeTextJson.Default.RecipeText);
+
     /// <summary>The JSON shape of a shopping line's extra amounts, as stored in its row, made at build time.</summary>
     [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
     [JsonSerializable(typeof(List<ShoppingAmount>))]
@@ -53,4 +59,9 @@ internal static partial class MappingConverters
     [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
     [JsonSerializable(typeof(List<SuggestedChange>))]
     private sealed partial class ChangeJson : JsonSerializerContext;
+
+    /// <summary>The JSON shape of a recipe a feed staged, as stored in its row, made at build time.</summary>
+    [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+    [JsonSerializable(typeof(RecipeText))]
+    private sealed partial class RecipeTextJson : JsonSerializerContext;
 }

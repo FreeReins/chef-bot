@@ -1,5 +1,5 @@
 <!-- The Recipes tab: the library across the full width, as photo cards or a compact list, found a page at a time by
-     words, and under "Filters" by course, cookbook (once there are any), favourites, tags, slow cooker, time and waiting AI suggestions. Each recipe has a heart to make it a favourite, and shows its rating and whose favourite it is (RecipeBadges.svelte). Adding a recipe opens a dialog (RecipeAdd.svelte); one recipe opens on its own page. -->
+     words, and under "Filters" by course, cookbook (once there are any), favourites, tags, slow cooker, time and waiting AI suggestions. Each recipe has a heart to make it a favourite, and shows its rating and whose favourite it is (RecipeBadges.svelte). Adding a recipe opens a dialog (RecipeAdd.svelte); one recipe opens on its own page. Recipes the recipe feeds found wait above the library (StagedRecipes.svelte). -->
 <script>
   import { untrack } from 'svelte';
   import { app, run, isAdmin, searchParams, rememberedLayout, rememberLayout } from '../lib/app.svelte.js';
@@ -20,6 +20,7 @@
   import CookbookHeader from '../components/CookbookHeader.svelte';
   import FavouriteButton from '../components/FavouriteButton.svelte';
   import RecipeBadges from '../components/RecipeBadges.svelte';
+  import StagedRecipes from '../components/StagedRecipes.svelte';
   import { possessive } from '../lib/format.js';
   import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
   import X from '@lucide/svelte/icons/x';
@@ -130,9 +131,7 @@
   // This component stays while a recipe is open, so the search, course and page are kept; coming back to the list
   // also scrolls to where it was left. scrollY is read before the list is swapped for the recipe.
   let listScroll = 0;
-  $effect.pre(() => {
-    if (app.recipeId) listScroll = untrack(() => scrollY);
-  });
+  $effect.pre(() => { if (app.recipeId) listScroll = untrack(() => scrollY); });
   $effect(() => {
     if (!app.recipeId && listScroll) {
       scrollTo(0, listScroll);
@@ -167,6 +166,7 @@
       <span>Download every recipe in one file:</span>
       <RecipeDownloads href="/api/recipes/export" onpick={() => (downloadsOpen = false)} />
     </div>
+    <StagedRecipes />
 
     {#if librarySize > 0}
       <div class="card filters" role="search" aria-label="Find recipes">

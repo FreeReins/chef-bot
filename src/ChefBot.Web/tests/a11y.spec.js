@@ -167,6 +167,7 @@ const VIEWS = [
 
   // Recipes
   { name: 'recipes', path: '/recipes' },
+  { name: 'recipes, with recipes from the feeds waiting', path: '/recipes', answers: { 'GET /api/recipes/staged': data.stagedRecipes() } },
   { name: 'recipes, loading', path: '/recipes', answers: { 'GET /api/recipes/search': searchHeld },
     act: (page) => page.getByRole('status', { name: 'Loading recipes' }).waitFor() },
   {
@@ -486,6 +487,8 @@ const VIEWS = [
   { name: 'sign in, with the theme button', path: '/', answers: signedOut,
     act: (page) => page.getByRole('button', { name: /^Switch to (light|dark) mode$/ }).click() },
   { name: 'settings: https', path: '/settings/https' },
+  { name: 'settings: recipe feeds', path: '/settings/recipe-feeds' },
+  { name: 'settings: recipe feeds, none yet', path: '/settings/recipe-feeds', answers: { 'GET /api/recipe-feeds': [] } },
   {
     name: 'settings: recipe health, with a check open', path: '/settings/recipe-health', answers: AI,
     act: async (page) => {

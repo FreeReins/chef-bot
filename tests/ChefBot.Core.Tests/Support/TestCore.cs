@@ -5,6 +5,7 @@ using ChefBot.Contracts.Messages;
 using ChefBot.Planning.Managers;
 using ChefBot.Planning.Engines;
 using ChefBot.Recipes.Engines;
+using ChefBot.Recipes.Engines.Transformation;
 using ChefBot.Recipes.Managers;
 using ChefBot.Operations.Engines;
 using ChefBot.Operations.Managers;
@@ -74,6 +75,8 @@ internal sealed class TestCore
 
     public FakeCookbooks Cookbooks { get; } = new();
 
+    public FakeRecipeFeeds RecipeFeeds { get; } = new();
+
     public FakeMessages Messages { get; } = new();
 
     public FakeKnownStores KnownStores { get; } = new();
@@ -99,6 +102,8 @@ internal sealed class TestCore
     public RecipeSuggestionManager RecipeSuggestionManager() => Make<RecipeSuggestionManager>();
 
     public JournalManager JournalManager() => Make<JournalManager>();
+
+    public RecipeFeedManager RecipeFeedManager() => Make<RecipeFeedManager>();
 
     public AccountManager AccountManager() => Make<AccountManager>();
 
@@ -170,6 +175,7 @@ internal sealed class TestCore
         services.AddSingleton<IAiAccess>(Ai);
         services.AddSingleton<IRecipeSuggestionAccess>(Suggestions);
         services.AddSingleton<ICookbookAccess>(Cookbooks);
+        services.AddSingleton<IRecipeFeedAccess>(RecipeFeeds);
         services.AddSingleton<IMessageAccess>(Messages);
         services.AddSingleton<IKnownStoreAccess>(KnownStores);
         services.AddSingleton<IKnownPlanStyleAccess>(KnownStyles);
@@ -194,6 +200,7 @@ internal sealed class TestCore
         services.AddSingleton(TestData.Achievements);
         services.AddSingleton<RecipeHealthEngine>();
         services.AddSingleton<RecipePhotoEngine>();
+        services.AddSingleton(new RecipeFeedEngine([new StandardFeed()]));
         services.AddSingleton(TestData.Notifications);
         services.AddSingleton<SecurityEngine>();
         services.AddTransient<AccountValidationEngine>();
@@ -216,6 +223,7 @@ internal sealed class TestCore
         services.AddTransient<RecipeImportManager>();
         services.AddTransient<RecipeSuggestionManager>();
         services.AddTransient<JournalManager>();
+        services.AddTransient<RecipeFeedManager>();
         services.AddTransient<AccountManager>();
         services.AddTransient<NotificationManager>();
 

@@ -35,6 +35,7 @@ gets a `.v2` identity.
 | `SuggestRecipeDetailsHandler` | `SuggestRecipeDetails` | Asks the AI model what one recipe is missing, for the library sweep (`IRecipeSuggestionManager.SuggestDetailsForSweepAsync`). Skips a recipe that already has suggestions for how it is now |
 | `LiveTopicsHandler` | most events | Tells open pages what changed, through `/api/live` |
 | `CheckWeeklyScheduleHandler`, `SendDueRemindersHandler`, `RunDueBackupHandler` | scheduled commands | The timed jobs. The weekly check (`IPlanSettingsManager.CheckWeeklyScheduleAsync`) only publishes `ScheduledWeekDue`; PlanManager stages the week |
+| `CheckRecipeFeedHandler`, `CheckRecipeFeedsHandler` | `CheckRecipeFeed`, and `CheckRecipeFeeds` at startup | Read a recipe feed, stage the recipes on the pages it links to, and schedule its next check a day later (`IRecipeFeedManager`). Each feed keeps its own due time |
 | `SendReminderHandler` | one reminder, on the `notifications` queue | Planning works out what the plan still needs and publishes `PlanNeedsWorkedOut` (`IPlanViewManager.PublishNeedsForReminderAsync`) |
 | `PlanNeedsWorkedOutHandler` | `PlanNeedsWorkedOut` | Words the reminder and delivers it to the webhook, retried by the bus while the webhook is down |
 
@@ -47,6 +48,7 @@ Each handler runs on a named queue (`MessageQueues`, set with `[StickyHandler]`)
 | `plans` | One at a time, next to plan writes from requests |
 | `history`, `achievements`, `maintenance`, `inbox` | One at a time |
 | `ai` | One at a time, to stay within the AI provider's rate limits |
+| `feeds` | One at a time, to be gentle on the recipe sites |
 | `images`, `notifications` | A couple at a time |
 | `live` | In memory only: a page that misses a nudge reloads everything when it reconnects |
 
@@ -60,7 +62,8 @@ over about half an hour, and so is an AI model that is busy or unreachable (`AiU
 
 ## Scheduled jobs
 
-Next week's plan, the daily reminders and the daily backup are **scheduled messages** in the database:
+Next week's plan, the daily reminders, the daily backup and each recipe feed's daily check are **scheduled messages**
+in the database:
 
 ```mermaid
 flowchart LR

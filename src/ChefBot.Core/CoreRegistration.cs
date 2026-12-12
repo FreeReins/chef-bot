@@ -81,6 +81,7 @@ public static class CoreRegistration
         wolverine.LocalQueue(MessageQueues.Maintenance).UseDurableInbox().Sequential();
         wolverine.LocalQueue(MessageQueues.Ai).UseDurableInbox().Sequential();
         wolverine.LocalQueue(MessageQueues.Images).UseDurableInbox().MaximumParallelMessages(2);
+        wolverine.LocalQueue(MessageQueues.Feeds).UseDurableInbox().Sequential();
         wolverine.LocalQueue(MessageQueues.Notifications).UseDurableInbox().MaximumParallelMessages(2);
         wolverine.LocalQueue(MessageQueues.Inbox).UseDurableInbox().Sequential();
         wolverine.LocalQueue(MessageQueues.Live).BufferedInMemory();

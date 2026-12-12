@@ -50,6 +50,7 @@ public static class ResourceAccessRegistration
         services.AddScoped<IReviewAccess, ReviewAccess>();
         services.AddScoped<IRecipeSuggestionAccess, RecipeSuggestionAccess>();
         services.AddScoped<ICookbookAccess, CookbookAccess>();
+        services.AddScoped<IRecipeFeedAccess, RecipeFeedAccess>();
         services.AddScoped<IBackupAccess>(provider => new BackupAccess(provider.GetRequiredService<ChefBotDbContext>(), options.BackupFolder));
         services.AddSingleton<ISampleRecipeAccess>(new SampleRecipeAccess(options.SampleRecipesFile));
         services.AddSingleton<IKnownStoreAccess>(new KnownStoreAccess(options.KnownStoresFile));

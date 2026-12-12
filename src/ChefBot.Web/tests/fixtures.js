@@ -146,6 +146,9 @@ function defaults() {
     'GET /api/links': data.links(),
     'GET /api/setup/samples': data.samples(),
     'GET /api/recipes/import/formats': data.fileFormats(),
+    // Nothing waiting from the feeds unless a test says so, so the Recipes tab looks as it always has.
+    'GET /api/recipes/staged': [],
+    'GET /api/recipe-feeds': data.recipeFeeds(),
     'GET /api/recipes/health': (request) => (new URL(request.url()).searchParams.get('cookbook') ? data.weeknightHealth() : data.recipeHealth()),
     'GET /api/account/link': (request) =>
       data.linkDetails(new URL(request.url()).searchParams.get('token') === 'reset-token' ? 'PasswordReset' : 'Invite'),

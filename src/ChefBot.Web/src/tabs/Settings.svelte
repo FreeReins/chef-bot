@@ -18,6 +18,7 @@
   import LogsPanel from '../settings/LogsPanel.svelte';
   import AppearancePanel from '../settings/AppearancePanel.svelte';
   import RecipeHealthPanel from '../settings/RecipeHealthPanel.svelte';
+  import RecipeFeedsPanel from '../settings/RecipeFeedsPanel.svelte';
   import HelpLink from '../components/HelpLink.svelte';
   import BackToTop from '../components/BackToTop.svelte';
   import Palette from '@lucide/svelte/icons/palette';
@@ -34,6 +35,7 @@
   import CalendarClock from '@lucide/svelte/icons/calendar-clock';
   import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
   import HeartPulse from '@lucide/svelte/icons/heart-pulse';
+  import Rss from '@lucide/svelte/icons/rss';
   import Menu from '@lucide/svelte/icons/menu';
   import X from '@lucide/svelte/icons/x';
 
@@ -51,6 +53,7 @@
     { group: 'Household', key: 'stores', label: 'Stores', icon: Store, visible: () => isAdmin() && app.stores, panel: StoresPanel, help: ['using/shopping-list#stores', 'Stores'] },
     { group: 'Household', key: 'calendar', label: 'Calendar', icon: CalendarDays, visible: () => true, panel: CalendarPanel, help: ['using/calendar', 'The meal plan in your calendar'] },
     { group: 'Recipes', key: 'recipe-health', label: 'Recipe health', icon: HeartPulse, visible: () => true, panel: RecipeHealthPanel, help: ['using/recipes#recipe-health', 'Recipe health'] },
+    { group: 'Recipes', key: 'recipe-feeds', label: 'Recipe feeds', icon: Rss, visible: () => isAdmin(), panel: RecipeFeedsPanel, help: ['using/recipes#recipe-feeds', 'Recipe feeds'] },
     { group: 'Connections', key: 'assistants', label: 'AI assistants', icon: Bot, visible: () => true, panel: AssistantsPanel, help: ['admin/ai-assistants', 'AI models and assistants'] },
     { group: 'Connections', key: 'todo-apps', label: 'To-do apps', icon: ListTodo, visible: () => isAdmin(), panel: ToDoAppsPanel, help: ['admin/to-do-apps', 'To-do apps'] },
     { group: 'Connections', key: 'notifications', label: 'Notifications', icon: Bell, visible: () => isAdmin() && app.notifications, panel: NotificationsPanel, help: ['admin/notifications', 'Notifications and Home Assistant'] },

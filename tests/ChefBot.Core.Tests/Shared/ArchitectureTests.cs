@@ -259,6 +259,23 @@ public class ArchitectureTests
         await Assert.That(string.Join(",", unimplemented)).IsEqualTo(string.Empty);
     }
 
+    /// <summary>
+    /// The managers are internal, so Wolverine's code generation (run by the image build, not by the tests) refuses
+    /// any endpoint or handler whose manager it wasn't told to ask the container for.
+    /// </summary>
+    [Test]
+    public async Task Wolverine_asks_the_container_for_every_manager()
+    {
+        var registration = File.ReadAllText(Path.Combine(FindRoot(), "src", "ChefBot.Api", "ServiceRegistration.cs"));
+        var missing = typeof(IPlanManager).Assembly.GetTypes()
+            .Where(type => type.IsInterface && type.Namespace == "ChefBot.Contracts.Services" && type.Name.EndsWith("Manager", StringComparison.Ordinal))
+            .Where(service => !registration.Contains($"AlwaysUseServiceLocationFor<{service.Name}>()", StringComparison.Ordinal))
+            .Select(service => service.Name)
+            .ToList();
+
+        await Assert.That(missing).IsEmpty().Because("add each to ResolveChefBotServicesFromContainer in ServiceRegistration.cs");
+    }
+
     [Test]
     public async Task Exceptions_are_thrown_through_Rule()
     {

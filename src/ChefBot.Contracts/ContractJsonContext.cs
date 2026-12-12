@@ -135,6 +135,15 @@ namespace ChefBot.Contracts;
 [JsonSerializable(typeof(FetchRecipeImages))]
 [JsonSerializable(typeof(WebRecipeRequest))]
 [JsonSerializable(typeof(WebImportResponse))]
+// Recipe feeds and the recipes they staged
+[JsonSerializable(typeof(RecipeFeedRequest))]
+[JsonSerializable(typeof(RecipeFeedResponse))]
+[JsonSerializable(typeof(IReadOnlyList<RecipeFeedResponse>))]
+[JsonSerializable(typeof(StagedRecipeResponse))]
+[JsonSerializable(typeof(IReadOnlyList<StagedRecipeResponse>))]
+[JsonSerializable(typeof(CheckRecipeFeed))]
+[JsonSerializable(typeof(CheckRecipeFeeds))]
+[JsonSerializable(typeof(RecipeFeedsChanged))]
 // Reviews
 [JsonSerializable(typeof(RecipeReviewRequest))]
 [JsonSerializable(typeof(RecipeReviewsResponse))]

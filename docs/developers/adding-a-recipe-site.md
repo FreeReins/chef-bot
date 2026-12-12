@@ -20,3 +20,15 @@ missing, or the recipe is only in the HTML.
 3. Register it in `src/ChefBot.Recipes/RecipesRegistration.cs` before `SchemaOrgPage`.
 4. Add a test in `tests/ChefBot.Core.Tests/Recipes/WebRecipeTests.cs` that reads the saved page and checks the fields the reader fixes.
    `FakeSitePage` in the tests shows the shape.
+
+## A site's recipe feed
+
+`StandardFeed` reads any RSS 2.0, RSS 1.0 or Atom feed, taking each item's link as a page that may hold a recipe;
+each page is then read by the page reader for its address, as above, and pages without a recipe are passed over. Add
+a feed reader when a site's feed needs more, such as items whose recipe is on another page:
+
+1. Write `src/ChefBot.Recipes/Engines/Transformation/Sites/<Site>Feed.cs`, implementing `IRecipeFeedReader`:
+   `Handles` matches the feed's host, and `Read` gets the feed as an `XDocument` and returns its title and the pages
+   to read, in the feed's order, or null when it isn't a feed the reader understands.
+2. Register it in `src/ChefBot.Recipes/RecipesRegistration.cs` before `StandardFeed`.
+3. Add a test in `tests/ChefBot.Core.Tests/Recipes/RecipeFeedTests.cs` that reads a trimmed copy of the feed.

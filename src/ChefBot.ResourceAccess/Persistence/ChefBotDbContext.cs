@@ -46,6 +46,10 @@ internal sealed class ChefBotDbContext(DbContextOptions<ChefBotDbContext> option
 
     public DbSet<InboxEntryEntity> InboxEntries => Set<InboxEntryEntity>();
 
+    public DbSet<RecipeFeedEntity> RecipeFeeds => Set<RecipeFeedEntity>();
+
+    public DbSet<StagedRecipeEntity> StagedRecipes => Set<StagedRecipeEntity>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder.Properties<decimal>().HavePrecision(12, 3);
@@ -176,6 +180,23 @@ internal sealed class ChefBotDbContext(DbContextOptions<ChefBotDbContext> option
             entry.ToTable("InboxEntries");
             entry.HasIndex(e => new { e.UserId, e.CreatedAt });
             entry.HasIndex(e => new { e.UserId, e.SourceId }).IsUnique().HasFilter("\"SourceId\" IS NOT NULL");
+        });
+
+        modelBuilder.Entity<RecipeFeedEntity>(feed =>
+        {
+            feed.ToTable("RecipeFeeds");
+            feed.HasIndex(f => f.Url).IsUnique();
+        });
+
+        modelBuilder.Entity<StagedRecipeEntity>(staged =>
+        {
+            staged.ToTable("StagedRecipes");
+            staged.HasIndex(s => new { s.FeedId, s.PageUrl }).IsUnique();
+            staged.HasIndex(s => s.Status);
+            staged.Property(s => s.Recipe).HasColumnType("jsonb");
+
+            // Removing a feed, or clearing the feeds for a restore, forgets what it staged.
+            staged.HasOne<RecipeFeedEntity>().WithMany().HasForeignKey(s => s.FeedId).OnDelete(DeleteBehavior.Cascade);
         });
 
         StoreEnumsByName(modelBuilder);
