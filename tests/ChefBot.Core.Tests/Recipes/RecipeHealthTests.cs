@@ -1,3 +1,4 @@
+using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
 using ChefBot.Recipes.Engines;
 using ChefBot.ResourceAccess.Contracts.Messages;
@@ -75,6 +76,49 @@ public class RecipeHealthTests
         await Assert.That(string.Join(" | ", health.Duplicates.Select(group => string.Join(", ", group.Recipes.Select(recipe => recipe.Name)))))
             .IsEqualTo("Chili, chili!");
         await Assert.That(string.Join(", ", health.RareTags.Select(rare => $"{rare.Tag} on {rare.Recipe.Name}"))).IsEqualTo("side on Rice, Spicy on Chili");
+    }
+
+    [Test]
+    public async Task Removing_a_rare_tag_takes_it_off_the_recipe_and_out_of_the_report()
+    {
+        var core = new TestCore();
+        var rice = Complete("Rice", "side", "Veggie", "weeknight");
+        var chili = Complete("Chili", "weeknight");
+        core.Recipes.Rows.AddRange([rice, chili]);
+        var manager = core.RecipeManager();
+
+        var response = await manager.RemoveTagAsync(rice.Id, " veggie ", default);
+        var health = await manager.GetHealthAsync(null, default);
+
+        await Assert.That(string.Join(", ", response.Tags)).IsEqualTo("side, weeknight");
+        await Assert.That(string.Join(", ", health.RareTags.Select(rare => rare.Tag))).IsEqualTo("side");
+        await Assert.That(core.Messages.Published.OfType<RecipeChanged>().Count()).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task Removing_a_tag_the_recipe_doesnt_have_changes_nothing()
+    {
+        var core = new TestCore();
+        var rice = Complete("Rice", "side");
+        var updatedAt = rice.UpdatedAt;
+        core.Recipes.Rows.Add(rice);
+
+        var response = await core.RecipeManager().RemoveTagAsync(rice.Id, "veggie", default);
+
+        await Assert.That(string.Join(", ", response.Tags)).IsEqualTo("side");
+        await Assert.That(rice.UpdatedAt).IsEqualTo(updatedAt);
+        await Assert.That(core.Messages.Published.OfType<RecipeChanged>().Any()).IsFalse();
+    }
+
+    [Test]
+    public async Task Removing_a_tag_needs_a_tag()
+    {
+        var core = new TestCore();
+        var rice = Complete("Rice", "side");
+        core.Recipes.Rows.Add(rice);
+
+        await Assert.That(async () => await core.RecipeManager().RemoveTagAsync(rice.Id, " ", default)).Throws<RuleViolationException>();
+        await Assert.That(string.Join(", ", rice.Tags)).IsEqualTo("side");
     }
 
     [Test]

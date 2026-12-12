@@ -163,6 +163,8 @@ have everything, then lists each check that some recipes fail. Open a check to s
 
 Checks every recipe passes share one line at the end. Under **Tidy up**, the report also lists **Recipes with the same
 name** (ignoring case and punctuation) and **Tags only one recipe uses**, which are often a near copy of another tag.
+Open either to see them. **Remove** next to a rare tag takes it off its recipe; the recipe's other tags stay. To keep
+it under another name, edit the recipe instead.
 
 Once the household has [cookbooks](#cookbooks), **Look at** chooses between **The whole library** and one cookbook.
 For a cookbook, every count, check, shared name and rare tag is worked out from its recipes alone. Being in a cookbook,

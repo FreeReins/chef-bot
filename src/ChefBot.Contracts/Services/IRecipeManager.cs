@@ -92,6 +92,14 @@ public interface IRecipeManager
     Task<RecipeResponse> RemoveImageAsync(Guid id, Guid imageId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Takes a tag off a recipe, ignoring upper and lower case. Its other tags stay as they are. A tag the recipe
+    /// doesn't have changes nothing, so doing it twice is safe.
+    /// </summary>
+    /// <exception cref="RuleViolationException">No tag was given.</exception>
+    /// <exception cref="NotFoundException">There is no such recipe.</exception>
+    Task<RecipeResponse> RemoveTagAsync(Guid id, string? tag, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Looks every saved recipe's ingredients up in the ingredient catalog again, from the lines the recipes write, so
     /// a change to the catalog reaches recipes saved before it. Announces <see cref="IngredientNamesChanged"/> when any
     /// recipe changed. Safe to run any number of times: a second run changes nothing. Returns how many recipes changed.

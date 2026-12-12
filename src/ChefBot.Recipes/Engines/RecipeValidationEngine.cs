@@ -118,6 +118,14 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
         return photos.Select(photo => new AiImage(photo, Image(photo))).ToList();
     }
 
+    /// <summary>The tag asked for, trimmed.</summary>
+    /// <exception cref="RuleViolationException">No tag was given.</exception>
+    public static string Tag(string? tag)
+    {
+        Rule.Require(!string.IsNullOrWhiteSpace(tag), "Say which tag to take off the recipe, such as ?tag=veggie.");
+        return tag!.Trim();
+    }
+
     /// <summary>Checks the recipe has room for one more photo.</summary>
     public static void RoomForImage(Recipe recipe)
     {

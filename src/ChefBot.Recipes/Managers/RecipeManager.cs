@@ -216,6 +216,19 @@ internal sealed class RecipeManager(
         return await ResponseAsync(recipe, cancellationToken);
     }
 
+    public async Task<RecipeResponse> RemoveTagAsync(Guid id, string? tag, CancellationToken cancellationToken)
+    {
+        var unwanted = RecipeValidationEngine.Tag(tag);
+        var recipe = await validation.RecipeAsync(id, cancellationToken);
+        if (TransformationEngine.RemoveTag(recipe, unwanted, clock.GetUtcNow()))
+        {
+            await recipes.SaveAsync(recipe, cancellationToken);
+            await messages.CommitAsync(cancellationToken, new RecipeChanged(recipe.Id));
+        }
+
+        return await ResponseAsync(recipe, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<CookbookResponse>> ListCookbooksAsync(CancellationToken cancellationToken)
     {
         var counts = await recipes.CountActiveByCookbookAsync(cancellationToken);

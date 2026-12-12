@@ -493,6 +493,15 @@ const VIEWS = [
       await page.getByRole('button', { name: 'Show all 25' }).waitFor();
     },
   },
+  {
+    name: 'settings: recipe health, removing a tag only one recipe uses', path: '/settings/recipe-health',
+    answers: { 'DELETE /api/recipes/*/tags': {} },
+    act: async (page) => {
+      await page.getByText('Tags only one recipe uses', { exact: true }).click();
+      await page.getByRole('button', { name: 'Remove #veggie from Chickpea Curry' }).click();
+      await page.getByRole('status').getByText('#veggie was taken off Chickpea Curry.').waitFor();
+    },
+  },
   { name: 'settings: recipe health, every recipe complete', path: '/settings/recipe-health', answers: { 'GET /api/recipes/health': data.recipeHealth(true) } },
   {
     name: 'settings: recipe health for one cookbook', path: '/settings/recipe-health', answers: withCookbooks,
