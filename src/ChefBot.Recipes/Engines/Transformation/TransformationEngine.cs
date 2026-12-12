@@ -62,7 +62,7 @@ internal sealed class TransformationEngine(
     }
 
     /// <summary>A page address as recipes keep it: absolute, without a <c>#fragment</c>.</summary>
-    public string SourceAddress(Uri url) => url.GetLeftPart(UriPartial.Query);
+    public string SourceAddress(Uri url) => url.ToSourceAddress();
 
     /// <summary>Reads an uploaded recipe file with the format its name ending belongs to.</summary>
     /// <param name="fileName">The file's name, which decides the format.</param>

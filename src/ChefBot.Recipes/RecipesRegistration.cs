@@ -9,7 +9,8 @@ namespace ChefBot.Recipes;
 
 /// <summary>
 /// Wires up <see cref="IRecipeManager"/>, <see cref="IRecipeImportManager"/>, <see cref="IRecipeSuggestionManager"/>,
-/// <see cref="IJournalManager"/> and the engines, recipe file formats and recipe page readers behind them.
+/// <see cref="IJournalManager"/>, <see cref="IRecipeFeedManager"/> and the engines, recipe file formats, recipe page
+/// readers and recipe feed readers behind them.
 /// </summary>
 public static class RecipesRegistration
 {
@@ -23,6 +24,10 @@ public static class RecipesRegistration
         // reader in Engines/Transformation/Sites/, before SchemaOrgPage, which reads any site.
         services.AddSingleton<SchemaRecipe>();
         services.AddSingleton<IRecipePageReader, SchemaOrgPage>();
+        // Recipe feed readers, chosen the same way. Add a line here for each site's feed reader in
+        // Engines/Transformation/Sites/, before StandardFeed, which reads any RSS or Atom feed.
+        services.AddSingleton<IRecipeFeedReader, StandardFeed>();
+        services.AddSingleton<RecipeFeedEngine>();
         services.AddSingleton<TransformationEngine>();
         services.AddSingleton<HistoryEngine>();
         services.AddSingleton<AchievementEngine>();
@@ -37,6 +42,7 @@ public static class RecipesRegistration
         services.AddScoped<IRecipeImportManager, RecipeImportManager>();
         services.AddScoped<IRecipeSuggestionManager, RecipeSuggestionManager>();
         services.AddScoped<IJournalManager, JournalManager>();
+        services.AddScoped<IRecipeFeedManager, RecipeFeedManager>();
         return services;
     }
 }

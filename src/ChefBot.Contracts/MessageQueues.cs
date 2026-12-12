@@ -19,6 +19,9 @@ public static class MessageQueues
     /// <summary>Downloads recipe photos from the internet, a couple at a time.</summary>
     public const string Images = "images";
 
+    /// <summary>Reads recipe feeds and the pages they link to: one feed at a time, to be gentle on the sites.</summary>
+    public const string Feeds = "feeds";
+
     /// <summary>Delivers notifications to the webhook, a couple at a time.</summary>
     public const string Notifications = "notifications";
 

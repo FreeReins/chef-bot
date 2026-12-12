@@ -14,6 +14,7 @@ public class SchemaTests
     {
         [typeof(AccessLinkEntity)] = "sign-in and invite links are short-lived; new ones are made after a restore",
         [typeof(ApiTokenEntity)] = "a token revoked since the backup must not come back",
+        [typeof(StagedRecipeEntity)] = "recipes a feed found are passing news; the next check of the restored feeds finds them again",
     };
 
     private static ChefBotDbContext Context() =>

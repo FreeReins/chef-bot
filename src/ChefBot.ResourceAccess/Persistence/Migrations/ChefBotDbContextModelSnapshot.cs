@@ -18,7 +18,7 @@ namespace ChefBot.ResourceAccess.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.4")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -837,6 +837,38 @@ namespace ChefBot.ResourceAccess.Persistence.Migrations
                     b.ToTable("RecipeFavourites", (string)null);
                 });
 
+            modelBuilder.Entity("ChefBot.ResourceAccess.Persistence.RecipeFeedEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("CheckedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("DueAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastResult")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Url")
+                        .IsUnique();
+
+                    b.ToTable("RecipeFeeds", (string)null);
+                });
+
             modelBuilder.Entity("ChefBot.ResourceAccess.Persistence.RecipeImageDataEntity", b =>
                 {
                     b.Property<Guid>("ImageId")
@@ -1114,6 +1146,39 @@ namespace ChefBot.ResourceAccess.Persistence.Migrations
                     b.ToTable("ShoppingTargets", (string)null);
                 });
 
+            modelBuilder.Entity("ChefBot.ResourceAccess.Persistence.StagedRecipeEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FeedId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("FoundAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PageUrl")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Recipe")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("FeedId", "PageUrl")
+                        .IsUnique();
+
+                    b.ToTable("StagedRecipes", (string)null);
+                });
+
             modelBuilder.Entity("ChefBot.ResourceAccess.Persistence.UserEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1214,6 +1279,15 @@ namespace ChefBot.ResourceAccess.Persistence.Migrations
                     b.HasOne("ChefBot.ResourceAccess.Persistence.MealPlanEntity", null)
                         .WithMany("ShoppingItems")
                         .HasForeignKey("MealPlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ChefBot.ResourceAccess.Persistence.StagedRecipeEntity", b =>
+                {
+                    b.HasOne("ChefBot.ResourceAccess.Persistence.RecipeFeedEntity", null)
+                        .WithMany()
+                        .HasForeignKey("FeedId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

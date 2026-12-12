@@ -65,6 +65,11 @@ See [The meal plan in your calendar](../using/calendar.md).
 How complete the recipe library is: what recipes are missing, recipes that share a name, and tags only one recipe
 uses. Everyone signed in sees it. See [Recipe health](../using/recipes.md#recipe-health).
 
+### Recipe feeds (admin)
+
+The RSS or Atom feeds ChefBot reads every day for new recipes, which wait on the **Recipes** tab for someone to add
+or dismiss. See [Recipe feeds](../using/recipes.md#recipe-feeds).
+
 ### AI assistants
 
 For admins, the AI models ChefBot uses to read recipe photos and complete recipes, which model does each task, and

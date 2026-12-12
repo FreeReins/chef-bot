@@ -87,6 +87,10 @@ internal static class BackupTables
 
         // Each person's inbox, the messages behind the bell. Empty in backups made before the inbox.
         new BackupTable<InboxEntryEntity>("inboxEntries", BackupJson.Default.ListInboxEntryEntity),
+
+        // The recipe feeds read every day. What they staged isn't kept: the next check finds it again. Empty in
+        // backups made before recipe feeds.
+        new BackupTable<RecipeFeedEntity>("recipeFeeds", BackupJson.Default.ListRecipeFeedEntity),
     ];
 
     /// <summary>

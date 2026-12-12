@@ -15,6 +15,8 @@ const ids = {
   curry: '00000000-0000-4000-8000-0000000000b6',
   weeknight: '00000000-0000-4000-8000-0000000000d1',
   grandmas: '00000000-0000-4000-8000-0000000000d2',
+  blogFeed: '00000000-0000-4000-8000-0000000000e1',
+  soupFeed: '00000000-0000-4000-8000-0000000000e2',
 };
 export { ids };
 
@@ -617,3 +619,28 @@ export const weeknightHealth = () => ({
   })),
   duplicates: [], rareTags: [],
 });
+
+// RecipeFeedResponse[]: one feed checked this morning with recipes waiting, one whose last check failed.
+export const recipeFeeds = () => [
+  { id: ids.blogFeed, url: 'https://blog.example/feed', title: "The Blog's Kitchen", checkedAt: '2026-11-22T07:00:00Z',
+    lastResult: 'Found 2 new recipes. 1 page wasn\'t a recipe, or is already in your recipes.', waiting: 2 },
+  { id: ids.soupFeed, url: 'https://soups.example/rss.xml', title: null, checkedAt: '2026-11-22T07:00:05Z',
+    lastResult: 'The feed couldn\'t be read: soups.example answered with HTTP 503, so ChefBot couldn\'t read the page.', waiting: 0 },
+];
+
+// StagedRecipeResponse[]: recipes the feeds found, waiting to be added or dismissed.
+export const stagedRecipes = () => [
+  { id: '00000000-0000-4000-8000-0000000000f1', feedId: ids.blogFeed, feedName: "The Blog's Kitchen", name: 'Roast Tomato Soup',
+    course: 'Main', description: 'Slow-roasted tomatoes blended with basil and a splash of cream.',
+    sourceUrl: 'https://blog.example/recipes/roast-tomato-soup', totalMinutes: 70, servings: 4,
+    ingredients: ['2 lb tomatoes', '1 onion', '1 cup basil', '0.5 cup cream'], foundAt: '2026-11-22T07:00:00Z' },
+  { id: '00000000-0000-4000-8000-0000000000f2', feedId: ids.blogFeed, feedName: "The Blog's Kitchen", name: 'Lemon Herb Chicken',
+    course: 'Main', description: null, sourceUrl: 'https://www.blog.example/recipes/lemon-herb-chicken', totalMinutes: null, servings: null,
+    ingredients: ['1 lb chicken thigh', '1 lemon'], foundAt: '2026-11-22T07:00:00Z' },
+  { id: '00000000-0000-4000-8000-0000000000f3', feedId: ids.blogFeed, feedName: "The Blog's Kitchen", name: 'Overnight Oats',
+    course: 'Breakfast', description: 'Oats soaked overnight in milk with berries.', sourceUrl: 'https://blog.example/recipes/oats', totalMinutes: 5,
+    servings: 1, ingredients: ['0.5 cup oats', '0.5 cup milk'], foundAt: '2026-11-21T07:00:00Z' },
+  { id: '00000000-0000-4000-8000-0000000000f4', feedId: ids.blogFeed, feedName: "The Blog's Kitchen", name: 'Kale Salad',
+    course: 'Main', description: null, sourceUrl: 'https://blog.example/recipes/kale-salad', totalMinutes: 15,
+    servings: 2, ingredients: ['1 bunch kale'], foundAt: '2026-11-20T07:00:00Z' },
+];
