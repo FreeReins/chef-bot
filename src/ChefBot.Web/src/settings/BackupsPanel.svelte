@@ -51,10 +51,23 @@
     saver.retry();
   }
 
-  const runNow = () => run(async () => {
-    app.backups = await api('POST', '/api/system/backups');
-    toast('Backing up. The new backup appears in the list when it is done; you can leave this page meanwhile.');
-  });
+  // Back up now only queues the backup, so the button stays busy until it is done: ChefBot then sends the list again
+  // (onLive 'backups'), with a new last result. `startedFrom` is the result before, so a changed one means it finished.
+  let startedFrom = $state(null);
+  const backingUp = $derived(startedFrom !== null && backups.lastResult === startedFrom.lastResult
+    && backups.files[0]?.name === startedFrom.newest);
+
+  function runNow() {
+    if (backingUp) return undefined;
+    startedFrom = { lastResult: backups.lastResult, newest: backups.files[0]?.name };
+    let queued = false;
+    return run(async () => {
+      app.backups = await api('POST', '/api/system/backups');
+      queued = true;
+    }).finally(() => {
+      if (!queued) startedFrom = null;
+    });
+  }
 
   // A backup file from elsewhere: another ChefBot, or a copy downloaded and kept safe. It joins the list, dated when it
   // was made, so it can be opened to check and then restored like the others.
@@ -107,10 +120,13 @@
   <label>Delete backups older than this many days (0 keeps them whatever their age)
     <input id="backup-days" name="keepDays" type="number" min="0" max="3650" required value={backups.keepDays}>
   </label>
-  {#if backups.lastResult}<p class="muted">{backups.lastResult}</p>{/if}
+  <p class="muted" role="status">
+    {#if backingUp}Backing up. The new backup appears in the list below when it is done; you can leave this page meanwhile.
+    {:else if backups.lastResult}{backups.lastResult}{/if}
+  </p>
   <SaveStatus {saver} />
   <div class="row-actions">
-    <button type="button" onclick={runNow}>Back up now</button>
+    <button type="button" onclick={runNow} aria-busy={backingUp ? 'true' : undefined}>{backingUp ? 'Backing up…' : 'Back up now'}</button>
     <label class="import-backup" class:busy={importing}>
       <input type="file" accept=".gz,.json,application/gzip,application/json" onchange={importBackup} disabled={importing}>
       <FileUp size={16} />{importing ? 'Importing…' : 'Import a backup'}
