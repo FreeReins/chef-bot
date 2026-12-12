@@ -2,11 +2,13 @@
      Once the household has cookbooks, the report can look at one cookbook's recipes instead of the whole library. -->
 <script>
   import { onMount } from 'svelte';
-  import { app, run, isAdmin, onLive, loadRecipeHealth, loadCookbooks } from '../lib/app.svelte.js';
+  import { app, run, live, isAdmin, onLive, loadRecipeHealth, loadCookbooks, removeRecipeTag } from '../lib/app.svelte.js';
+  import { pendingClick } from '../lib/pending.js';
   import { RECIPE_ISSUES, listWords, plural } from '../lib/format.js';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import CircleCheck from '@lucide/svelte/icons/circle-check';
   import Sparkles from '@lucide/svelte/icons/sparkles';
+  import X from '@lucide/svelte/icons/x';
 
   /** How many recipes a check lists before "Show all". */
   const FIRST = 20;
@@ -24,6 +26,19 @@
     load();
     // A recipe was changed here or on another device: the report follows.
     return onLive('recipes', async () => { try { await fetchAll(); } catch { /* keep what is shown */ } });
+  });
+
+  let removed = $state(''); // what the last Remove did, read out to screen readers
+
+  /**
+   * Takes a rare tag off its recipe and drops its row. The rest of the report (a recipe left with no tags fails a check)
+   * follows from the live update; without one, it is loaded again here.
+   */
+  const removeTag = (rare) => run(async () => {
+    await removeRecipeTag(rare.recipe, rare.tag);
+    removed = `#${rare.tag} was taken off ${rare.recipe.name}.`;
+    health.rareTags = health.rareTags.filter((other) => other !== rare);
+    if (!live.connected) { try { await fetchAll(); } catch { /* keep what is shown */ } }
   });
 
   const known = $derived(health?.checks.filter((check) => RECIPE_ISSUES[check.issue]) ?? []);
@@ -95,31 +110,65 @@
 
   {#if health.duplicates.length || health.rareTags.length}
     <h3>Tidy up</h3>
-    {#if health.duplicates.length}
-      <h4>Recipes with the same name</h4>
-      <ul class="plain tidy">
-        {#each health.duplicates as group (group.recipes[0].id)}
-          <li>{#each group.recipes as recipe, index (recipe.id)}{index ? ', ' : ''}<a href="/recipes/{recipe.id}">{recipe.name}</a>{/each}</li>
-        {/each}
-      </ul>
-    {/if}
-    {#if health.rareTags.length}
-      <h4>Tags only one recipe uses</h4>
-      <p class="muted">Often a near copy of another tag, such as "veggie" and "vegetarian".</p>
-      <ul class="plain tidy">
-        {#each health.rareTags as rare (rare.tag)}
-          <li><span class="chip">#{rare.tag}</span> on <a href="/recipes/{rare.recipe.id}">{rare.recipe.name}</a></li>
-        {/each}
-      </ul>
-    {/if}
+    <ul class="plain checks">
+      {#if health.duplicates.length}
+        {@const shown = showAll.duplicates ? health.duplicates : health.duplicates.slice(0, FIRST)}
+        <li>
+          <details>
+            <summary><ChevronRight size={16} class="chevron" aria-hidden="true" /><span class="title">Recipes with the same name</span><span class="count">{health.duplicates.length}</span></summary>
+            <div class="found">
+              <p class="muted">Open each to keep one, and archive the other from its ⋯ menu.</p>
+              <ul class="plain names">
+                {#each shown as group (group.recipes[0].id)}
+                  <li>{#each group.recipes as recipe, index (recipe.id)}{index ? ', ' : ''}<a href="/recipes/{recipe.id}">{recipe.name}</a>{/each}</li>
+                {/each}
+              </ul>
+              {#if shown.length < health.duplicates.length}
+                <button type="button" class="small" onclick={() => (showAll.duplicates = true)}>Show all {health.duplicates.length}</button>
+              {/if}
+            </div>
+          </details>
+        </li>
+      {/if}
+      {#if health.rareTags.length}
+        {@const shown = showAll.rareTags ? health.rareTags : health.rareTags.slice(0, FIRST)}
+        <li>
+          <details>
+            <summary><ChevronRight size={16} class="chevron" aria-hidden="true" /><span class="title">Tags only one recipe uses</span><span class="count">{health.rareTags.length}</span></summary>
+            <div class="found">
+              {#if health.cookbook}
+                <p class="muted">Often a near copy of another tag, such as "veggie" and "vegetarian". Other recipes outside
+                  this cookbook may use them: look at the whole library to remove them.</p>
+              {:else}
+                <p class="muted">Often a near copy of another tag, such as "veggie" and "vegetarian". Remove the ones you don't need.</p>
+              {/if}
+              <ul class="plain names">
+                {#each shown as rare (rare.tag)}
+                  <li class="rare">
+                    <span><span class="chip">#{rare.tag}</span> on <a href="/recipes/{rare.recipe.id}">{rare.recipe.name}</a></span>
+                    {#if !health.cookbook}
+                      <button type="button" class="small" aria-label="Remove #{rare.tag} from {rare.recipe.name}"
+                              onclick={pendingClick(() => removeTag(rare))}><X size={14} aria-hidden="true" />Remove</button>
+                    {/if}
+                  </li>
+                {/each}
+              </ul>
+              {#if shown.length < health.rareTags.length}
+                <button type="button" class="small" onclick={() => (showAll.rareTags = true)}>Show all {health.rareTags.length}</button>
+              {/if}
+            </div>
+          </details>
+        </li>
+      {/if}
+    </ul>
   {/if}
+  <p class="muted removed" role="status">{removed}</p>
 {/if}
 
 <style>
   .scope { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .75rem; }
   h2 { margin-top: 0; }
   h3 { margin: 1.5rem 0 .5rem; font-size: 1.05rem; }
-  h4 { margin: .9rem 0 .35rem; font-size: .95rem; }
   .summary { display: grid; gap: .5rem; padding: .9rem 1rem; }
   .summary p { margin: 0; }
   .meter { display: block; height: .5rem; border-radius: 1rem; background: var(--line); overflow: hidden; }
@@ -136,12 +185,15 @@
     background: var(--warn-bg); color: var(--ink); }
   .found { padding: 0 .25rem .8rem 1.75rem; display: grid; gap: .5rem; justify-items: start; }
   .found p { margin: 0; }
-  .names { display: grid; gap: .25rem; }
+  .names { display: grid; gap: .25rem; justify-self: stretch; }
   .all-good, .passing { display: flex; align-items: center; gap: .5rem; }
   .all-good { margin: 1rem 0 0; }
   .all-good :global(svg) { flex: none; color: var(--good); }
   .passing { margin: .75rem 0 0; font-size: .9rem; }
   .passing :global(svg) { flex: none; }
   .ai { margin: .75rem 0 0; font-size: .9rem; align-items: flex-start; }
-  .tidy { display: grid; gap: .35rem; }
+  .rare { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; }
+  .removed { margin: .75rem 0 0; font-size: .9rem; }
+  .removed:empty { display: none; }
+  .rare button { display: inline-flex; align-items: center; gap: .25rem; }
 </style>

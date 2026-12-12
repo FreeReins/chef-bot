@@ -148,6 +148,15 @@ public static class RecipeEndpoints
         Guid id, Guid imageId, [FromServices] IRecipeManager recipes, CancellationToken cancellationToken) =>
         recipes.RemoveImageAsync(id, imageId, cancellationToken);
 
+    /// <summary>
+    /// Takes a tag off a recipe, such as <c>/api/recipes/{id}/tags?tag=veggie</c>, ignoring upper and lower case. A tag
+    /// the recipe doesn't have changes nothing. Answers 400 when no tag is given.
+    /// </summary>
+    [WolverineDelete("/api/recipes/{id}/tags")]
+    public static Task<RecipeResponse> RemoveTag(
+        Guid id, string? tag, [FromServices] IRecipeManager recipes, CancellationToken cancellationToken) =>
+        recipes.RemoveTagAsync(id, tag, cancellationToken);
+
     /// <summary>The kinds of recipe file that can be imported.</summary>
     [WolverineGet("/api/recipes/import/formats")]
     public static IReadOnlyList<RecipeFileFormatResponse> FileFormats([FromServices] IRecipeImportManager imports) =>

@@ -90,6 +90,10 @@ export function searchParams({ page, pageSize, query, course, favourites, tags, 
 export const loadRecipeHealth = (cookbookId = null) =>
   api('GET', cookbookId ? `/api/recipes/health?cookbook=${encodeURIComponent(cookbookId)}` : '/api/recipes/health');
 
+/** Takes a tag off one recipe (`recipe` is { id, name }), ignoring upper and lower case. */
+export const removeRecipeTag = (recipe, tag) =>
+  api('DELETE', `/api/recipes/${recipe.id}/tags?tag=${encodeURIComponent(tag)}`);
+
 /** Where this browser remembers whether the library is shown as cards or a list. */
 const LAYOUT_KEY = 'chefbot.recipes.layout';
 

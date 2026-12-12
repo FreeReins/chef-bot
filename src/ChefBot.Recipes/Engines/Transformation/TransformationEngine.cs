@@ -241,6 +241,16 @@ internal sealed class TransformationEngine(
         return true;
     }
 
+    /// <summary>Takes a tag off a recipe, however it is spelled in upper or lower case.</summary>
+    /// <returns>False when the recipe has no such tag.</returns>
+    public static bool RemoveTag(Recipe recipe, string tag, DateTimeOffset now)
+    {
+        var unwanted = tag.Trim();
+        if (recipe.Tags.RemoveAll(kept => string.Equals(kept.Trim(), unwanted, StringComparison.OrdinalIgnoreCase)) == 0) return false;
+        recipe.UpdatedAt = now;
+        return true;
+    }
+
     /// <summary>Builds ingredients from free-text lines such as "1 lb chicken thighs". Blank lines are skipped.</summary>
     public List<RecipeIngredient> FromLines(IEnumerable<string> lines) =>
         Number(lines.Where(line => !string.IsNullOrWhiteSpace(line)).Select(FromLine));
