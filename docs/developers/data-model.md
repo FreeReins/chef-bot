@@ -25,7 +25,8 @@ doesn't change it. Backups from before it read it as false.
 Entities never leave `ChefBot.ResourceAccess`. Accessors map them to plain contracts in
 `ChefBot.ResourceAccess/Contracts/Messages/` and hand out copies, never tracked entities. The
 [Castaway](https://www.nuget.org/packages/Castaway) mapper writes that mapping at build time from `[MapsTo]` on each
-entity; the few that need more (`MealPlan`, `Recipe`) are hand-written beside them. Managers map those to the public records in `ChefBot.Contracts/Messages/` (each subsystem's `Mapping/` folder).
+entity, including the parent keys of child rows, the order of a recipe's ingredients and photos, and the one shared copy of a
+recipe that several meals in a plan follow. Managers map those to the public records in `ChefBot.Contracts/Messages/` (each subsystem's `Mapping/` folder).
 
 ## Creating the schema
 

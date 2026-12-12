@@ -78,8 +78,8 @@ Contracts in the lower projects are public; implementations are internal. The re
 
 Entities are mapped to the accessors' plain contracts by [Castaway](https://github.com/FreeReins/Castaway), a source
 generator: `[MapsTo(typeof(Recipe))]` on an entity writes the mapping at build time, `[MapIgnore]` leaves a property
-out and `[MapWith]` names a converter. The few entities that need more, such as `RecipeEntity` and `MealPlanEntity`,
-are mapped by hand. Each subsystem's `Mapping/` folder turns those contracts into the public responses.
+out and `[MapWith]` names a converter. Attributes such as `[MapFromParent]` and `[MapOrderBy]` cover a parent's
+children, so no entity is mapped by hand. Each subsystem's `Mapping/` folder turns those contracts into the public responses.
 
 ## Why one process
 

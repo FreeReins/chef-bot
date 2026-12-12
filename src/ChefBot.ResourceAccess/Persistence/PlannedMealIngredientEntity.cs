@@ -8,8 +8,8 @@ internal sealed class PlannedMealIngredientEntity
 {
     public Guid Id { get; set; }
 
-    /// <summary>Set by <see cref="MealPlanEntityMapping"/>, which knows the meal.</summary>
-    [MapIgnore]
+    /// <summary>The meal's id, filled when the row is mapped as part of its meal.</summary>
+    [MapFromParent(nameof(PlannedMealEntity.Id))]
     public Guid PlannedMealId { get; set; }
 
     public string Key { get; set; } = string.Empty;

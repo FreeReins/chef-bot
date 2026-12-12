@@ -1,3 +1,5 @@
+using Castaway;
+
 namespace ChefBot.ResourceAccess.Contracts.Messages;
 
 /// <summary>
@@ -25,6 +27,7 @@ public sealed class PlannerSettings
     /// <summary>A lunch only uses a dinner cooked within this many days.</summary>
     public int MaxLeftoverDays { get; set; } = DefaultMaxLeftoverDays;
 
-    /// <summary>False until these are first saved: until then they are the defaults. Not stored itself.</summary>
+    /// <summary>False until these are first saved: until then they are the defaults. Not stored itself: true for any read from the row.</summary>
+    [MapValue(true)]
     public bool IsSaved { get; set; }
 }
