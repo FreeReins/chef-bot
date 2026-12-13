@@ -11,13 +11,14 @@
     <PackageReference Include="WolverineFx.Postgresql" />
   </ItemGroup>
   <ItemGroup>
-    <!-- PrivateAssets: ChefBot.Api sees ChefBot.Contracts through its own reference, and nothing else below Core. -->
-    <ProjectReference Include="../ChefBot.Contracts/ChefBot.Contracts.csproj" PrivateAssets="all" />
-    <ProjectReference Include="../ChefBot.Utilities/ChefBot.Utilities.csproj" PrivateAssets="all" />
-    <ProjectReference Include="../ChefBot.ResourceAccess/ChefBot.ResourceAccess.csproj" PrivateAssets="all" />
-    <ProjectReference Include="../ChefBot.Accounts/ChefBot.Accounts.csproj" PrivateAssets="all" />
-    <ProjectReference Include="../ChefBot.Operations/ChefBot.Operations.csproj" PrivateAssets="all" />
-    <ProjectReference Include="../ChefBot.Recipes/ChefBot.Recipes.csproj" PrivateAssets="all" />
-    <ProjectReference Include="../ChefBot.Planning/ChefBot.Planning.csproj" PrivateAssets="all" />
+    <!-- PrivateAssets: ChefBot.Api sees ChefBot.Contracts through its own reference, and compiles against nothing else
+         below Core. Runtime assets still flow, so the packages these projects use (AngleSharp, Anthropic) ship with it. -->
+    <ProjectReference Include="../ChefBot.Contracts/ChefBot.Contracts.csproj" PrivateAssets="compile;contentfiles;analyzers;build" />
+    <ProjectReference Include="../ChefBot.Utilities/ChefBot.Utilities.csproj" PrivateAssets="compile;contentfiles;analyzers;build" />
+    <ProjectReference Include="../ChefBot.ResourceAccess/ChefBot.ResourceAccess.csproj" PrivateAssets="compile;contentfiles;analyzers;build" />
+    <ProjectReference Include="../ChefBot.Accounts/ChefBot.Accounts.csproj" PrivateAssets="compile;contentfiles;analyzers;build" />
+    <ProjectReference Include="../ChefBot.Operations/ChefBot.Operations.csproj" PrivateAssets="compile;contentfiles;analyzers;build" />
+    <ProjectReference Include="../ChefBot.Recipes/ChefBot.Recipes.csproj" PrivateAssets="compile;contentfiles;analyzers;build" />
+    <ProjectReference Include="../ChefBot.Planning/ChefBot.Planning.csproj" PrivateAssets="compile;contentfiles;analyzers;build" />
   </ItemGroup>
 </Project>
