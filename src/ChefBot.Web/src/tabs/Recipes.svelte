@@ -1,5 +1,5 @@
 <!-- The Recipes tab: the library across the full width, as photo cards or a compact list, found a page at a time by
-     words, and under "Filters" by course, cookbook (once there are any), favourites, tags, slow cooker, time and waiting AI suggestions. Each recipe has a heart to make it a favourite, and shows its rating and whose favourite it is (RecipeBadges.svelte). Adding a recipe opens a dialog (RecipeAdd.svelte); one recipe opens on its own page. Recipes the recipe feeds found wait above the library (StagedRecipes.svelte). -->
+     words, and under "Filters" by course, cookbook (once there are any), favourites, tags, slow cooker, time and waiting AI suggestions. Each recipe has a heart to make it a favourite, and shows its rating and whose favourite it is (RecipeBadges.svelte). Adding a recipe opens a dialog (RecipeAdd.svelte); one recipe opens on its own page. Recipes the recipe feeds found wait behind a button beside "Add recipe" that opens them in a dialog (StagedRecipes.svelte). -->
 <script>
   import { untrack } from 'svelte';
   import { app, run, isAdmin, searchParams, rememberedLayout, rememberLayout } from '../lib/app.svelte.js';
@@ -46,7 +46,7 @@
   let page = $state(1);
   let result = $state(null); // RecipePageResponse for the page shown
   let loading = $state(false); // a newer page is on its way; the one shown stays, dimmed, until it arrives
-  let listTop = $state();
+  let listTop = $state(), addLink = $state(); // the list's top, and "Add recipe" to focus when the feeds dialog empties
   let layout = $state(rememberedLayout());
   let downloadsOpen = $state(false); // whether the "Download all" choices show
 
@@ -157,7 +157,8 @@
           <button type="button" class="add" aria-expanded={downloadsOpen} aria-controls="download-all"
                   onclick={() => (downloadsOpen = !downloadsOpen)}><Download size={18} />Download all<ChevronDown size={16} /></button>
         {/if}
-        <a class="button primary add" href="/recipes/new/link"><Plus size={18} />Add recipe</a>
+        <StagedRecipes onemptied={() => addLink?.focus()} />
+        <a class="button primary add" href="/recipes/new/link" bind:this={addLink}><Plus size={18} />Add recipe</a>
       </div>
     </div>
     <!-- Every recipe in one file: a PDF, Markdown, text, or the schema.org file other recipe apps import. It opens in
@@ -166,7 +167,6 @@
       <span>Download every recipe in one file:</span>
       <RecipeDownloads href="/api/recipes/export" onpick={() => (downloadsOpen = false)} />
     </div>
-    <StagedRecipes />
 
     {#if librarySize > 0}
       <div class="card filters" role="search" aria-label="Find recipes">

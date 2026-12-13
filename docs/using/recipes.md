@@ -56,8 +56,8 @@ new. A skipped recipe that has no photos gets the backup's photos.
 ### From recipe feeds
 
 An admin can add RSS or Atom feeds from recipe sites under **Settings → Recipe feeds** (see
-[Recipe feeds](#recipe-feeds)). ChefBot reads them every day, and the recipes it finds wait at the top of the
-**Recipes** tab under **New from your feeds**, until someone decides:
+[Recipe feeds](#recipe-feeds)). ChefBot reads them every day. On the **Recipes** tab, **From your feeds** beside
+**Add recipe** shows how many recipes they found, and opens them in a dialog where each one waits until someone decides:
 
 - The recipe's name opens its page on the site, so you can look before you add it.
 - **Add** puts it in your recipes, as adding it from a link would, and downloads its photo.

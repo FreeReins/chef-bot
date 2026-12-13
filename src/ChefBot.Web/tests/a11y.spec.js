@@ -168,6 +168,24 @@ const VIEWS = [
   // Recipes
   { name: 'recipes', path: '/recipes' },
   { name: 'recipes, with recipes from the feeds waiting', path: '/recipes', answers: { 'GET /api/recipes/staged': data.stagedRecipes() } },
+  { name: 'recipes, the recipes from the feeds open', path: '/recipes', answers: { 'GET /api/recipes/staged': data.stagedRecipes() },
+    act: (page) => page.getByRole('button', { name: /From your feeds/ }).click()
+      .then(() => page.getByRole('dialog', { name: 'New from your feeds' }).waitFor()) },
+  { name: 'recipes, the recipes from the feeds with one added', path: '/recipes',
+    answers: { 'GET /api/recipes/staged': data.stagedRecipes(), 'POST /api/recipes/staged/*/add': data.recipes()[0] },
+    act: async (page) => {
+      await page.getByRole('button', { name: /From your feeds/ }).click();
+      await page.getByRole('button', { name: 'Add Roast Tomato Soup to your recipes' }).click();
+      await page.getByRole('dialog').getByRole('link', { name: 'Open it' }).waitFor();
+    } },
+  { name: 'recipes, the recipes from the feeds with an add that failed', path: '/recipes',
+    answers: { 'GET /api/recipes/staged': data.stagedRecipes(),
+      'POST /api/recipes/staged/*/add': reply(409, { detail: 'Roast Tomato Soup is already in your recipes.' }) },
+    act: async (page) => {
+      await page.getByRole('button', { name: /From your feeds/ }).click();
+      await page.getByRole('button', { name: 'Add Roast Tomato Soup to your recipes' }).click();
+      await page.getByRole('dialog').getByText('Roast Tomato Soup is already in your recipes.').waitFor();
+    } },
   { name: 'recipes, loading', path: '/recipes', answers: { 'GET /api/recipes/search': searchHeld },
     act: (page) => page.getByRole('status', { name: 'Loading recipes' }).waitFor() },
   {
