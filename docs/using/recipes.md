@@ -197,9 +197,11 @@ For admins: **Settings → Recipe feeds** lists the feeds ChefBot reads every da
 3. ChefBot then opens the pages the feed links to and offers the recipes it finds on the **Recipes** tab. Pages that
    aren't recipes, such as news posts, are passed over, and so are recipes your library already has by page or name.
 
-Each feed shows when it was last checked and what that check found. **Check now** checks every feed straight away
-instead of waiting for the next daily check. **Remove** takes a feed away with any of its recipes still waiting;
-recipes already added stay. One check reads at most 20 new pages; the rest wait for the next check.
+Each feed shows when it was last checked and what that check found: how many pages had no recipe, how many recipes
+have the same name as one you already have, and how many pages ChefBot couldn't read, naming the first with what went
+wrong. **Check now** checks every feed straight away instead of waiting for the next daily check. **Remove** takes a
+feed away with any of its recipes still waiting; recipes already added stay. One check reads at most 20 new pages; the
+rest wait for the next check.
 
 Backups keep the list of feeds but not the recipes waiting: after a restore, the next check finds them again.
 

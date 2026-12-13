@@ -11,9 +11,17 @@ internal sealed class FakeWebPages : IWebPageAccess
 
     public List<Uri> Requested { get; } = [];
 
+    /// <summary>Pages whose download fails in a way nobody expected, as a bug would.</summary>
+    public Dictionary<string, Exception> Faults { get; } = [];
+
     public Task<WebPage> FetchAsync(Uri address, CancellationToken cancellationToken)
     {
         Requested.Add(address);
+        if (Faults.TryGetValue(address.AbsoluteUri, out var fault))
+        {
+            throw fault;
+        }
+
         return Pages.TryGetValue(address.AbsoluteUri, out var html)
             ? Task.FromResult(new WebPage(address, html))
             : throw new RecipeSourceException($"Nothing at {address}.");

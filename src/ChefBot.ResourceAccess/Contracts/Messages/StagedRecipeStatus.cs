@@ -15,6 +15,6 @@ public enum StagedRecipeStatus
     /// <summary>Someone chose not to add it.</summary>
     Dismissed,
 
-    /// <summary>Not offered: the page had no recipe, or the library already has one with its name.</summary>
+    /// <summary>Not offered: the page had no recipe, the library already has one with its name, or ChefBot couldn't read the page.</summary>
     Skipped,
 }

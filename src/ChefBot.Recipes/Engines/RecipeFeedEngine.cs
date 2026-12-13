@@ -17,6 +17,9 @@ internal sealed class RecipeFeedEngine(IEnumerable<IRecipeFeedReader> readers)
     /// <summary>The most new pages one check reads, so a long feed doesn't download a site's whole archive at once.</summary>
     public const int MaxPagesPerCheck = 20;
 
+    /// <summary>The most of a reader's error message kept in a check's outcome.</summary>
+    private const int MaxProblemLength = 200;
+
     /// <summary>How long after a check the next one is due.</summary>
     public TimeSpan CheckEvery { get; } = TimeSpan.FromDays(1);
 
@@ -75,41 +78,66 @@ internal sealed class RecipeFeedEngine(IEnumerable<IRecipeFeedReader> readers)
             : StagedRecipeStatus.Waiting;
 
     /// <summary>What a check found, as shown on the feed.</summary>
-    /// <param name="found">Recipes staged.</param>
-    /// <param name="skipped">Pages that weren't recipes, or whose recipe the library has by name.</param>
-    /// <param name="failed">Pages that couldn't be downloaded, read again next time.</param>
-    /// <param name="later">New pages left for the next check.</param>
-    public string Outcome(int found, int skipped, int failed, int later)
+    public string Outcome(FeedCheckTally tally)
     {
         var parts = new List<string>
         {
-            found switch
+            tally.Found switch
             {
                 0 => "No new recipes.",
                 1 => "Found 1 new recipe.",
-                _ => $"Found {found} new recipes.",
+                _ => $"Found {tally.Found} new recipes.",
             },
         };
-        if (skipped > 0)
+        if (tally.NotRecipes > 0)
         {
-            parts.Add(skipped == 1
-                ? "1 page wasn't a recipe, or is already in your recipes."
-                : $"{skipped} pages weren't recipes, or are already in your recipes.");
+            parts.Add(tally.NotRecipes == 1
+                ? "1 page had no recipe on it, such as an article or a round-up."
+                : $"{tally.NotRecipes} pages had no recipe on them, such as articles or round-ups.");
         }
 
-        if (failed > 0)
+        if (tally.InLibrary > 0)
         {
-            parts.Add(failed == 1
+            parts.Add(tally.InLibrary == 1
+                ? "1 recipe has the same name as one already in your recipes."
+                : $"{tally.InLibrary} recipes have the same name as ones already in your recipes.");
+        }
+
+        if (tally.Unreadable > 0)
+        {
+            var count = tally.Unreadable == 1 ? "1 page" : $"{tally.Unreadable} pages";
+            parts.Add($"ChefBot couldn't read {count} and won't try again; if one shows a recipe in your browser, type it in instead. The first was {tally.FirstProblem}");
+        }
+
+        if (tally.Failed > 0)
+        {
+            parts.Add(tally.Failed == 1
                 ? "1 page couldn't be downloaded; the next check tries it again."
-                : $"{failed} pages couldn't be downloaded; the next check tries them again.");
+                : $"{tally.Failed} pages couldn't be downloaded; the next check tries them again.");
         }
 
-        if (later > 0)
+        if (tally.Later > 0)
         {
-            parts.Add(later == 1 ? "1 more page is left for the next check." : $"{later} more pages are left for the next check.");
+            parts.Add(tally.Later == 1 ? "1 more page is left for the next check." : $"{tally.Later} more pages are left for the next check.");
         }
 
         return string.Join(" ", parts);
+    }
+
+    /// <summary>How a page the reader failed on is named in the outcome: its address and what went wrong.</summary>
+    public string ReaderProblem(Uri page, Exception exception)
+    {
+        var reason = exception.Message.Split('\n', 2)[0].Trim().TrimEnd('.');
+        if (reason.Length == 0)
+        {
+            reason = $"an unexpected {exception.GetType().Name}";
+        }
+        else if (reason.Length > MaxProblemLength)
+        {
+            reason = reason[..MaxProblemLength].TrimEnd() + "…";
+        }
+
+        return $"{page.ToSourceAddress()}: {reason}.";
     }
 
     /// <summary>What a check that couldn't read the feed itself says.</summary>
