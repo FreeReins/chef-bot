@@ -1,23 +1,27 @@
-<!-- The recipes the recipe feeds found (Settings, Recipe feeds), shown above the library until someone adds each one
-     or dismisses it. Nothing here is in the library yet. Hidden when nothing is waiting. Photos come only once a
-     recipe is added, since the page shows no pictures from other sites. -->
+<!-- The recipes the recipe feeds found (Settings, Recipe feeds), waiting until someone adds each one or dismisses it.
+     A button beside "Add recipe" says how many are waiting and opens them in a dialog, so the library doesn't move.
+     Nothing here is in the library yet. Hidden when nothing is waiting. Photos come only once a recipe is added,
+     since the page shows no pictures from other sites. -->
 <script>
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { run, toast, onLive } from '../lib/app.svelte.js';
   import { api } from '../lib/api.js';
   import { go } from '../lib/addresses.js';
   import { pendingClick } from '../lib/pending.js';
   import { duration, plural } from '../lib/format.js';
+  import Modal from './Modal.svelte';
   import Rss from '@lucide/svelte/icons/rss';
   import Plus from '@lucide/svelte/icons/plus';
   import X from '@lucide/svelte/icons/x';
   import ExternalLink from '@lucide/svelte/icons/external-link';
 
-  /** How many show before "Show all". */
-  const FIRST = 3;
+  /** onemptied(): the last one was decided here and the dialog closed, so focus can go somewhere that stays. */
+  let { onemptied = () => {} } = $props();
 
   let staged = $state([]); // StagedRecipeResponse[]
-  let showAll = $state(false);
+  let open = $state(false);
+  // What the last Add or Dismiss did, said inside the dialog: toasts sit under a modal dialog, out of reach.
+  let outcome = $state(null); // { text, failed, recipeId }
 
   const fetchStaged = async () => { staged = await api('GET', '/api/recipes/staged'); };
   onMount(() => {
@@ -26,27 +30,63 @@
     return onLive('recipes', async () => { try { await fetchStaged(); } catch { /* keep what is shown */ } });
   });
 
-  const shown = $derived(showAll ? staged : staged.slice(0, FIRST));
-  const site = (url) => { try { return new URL(url).host.replace(/^www\./, ''); } catch { return url; } };
+  // The dialog closes once none are left, such as when someone decided the last ones on another device.
+  $effect(() => { if (!staged.length) open = false; });
 
-  const add = (recipe) => run(async () => {
-    const added = await api('POST', `/api/recipes/staged/${recipe.id}/add`);
-    staged = staged.filter((other) => other.id !== recipe.id);
-    toast(`${added.name} was added to your recipes.`, 'note', { label: 'Open', run: () => go(`/recipes/${added.id}`) });
+  function show() {
+    outcome = null;
+    open = true;
+  }
+
+  /** Runs an Add or Dismiss, showing its failure in the dialog. Offline and signed-out are left to run(). */
+  const decide = (work) => run(async () => {
+    outcome = null;
+    try {
+      await work();
+    } catch (error) {
+      if (error.offline || error.status === 401) throw error;
+      outcome = { text: error.message, failed: true };
+    }
   });
 
-  const dismiss = (recipe) => run(async () => {
-    await api('DELETE', `/api/recipes/staged/${recipe.id}`);
+  /** Takes a decided recipe off the list. Returns true when it was the last, and closes the dialog. */
+  function decided(recipe) {
     staged = staged.filter((other) => other.id !== recipe.id);
+    if (staged.length) return false;
+    open = false;
+    tick().then(onemptied);
+    return true;
+  }
+
+  const site = (url) => { try { return new URL(url).host.replace(/^www\./, ''); } catch { return url; } };
+
+  const add = (recipe) => decide(async () => {
+    const added = await api('POST', `/api/recipes/staged/${recipe.id}/add`);
+    const text = `${added.name} was added to your recipes.`;
+    if (decided(recipe)) toast(text, 'note', { label: 'Open', run: () => go(`/recipes/${added.id}`) });
+    else outcome = { text, recipeId: added.id };
+  });
+
+  const dismiss = (recipe) => decide(async () => {
+    await api('DELETE', `/api/recipes/staged/${recipe.id}`);
+    decided(recipe);
   });
 </script>
 
 {#if staged.length}
-  <section class="card staged" aria-labelledby="staged-title">
-    <h3 id="staged-title"><Rss size={18} />New from your feeds ({staged.length})</h3>
-    <p class="muted">Recipes your feeds found. Add the ones you want to your recipes; dismissed ones aren't offered again.</p>
+  <button type="button" class="feeds" aria-haspopup="dialog" onclick={show}>
+    <Rss size={18} />From your feeds<span class="count" aria-hidden="true">{staged.length}</span><span class="sr-only">, {staged.length} waiting</span>
+  </button>
+{/if}
+
+{#if open}
+  <Modal title="New from your feeds" wide onclose={() => (open = false)}>
+    <p class="muted intro">Recipes your feeds found. Add the ones you want to your recipes; dismissed ones aren't offered again.</p>
+    <p class="outcome" class:failed={outcome?.failed} role="status">
+      {#if outcome}{outcome.text}{#if outcome.recipeId}{' '}<a href="/recipes/{outcome.recipeId}" onclick={() => (open = false)}>Open it</a>{/if}{/if}
+    </p>
     <ul>
-      {#each shown as recipe (recipe.id)}
+      {#each staged as recipe (recipe.id)}
         <li>
           <div class="about">
             <a class="name" href={recipe.sourceUrl} target="_blank" rel="noopener noreferrer">
@@ -66,22 +106,21 @@
         </li>
       {/each}
     </ul>
-    {#if staged.length > FIRST}
-      <button type="button" class="small more" aria-expanded={showAll} onclick={() => (showAll = !showAll)}>
-        {showAll ? 'Show fewer' : `Show all ${staged.length}`}
-      </button>
-    {/if}
-  </section>
+  </Modal>
 {/if}
 
 <style>
-  .staged { margin-bottom: 1rem; }
-  h3 { display: flex; align-items: center; gap: .4rem; margin: 0 0 .25rem; }
+  .feeds { display: inline-flex; align-items: center; gap: .35rem; }
+  .count { min-width: 1.3rem; padding: 0 .35rem; border-radius: 999px; background: var(--accent); color: var(--accent-ink);
+    font-size: .8rem; font-weight: 600; text-align: center; }
+  .intro { margin: 0; }
+  .outcome { margin: .5rem 0 0; }
+  .outcome:empty { margin: 0; }
+  .outcome.failed { color: var(--bad); }
   ul { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .5rem; }
   li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .5rem 0; border-top: 1px solid var(--line); }
   .about { flex: 1 1 18rem; min-width: 0; }
   .name { font-weight: 600; display: inline-flex; align-items: center; gap: .3rem; }
   .meta { display: block; font-size: .9em; }
-  .more { margin-top: .5rem; }
   .blurb { margin: .25rem 0 0; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 </style>

@@ -44,8 +44,8 @@
     "date": "2026-12-29",
     "topic": "New: recipe feeds",
     "img": ".github/kitchen-notes/images/recipe-feeds.png",
-    "alt": "ChefBot's Recipes tab on a laptop with a New from your feeds box: 4 recipes found on a food blog's feed, including Roast Tomato Soup and Overnight Oats, each with its time, ingredient count, and Add and Dismiss buttons.",
-    "text": "New in ChefBot: recipe feeds.\n\nGive it the RSS feed of a food blog you like. Each day, new recipes from it wait at the top of your Recipes tab. Add the ones you like or dismiss them.\n\nYou get the recipe. The 2,000 words about Tuscany stay on the blog.\n\ngithub.com/FreeReins/chef-bot\n#recipes"
+    "alt": "ChefBot's Recipes tab on a laptop with the New from your feeds dialog open: 4 recipes found on a food blog's feed, including Roast Tomato Soup and Overnight Oats, each with its time, ingredient count, and Add and Dismiss buttons.",
+    "text": "New in ChefBot: recipe feeds.\n\nGive it the RSS feed of a food blog you like. Each day, new recipes from it wait behind a button on your Recipes tab. Add the ones you like or dismiss them.\n\nYou get the recipe. The 2,000 words about Tuscany stay on the blog.\n\ngithub.com/FreeReins/chef-bot\n#recipes"
   },
   {
     "n": 7,
