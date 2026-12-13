@@ -54,6 +54,10 @@ appear, the site refused them, or the photo addresses the page listed were over 
 show, and **Settings → Logs** says so. ChefBot tries up to three of the page's photo addresses, moving on only when
 one is too large or in the wrong format; a photo that fails to download stops the search. Add your own with **Add a photo**.
 
+To try again later for every recipe still missing its photo, open **Settings → Recipe health**, open **No photo** and
+press **Look for photos on … recipe pages**. ChefBot reads each page again for its current photo. A recipe that still
+has no photo afterwards has a line in **Settings → Logs** saying why, such as the page being gone or having no photo.
+
 ## A file import skipped recipes
 
 Recipes whose names are already in your library are skipped, so nothing is duplicated. Rename the one in ChefBot first

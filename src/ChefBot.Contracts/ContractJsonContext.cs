@@ -133,6 +133,8 @@ namespace ChefBot.Contracts;
 [JsonSerializable(typeof(RecipeExportFile))]
 [JsonSerializable(typeof(RecipeExportFormat))]
 [JsonSerializable(typeof(FetchRecipeImages))]
+[JsonSerializable(typeof(FetchRecipePhoto))]
+[JsonSerializable(typeof(PhotoFetchResponse))]
 [JsonSerializable(typeof(WebRecipeRequest))]
 [JsonSerializable(typeof(WebImportResponse))]
 // Recipe feeds and the recipes they staged

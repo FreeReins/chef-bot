@@ -45,12 +45,39 @@ public class RecipeHealthTests
     }
 
     [Test]
-    public async Task A_photo_still_downloading_counts_as_a_photo()
+    public async Task A_photo_that_was_never_downloaded_is_not_a_photo()
     {
         var recipe = Complete("Rice");
         recipe.Images = [new RecipeImage { SourceUrl = "https://example.com/rice.jpg" }];
 
-        await Assert.That(Issues(recipe)).IsEqualTo(string.Empty);
+        await Assert.That(Issues(recipe)).IsEqualTo("NoPhoto");
+    }
+
+    [Test]
+    public async Task The_report_counts_recipes_with_no_photo_whose_page_can_be_read_again()
+    {
+        var core = new TestCore();
+        var cookbook = new Cookbook { Name = "Soups" };
+        core.Cookbooks.Rows.Add(cookbook);
+        var fromWeb = Complete("Soup");
+        fromWeb.Images = [];
+        fromWeb.SourceUrl = "https://blog.example/soup";
+        fromWeb.CookbookIds = [cookbook.Id];
+        var waiting = Complete("Stew");
+        waiting.Images = [new RecipeImage { SourceUrl = "https://blog.example/stew.jpg" }];
+        waiting.SourceUrl = "https://blog.example/stew";
+        var typedIn = Complete("Toast");
+        typedIn.Images = [];
+        var withPhoto = Complete("Rice");
+        withPhoto.SourceUrl = "https://blog.example/rice";
+        core.Recipes.Rows.AddRange([fromWeb, waiting, typedIn, withPhoto]);
+
+        var library = await core.RecipeManager().GetHealthAsync(null, default);
+        var soups = await core.RecipeManager().GetHealthAsync(cookbook.Id, default);
+
+        await Assert.That(library.Checks[0].Recipes.Count).IsEqualTo(3);
+        await Assert.That(library.PhotosToFetch).IsEqualTo(2);
+        await Assert.That(soups.PhotosToFetch).IsEqualTo(1);
     }
 
     [Test]

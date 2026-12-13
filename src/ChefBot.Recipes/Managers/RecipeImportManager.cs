@@ -52,6 +52,50 @@ internal sealed class RecipeImportManager(
         return problems;
     }
 
+    public async Task<PhotoFetchResponse> FetchMissingPhotosAsync(Guid? cookbookId, CancellationToken cancellationToken)
+    {
+        Cookbook? cookbook = null;
+        if (cookbookId is Guid id)
+        {
+            cookbook = await recipeValidation.CookbookAsync(id, cancellationToken);
+        }
+
+        var queued = (await recipes.ListActiveAsync(cancellationToken))
+            .Where(recipe => (cookbook is null || recipe.CookbookIds.Contains(cookbook.Id)) && recipeHealth.PhotoCanBeFetched(recipe))
+            .ToList();
+        foreach (var recipe in queued)
+        {
+            await messages.PublishAsync(new FetchRecipePhoto(recipe.Id));
+        }
+
+        await messages.CommitAsync(cancellationToken);
+        return new PhotoFetchResponse(queued.Count);
+    }
+
+    public async Task<string?> FetchPhotoAsync(FetchRecipePhoto command, CancellationToken cancellationToken)
+    {
+        var recipe = await recipes.FindAsync(command.RecipeId, cancellationToken);
+        if (recipe is not { IsArchived: false } || !recipeHealth.PhotoCanBeFetched(recipe))
+        {
+            return null;
+        }
+
+        var url = recipeValidation.RecipePageAddress(recipe.SourceUrl);
+        var reader = transformation.PageReader(url);
+        var page = await web.FetchAsync(reader.PageToFetch(url), cancellationToken);
+        var text = transformation.ReadPage(reader, url, page, await WordsAsync(cancellationToken));
+        if (text.ImageUrls is not { Count: > 0 })
+        {
+            return $"{recipe.SourceUrl} has no photo of {recipe.Name}.";
+        }
+
+        transformation.ReplacePhotoSources(recipe, text, clock.GetUtcNow());
+        await recipes.SaveAsync(recipe, cancellationToken);
+        await RequestImagesAsync(recipe, transformation.PhotoAlternates(text, recipe));
+        await messages.CommitAsync(cancellationToken);
+        return null;
+    }
+
     public IReadOnlyList<RecipeFileFormatResponse> GetFileFormats() =>
         transformation.Formats.Select(format => new RecipeFileFormatResponse(format.Name, format.Extensions)).ToList();
 

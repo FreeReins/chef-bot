@@ -123,7 +123,8 @@ internal sealed class RecipeManager(
             checks,
             duplicates,
             rareTags,
-            cookbook is null ? null : new RecipeCookbookResponse(cookbook.Id, cookbook.Name));
+            cookbook is null ? null : new RecipeCookbookResponse(cookbook.Id, cookbook.Name),
+            library.Count(recipeHealth.PhotoCanBeFetched));
     }
 
     public async Task<RecipeResponse> GetAsync(Guid id, CancellationToken cancellationToken) =>

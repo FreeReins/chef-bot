@@ -32,6 +32,7 @@ gets a `.v2` identity.
 | `PlanStagedNotificationHandler` | `PlanStaged` | Sends "a new plan is ready" |
 | `PlanStagedInboxHandler` | `PlanStaged` | Tells everyone in their inbox when the weekly schedule staged a plan (`INotificationManager.AnnouncePlanStagedAsync`). Plans staged by a person are left out |
 | `FetchRecipeImagesHandler` | `FetchRecipeImages` | Downloads imported photos, trying the alternate addresses the message carries for one over 5 MB or in a format ChefBot can't show |
+| `FetchRecipePhotoHandler` | `FetchRecipePhoto` | Reads the page of a recipe with no photo again and queues its photo as `FetchRecipeImages` (`IRecipeImportManager.FetchPhotoAsync`). Does nothing once the recipe has a photo; logs a page that is gone or has no photo |
 | `SuggestRecipeDetailsHandler` | `SuggestRecipeDetails` | Asks the AI model what one recipe is missing, for the library sweep (`IRecipeSuggestionManager.SuggestDetailsForSweepAsync`). Skips a recipe that already has suggestions for how it is now |
 | `LiveTopicsHandler` | most events | Tells open pages what changed, through `/api/live` |
 | `CheckWeeklyScheduleHandler`, `SendDueRemindersHandler`, `RunDueBackupHandler` | scheduled commands | The timed jobs. The weekly check (`IPlanSettingsManager.CheckWeeklyScheduleAsync`) only publishes `ScheduledWeekDue`; PlanManager stages the week |

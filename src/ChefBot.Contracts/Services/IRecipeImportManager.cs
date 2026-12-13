@@ -14,6 +14,24 @@ public interface IRecipeImportManager
     /// <returns>What went wrong with each photo that couldn't be downloaded; empty when all of them worked.</returns>
     Task<IReadOnlyList<string>> FetchImagesAsync(FetchRecipeImages command, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Asks for the web page of each recipe with no photo to be read again for its photo, in the background, one
+    /// <see cref="FetchRecipePhoto"/> per recipe. Recipes without a web address are left alone.
+    /// </summary>
+    /// <param name="cookbookId">Only the recipes in this cookbook; null for the whole library.</param>
+    /// <param name="cancellationToken">Stops the request.</param>
+    /// <exception cref="NotFoundException">The cookbook doesn't exist.</exception>
+    Task<PhotoFetchResponse> FetchMissingPhotosAsync(Guid? cookbookId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Reads the recipe's web page again and queues its photo for download, changing nothing else on the recipe. Does
+    /// nothing when the recipe is gone, archived, already has a photo or has no web address, so it is safe to run twice.
+    /// </summary>
+    /// <returns>Why no photo was found on the page; null when one was queued or there was nothing to do.</returns>
+    /// <exception cref="RuleViolationException">ChefBot can't read the page's recipe any more.</exception>
+    /// <exception cref="RecipeSourceException">The page couldn't be downloaded.</exception>
+    Task<string?> FetchPhotoAsync(FetchRecipePhoto command, CancellationToken cancellationToken);
+
     /// <summary>The kinds of recipe file that can be imported.</summary>
     IReadOnlyList<RecipeFileFormatResponse> GetFileFormats();
 

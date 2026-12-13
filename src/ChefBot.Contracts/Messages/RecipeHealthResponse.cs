@@ -7,10 +7,15 @@ namespace ChefBot.Contracts.Messages;
 /// <param name="Duplicates">Groups of recipes that share a name.</param>
 /// <param name="RareTags">Tags only one recipe uses, often a near copy of another tag.</param>
 /// <param name="Cookbook">The cookbook the report covers, or null for the whole library.</param>
+/// <param name="PhotosToFetch">
+/// How many recipes with no photo came from a web page, whose photo ChefBot can look for again with
+/// <see cref="Services.IRecipeImportManager.FetchMissingPhotosAsync"/>.
+/// </param>
 public sealed record RecipeHealthResponse(
     int Recipes,
     int Complete,
     IReadOnlyList<RecipeHealthCheck> Checks,
     IReadOnlyList<RecipeDuplicateGroup> Duplicates,
     IReadOnlyList<RecipeRareTag> RareTags,
-    RecipeCookbookResponse? Cookbook = null);
+    RecipeCookbookResponse? Cookbook = null,
+    int PhotosToFetch = 0);
