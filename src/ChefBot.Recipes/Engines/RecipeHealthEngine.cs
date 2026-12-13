@@ -33,7 +33,7 @@ internal sealed class RecipeHealthEngine
     public IReadOnlyList<RecipeIssue> Issues(Recipe recipe)
     {
         var issues = new List<RecipeIssue>();
-        if (recipe.Images.Count == 0) issues.Add(RecipeIssue.NoPhoto);
+        if (!HasPhoto(recipe)) issues.Add(RecipeIssue.NoPhoto);
         if (string.IsNullOrWhiteSpace(recipe.Description)) issues.Add(RecipeIssue.NoDescription);
         if (recipe.PrepMinutes is null && recipe.CookMinutes is null && recipe.TotalMinutes is null) issues.Add(RecipeIssue.NoTimes);
         if (recipe.Tags.Count == 0) issues.Add(RecipeIssue.NoTags);
@@ -41,6 +41,15 @@ internal sealed class RecipeHealthEngine
         if (LinesWithoutAmounts(recipe).Count > 0) issues.Add(RecipeIssue.MissingAmounts);
         return issues;
     }
+
+    /// <summary>
+    /// True when the recipe has a photo to show. A photo still waiting to be downloaded, such as one whose download
+    /// failed, doesn't count.
+    /// </summary>
+    public bool HasPhoto(Recipe recipe) => recipe.Images.Any(image => image.IsStored);
+
+    /// <summary>True when the recipe has no photo to show but has a web page that might have one.</summary>
+    public bool PhotoCanBeFetched(Recipe recipe) => !HasPhoto(recipe) && recipe.SourceUrl.IsHttpAddress();
 
     /// <summary>True when the steps are missing or too short to cook from.</summary>
     public bool StepsAreThin(IReadOnlyList<string> steps)

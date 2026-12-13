@@ -497,6 +497,15 @@ const VIEWS = [
     },
   },
   {
+    name: 'settings: recipe health, looking for missing photos on recipe pages', path: '/settings/recipe-health',
+    answers: { 'POST /api/recipes/photos/fetch': { queued: 3 } },
+    act: async (page) => {
+      await page.getByText('No photo', { exact: true }).click();
+      await page.getByRole('button', { name: 'Look for photos on 3 recipe pages' }).click();
+      await page.getByRole('status').getByText('ChefBot is reading 3 recipe pages for their photos.', { exact: false }).waitFor();
+    },
+  },
+  {
     name: 'settings: recipe health, removing a tag only one recipe uses', path: '/settings/recipe-health',
     answers: { 'DELETE /api/recipes/*/tags': {} },
     act: async (page) => {

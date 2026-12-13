@@ -609,6 +609,7 @@ export const recipeHealth = (complete = false) => (complete ? {
   })),
   duplicates: [{ recipes: [ref(ids.oats, 'Overnight Oats'), ref('00000000-0000-4000-8000-0000000000c1', 'overnight oats!')] }],
   rareTags: [{ tag: 'veggie', recipe: ref(ids.curry, 'Chickpea Curry') }],
+  photosToFetch: 3,
 });
 
 /** RecipeHealthResponse for the Weeknight cookbook's two recipes: the curry is missing things, the tacos are complete. */

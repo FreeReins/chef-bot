@@ -2,11 +2,12 @@
      Once the household has cookbooks, the report can look at one cookbook's recipes instead of the whole library. -->
 <script>
   import { onMount } from 'svelte';
-  import { app, run, live, isAdmin, onLive, loadRecipeHealth, loadCookbooks, removeRecipeTag } from '../lib/app.svelte.js';
+  import { app, run, live, isAdmin, onLive, loadRecipeHealth, loadCookbooks, removeRecipeTag, fetchMissingPhotos } from '../lib/app.svelte.js';
   import { pendingClick } from '../lib/pending.js';
   import { RECIPE_ISSUES, listWords, plural } from '../lib/format.js';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import CircleCheck from '@lucide/svelte/icons/circle-check';
+  import ImageDown from '@lucide/svelte/icons/image-down';
   import Sparkles from '@lucide/svelte/icons/sparkles';
   import X from '@lucide/svelte/icons/x';
 
@@ -38,6 +39,20 @@
     await removeRecipeTag(rare.recipe, rare.tag);
     removed = `#${rare.tag} was taken off ${rare.recipe.name}.`;
     health.rareTags = health.rareTags.filter((other) => other !== rare);
+    if (!live.connected) { try { await fetchAll(); } catch { /* keep what is shown */ } }
+  });
+
+  let fetching = $state(''); // what the last "Look for photos" did, read out to screen readers
+
+  /**
+   * Asks ChefBot to read each photo-less recipe's page again. Each recipe leaves the No photo list as its photo comes
+   * in, through the live update; without one, the report is loaded again here.
+   */
+  const fetchPhotos = () => run(async () => {
+    const { queued } = await fetchMissingPhotos(cookbookId || null);
+    fetching = queued
+      ? `ChefBot is reading ${plural(queued, 'recipe page')} for ${queued === 1 ? 'its photo' : 'their photos'}. Each recipe leaves this list once its photo is in.`
+      : 'Every recipe with a web page already has a photo.';
     if (!live.connected) { try { await fetchAll(); } catch { /* keep what is shown */ } }
   });
 
@@ -84,6 +99,11 @@
             <summary><ChevronRight size={16} class="chevron" aria-hidden="true" /><span class="title">{about.title}</span><span class="count">{check.recipes.length}</span></summary>
             <div class="found">
               <p class="muted">{about.fix}</p>
+              {#if check.issue === 'NoPhoto' && health.photosToFetch > 0}
+                <p class="muted">{health.photosToFetch} of them came from a web page. ChefBot can read {health.photosToFetch === 1 ? 'it' : 'those pages'} again for a photo.</p>
+                <button type="button" class="small with-icon" onclick={pendingClick(fetchPhotos)}><ImageDown size={14} aria-hidden="true" />Look for photos on {plural(health.photosToFetch, 'recipe page')}</button>
+              {/if}
+              {#if check.issue === 'NoPhoto'}<p class="muted fetching" role="status">{fetching}</p>{/if}
               <ul class="plain names">
                 {#each shown as recipe (recipe.id)}<li><a href="/recipes/{recipe.id}">{recipe.name}</a></li>{/each}
               </ul>
@@ -195,5 +215,7 @@
   .rare { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; }
   .removed { margin: .75rem 0 0; font-size: .9rem; }
   .removed:empty { display: none; }
+  .fetching:empty { display: none; }
+  .with-icon { display: inline-flex; align-items: center; gap: .25rem; }
   .rare button { display: inline-flex; align-items: center; gap: .25rem; }
 </style>

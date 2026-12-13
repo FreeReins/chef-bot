@@ -173,6 +173,12 @@ have everything, then lists each check that some recipes fail. Open a check to s
 | **Short or missing steps** | [Cooking mode](cooking-mode.md) needs steps to walk through |
 | **Ingredients without amounts** | Lines without an amount can't be added up on the shopping list. Lines such as `salt, to taste` or `parsley, to garnish` don't count |
 
+A recipe whose photo never finished downloading counts as having **No photo**. When some of those recipes came from
+a web page, **No photo** also offers **Look for photos on … recipe pages**. ChefBot reads each page again in the
+background and downloads its photo; nothing else on the recipe changes. Each recipe leaves the list once its photo is
+in. A recipe that stays on the list has a page that is gone or has no photo: add one yourself, or see
+[Photos are missing after importing from a link](../troubleshooting/recipe-imports.md#photos-are-missing-after-importing-from-a-link).
+
 Checks every recipe passes share one line at the end. Under **Tidy up**, the report also lists **Recipes with the same
 name** (ignoring case and punctuation) and **Tags only one recipe uses**, which are often a near copy of another tag.
 Open either to see them. **Remove** next to a rare tag takes it off its recipe; the recipe's other tags stay. To keep

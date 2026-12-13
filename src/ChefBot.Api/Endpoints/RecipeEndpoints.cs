@@ -70,6 +70,16 @@ public static class RecipeEndpoints
         recipes.GetHealthAsync(cookbook, cancellationToken);
 
     /// <summary>
+    /// Reads the web page of each recipe with no photo again for its photo, in the background. <c>cookbook</c> (an id)
+    /// looks at that cookbook's recipes only. Answers with how many pages will be read; each recipe gets its photo
+    /// once its page is read and the photo downloaded.
+    /// </summary>
+    [WolverinePost("/api/recipes/photos/fetch")]
+    public static Task<PhotoFetchResponse> FetchMissingPhotos(
+        Guid? cookbook, [FromServices] IRecipeImportManager imports, CancellationToken cancellationToken) =>
+        imports.FetchMissingPhotosAsync(cookbook, cancellationToken);
+
+    /// <summary>
     /// Every recipe that can be planned, as one file to download: schema.org JSON-LD unless <c>format</c> asks for
     /// <c>Pdf</c>, <c>Markdown</c> or <c>Text</c> (in any case). A format it doesn't know gives JSON-LD.
     /// </summary>

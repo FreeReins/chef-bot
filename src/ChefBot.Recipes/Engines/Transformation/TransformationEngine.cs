@@ -205,6 +205,16 @@ internal sealed class TransformationEngine(
         return new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [cover] = alternates };
     }
 
+    /// <summary>
+    /// Makes the recipe's downloaded photos match the photos on its page, read again with <see cref="ReadPage"/>,
+    /// leaving everything else on the recipe as it is. Uploaded photos stay.
+    /// </summary>
+    public void ReplacePhotoSources(Recipe recipe, RecipeText text, DateTimeOffset now)
+    {
+        ReplaceImageSources(recipe, text.ImageUrls ?? []);
+        recipe.UpdatedAt = now;
+    }
+
     /// <summary>Builds ingredients from free-text lines such as "1 lb chicken thighs". Blank lines are skipped.</summary>
     public List<RecipeIngredient> FromLines(IEnumerable<string> lines) =>
         Number(lines.Where(line => !string.IsNullOrWhiteSpace(line)).Select(FromLine));

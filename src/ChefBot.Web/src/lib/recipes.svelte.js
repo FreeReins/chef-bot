@@ -90,6 +90,13 @@ export function searchParams({ page, pageSize, query, course, favourites, tags, 
 export const loadRecipeHealth = (cookbookId = null) =>
   api('GET', cookbookId ? `/api/recipes/health?cookbook=${encodeURIComponent(cookbookId)}` : '/api/recipes/health');
 
+/**
+ * Asks ChefBot to read the web page of each recipe with no photo again for its photo, in the background. With a
+ * cookbook's id, only the recipes in that cookbook. Answers { queued }.
+ */
+export const fetchMissingPhotos = (cookbookId = null) =>
+  api('POST', cookbookId ? `/api/recipes/photos/fetch?cookbook=${encodeURIComponent(cookbookId)}` : '/api/recipes/photos/fetch');
+
 /** Takes a tag off one recipe (`recipe` is { id, name }), ignoring upper and lower case. */
 export const removeRecipeTag = (recipe, tag) =>
   api('DELETE', `/api/recipes/${recipe.id}/tags?tag=${encodeURIComponent(tag)}`);
