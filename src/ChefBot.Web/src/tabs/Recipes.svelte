@@ -46,8 +46,7 @@
   let page = $state(1);
   let result = $state(null); // RecipePageResponse for the page shown
   let loading = $state(false); // a newer page is on its way; the one shown stays, dimmed, until it arrives
-  let listTop = $state();
-  let addLink = $state();
+  let listTop = $state(), addLink = $state(); // the list's top, and "Add recipe" to focus when the feeds dialog empties
   let layout = $state(rememberedLayout());
   let downloadsOpen = $state(false); // whether the "Download all" choices show
 
