@@ -1,0 +1,9 @@
+{
+  "name": "chefbot-kitchen-notes",
+  "private": true,
+  "description": "Posts the ChefBot Kitchen Notes series to Bluesky from GitHub Actions. Not part of the app.",
+  "type": "module",
+  "dependencies": {
+    "@atproto/api": "0.34.0"
+  }
+}

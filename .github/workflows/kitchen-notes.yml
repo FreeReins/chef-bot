@@ -1,0 +1,57 @@
+# Posts the ChefBot Kitchen Notes series to Bluesky from .github/kitchen-notes/posts.json at 10am US Central (16:00
+# UTC; 11am Central once summer time starts). It runs daily and the dates in posts.json decide which days post, so
+# moving a post only means changing its date. Each run posts the earliest note that is due and not yet on the account,
+# so a skipped run delays a note by a day rather than losing it; to drop a note, delete it from posts.json. Run it by
+# hand from the Actions tab to post a note by number or to dry-run one. A re-run never posts a note twice. Needs the repository secrets
+# BLUESKY_HANDLE and BLUESKY_APP_PASSWORD (an app password, from Bluesky's Settings > Privacy and security), and
+# optionally the variable KITCHEN_NOTES_INTRO_POST: the bsky.app link to the post that note #1 quotes.
+name: Kitchen Notes
+
+on:
+  schedule:
+    - cron: "0 16 * * *"
+  workflow_dispatch:
+    inputs:
+      note:
+        description: "Note number to post now (blank posts the one dated today)"
+        required: false
+      dry_run:
+        description: "Only show what would be posted"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kitchen-notes
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: .github/kitchen-notes
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: .github/kitchen-notes/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Post the note
+        run: node post.mjs
+        env:
+          BLUESKY_HANDLE: ${{ secrets.BLUESKY_HANDLE }}
+          BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
+          QUOTE_POST_URL: ${{ vars.KITCHEN_NOTES_INTRO_POST }}
+          NOTE: ${{ inputs.note }}
+          DRY_RUN: ${{ inputs.dry_run }}
