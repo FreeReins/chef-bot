@@ -79,6 +79,20 @@ space (`podman system df`), and run it again. Without `--build`, `install.sh` do
 Windows SmartScreen warns about programs it hasn't seen often. Press **More info**, check the publisher and file name,
 then **Run anyway**. See [Install on Windows](../getting-started/install-windows.md).
 
+## "Check for updates" couldn't check
+
+**Settings → About → Check for updates** asks GitHub (`api.github.com`) for the latest release. When it says it
+couldn't check:
+
+- **"ChefBot couldn't reach GitHub"** or **"GitHub took too long to answer"**: the computer ChefBot runs on can't reach
+  the internet, or a firewall blocks `api.github.com`. Everything else in ChefBot works without it.
+- **"GitHub is limiting how often this address can ask"**: GitHub allows 60 checks an hour from one internet address,
+  shared with anything else on your network that asks it. Try again in an hour.
+- **"GitHub answered with HTTP …"**: often a proxy refusing the request. Check its rules for `api.github.com`.
+
+You can always compare the version under **Settings → About** with the
+[releases](https://github.com/FreeReins/chef-bot/releases) yourself.
+
 ## The web page looks broken after an upgrade
 
 Reload the page. If it still looks wrong, clear the site's data in the browser, or sign out and in again.

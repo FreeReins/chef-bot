@@ -10,7 +10,10 @@ using Wolverine.Http;
 
 namespace ChefBot.Api.Endpoints;
 
-/// <summary>System-wide settings: sign-in rules, HTTPS and the advanced planning settings, and the server's recent log.</summary>
+/// <summary>
+/// System-wide settings: sign-in rules, HTTPS and the advanced planning settings, the server's recent log, and the
+/// running version.
+/// </summary>
 public static class SystemEndpoints
 {
     /// <summary>How plans weigh repeats, expiring food and perishables, and the words that sort imported recipes, with their defaults.</summary>
@@ -25,6 +28,16 @@ public static class SystemEndpoints
     public static Task<AdvancedSettingsResponse> SaveAdvanced(
         AdvancedSettingsRequest request, [FromServices] IMaintenanceManager maintenance, CancellationToken cancellationToken) =>
         maintenance.SaveAdvancedSettingsAsync(request, cancellationToken);
+
+    /// <summary>The version of ChefBot that is running.</summary>
+    [WolverineGet("/api/system/version")]
+    public static VersionResponse GetVersion([FromServices] IMaintenanceManager maintenance) => maintenance.GetVersion();
+
+    /// <summary>Asks GitHub for ChefBot's latest release and says whether it is newer than the running version.</summary>
+    [Authorize(Policy = Sessions.AdminPolicy)]
+    [WolverineGet("/api/system/updates")]
+    public static Task<UpdateCheckResponse> CheckForUpdate([FromServices] IMaintenanceManager maintenance, CancellationToken cancellationToken) =>
+        maintenance.CheckForUpdateAsync(cancellationToken);
 
     /// <summary>The sign-in rules. "Always use HTTPS" reads as off while HTTPS is switched off, since it does nothing then.</summary>
     [Authorize(Policy = Sessions.AdminPolicy)]

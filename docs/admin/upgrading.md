@@ -2,6 +2,12 @@
 
 This page explains how to move to a new version of ChefBot, and what to do when a version changes the database.
 
+## Is there a new version?
+
+**Settings → About** shows the version you are running. As an admin, press **Check for updates** to compare it with
+the latest release; when a newer one is out, it links to the release notes and downloads. Podman installs update
+themselves (below); Docker Compose and Windows installs need the steps below.
+
 ## Before every upgrade
 
 Open **Settings → Backups**, press **Back up now**, wait for the new backup to appear in the list, and download it.

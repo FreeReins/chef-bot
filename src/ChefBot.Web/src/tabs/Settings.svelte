@@ -19,6 +19,7 @@
   import AppearancePanel from '../settings/AppearancePanel.svelte';
   import RecipeHealthPanel from '../settings/RecipeHealthPanel.svelte';
   import RecipeFeedsPanel from '../settings/RecipeFeedsPanel.svelte';
+  import AboutPanel from '../settings/AboutPanel.svelte';
   import HelpLink from '../components/HelpLink.svelte';
   import BackToTop from '../components/BackToTop.svelte';
   import Palette from '@lucide/svelte/icons/palette';
@@ -36,6 +37,7 @@
   import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
   import HeartPulse from '@lucide/svelte/icons/heart-pulse';
   import Rss from '@lucide/svelte/icons/rss';
+  import Info from '@lucide/svelte/icons/info';
   import Menu from '@lucide/svelte/icons/menu';
   import X from '@lucide/svelte/icons/x';
 
@@ -61,6 +63,7 @@
     { group: 'System', key: 'backups', label: 'Backups', icon: Archive, visible: () => isAdmin() && app.backups, panel: BackupsPanel, help: ['admin/backups-and-restore', 'Backups and restore'] },
     { group: 'System', key: 'logs', label: 'Logs', icon: ScrollText, visible: () => isAdmin(), panel: LogsPanel, wide: true, help: ['admin/monitoring-and-logs', 'Monitoring and logs'] },
     { group: 'System', key: 'advanced', label: 'Advanced', icon: SlidersHorizontal, visible: () => isAdmin(), panel: AdvancedPanel, help: ['admin/settings#advanced', 'Advanced settings'] },
+    { group: 'System', key: 'about', label: 'About', icon: Info, visible: () => true, panel: AboutPanel, heading: 'About ChefBot', help: ['admin/upgrading', 'Upgrading'] },
   ];
 
   const sections = $derived(SECTIONS.filter((section) => section.visible()));

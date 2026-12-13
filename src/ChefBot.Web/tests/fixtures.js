@@ -128,6 +128,8 @@ function defaults() {
     'GET /api/stores': data.stores(),
     'PUT /api/stores': (request) => ({ ...data.stores(), stores: request.postDataJSON().stores }),
     'GET /api/system/https': data.https(),
+    'GET /api/system/version': { running: '1.4.0' },
+    'GET /api/system/updates': data.updateCheck(),
     'GET /api/system/security': data.security(),
     'PUT /api/system/security': (request) => request.postDataJSON(),
     'GET /api/system/notifications': data.notifications(),

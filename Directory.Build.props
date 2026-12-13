@@ -1,6 +1,9 @@
 <Project>
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <!-- Release builds pass the real one (-p:Version=1.4.0); Settings → About shows it and compares it with GitHub's
+         latest release. A build without one is a development build, which isn't compared. -->
+    <Version>0.0.0-dev</Version>
     <!-- MSBuild's default is obj\ with a backslash, which dotnet watch 10.0 puts unchanged into the path of
          staticwebassets.development.json, so on Linux it can't read that file and static file hot reload fails. -->
     <BaseIntermediateOutputPath>obj/</BaseIntermediateOutputPath>

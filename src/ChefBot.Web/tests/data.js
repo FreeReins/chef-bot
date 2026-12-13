@@ -289,6 +289,12 @@ export const https = () => ({
   canRegenerate: true, isSecureNow: false, requireHttps: false,
 });
 
+/** UpdateCheckResponse: a newer release is out, unless `status` says otherwise. */
+export const updateCheck = ({ status = 'UpdateAvailable' } = {}) => ({
+  running: '1.4.0', status, latest: '1.5.0', releasePage: 'https://github.com/FreeReins/chef-bot/releases/tag/v1.5.0',
+  publishedAt: '2026-12-01T09:00:00Z', problem: null,
+});
+
 /** SecurityResponse */
 /** An inbox with a plan the weekly schedule staged, unread unless `read`, and an older note from the page. */
 export const inbox = ({ read = false } = {}) => ({

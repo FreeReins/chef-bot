@@ -67,6 +67,8 @@ internal sealed class TestCore
 
     public FakeWebPages Web { get; } = new();
 
+    public FakeReleases Releases { get; } = new();
+
     public FakeToDoLists ToDoLists { get; } = new();
 
     public FakeAi Ai { get; } = new();
@@ -171,6 +173,7 @@ internal sealed class TestCore
         services.AddSingleton<IShoppingSettingsAccess>(Settings);
         services.AddSingleton<IImageSourceAccess>(Images);
         services.AddSingleton<IWebPageAccess>(Web);
+        services.AddSingleton<IReleaseAccess>(Releases);
         services.AddSingleton<IToDoListAccess>(ToDoLists);
         services.AddSingleton<IAiAccess>(Ai);
         services.AddSingleton<IRecipeSuggestionAccess>(Suggestions);
@@ -202,6 +205,7 @@ internal sealed class TestCore
         services.AddSingleton<RecipePhotoEngine>();
         services.AddSingleton(new RecipeFeedEngine([new StandardFeed()]));
         services.AddSingleton(TestData.Notifications);
+        services.AddSingleton<ReleaseEngine>();
         services.AddSingleton<SecurityEngine>();
         services.AddTransient<AccountValidationEngine>();
         services.AddTransient<OperationsValidationEngine>();
