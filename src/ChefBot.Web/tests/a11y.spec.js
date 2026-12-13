@@ -505,6 +505,18 @@ const VIEWS = [
   { name: 'sign in, with the theme button', path: '/', answers: signedOut,
     act: (page) => page.getByRole('button', { name: /^Switch to (light|dark) mode$/ }).click() },
   { name: 'settings: https', path: '/settings/https' },
+  { name: 'settings: about', path: '/settings/about' },
+  {
+    name: 'settings: about, an update available', path: '/settings/about',
+    act: (page) => page.getByRole('button', { name: 'Check for updates' }).click()
+      .then(() => page.getByText('Update available').waitFor()),
+  },
+  {
+    name: 'settings: about, the check failed', path: '/settings/about',
+    answers: { 'GET /api/system/updates': { running: '1.4.0', status: 'Unknown', problem: "ChefBot couldn't reach GitHub. Check ChefBot can reach the internet." } },
+    act: (page) => page.getByRole('button', { name: 'Check for updates' }).click()
+      .then(() => page.getByText("Couldn't check").waitFor()),
+  },
   { name: 'settings: recipe feeds', path: '/settings/recipe-feeds' },
   { name: 'settings: recipe feeds, none yet', path: '/settings/recipe-feeds', answers: { 'GET /api/recipe-feeds': [] } },
   {

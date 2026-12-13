@@ -2,7 +2,10 @@ using ChefBot.Contracts.Messages;
 
 namespace ChefBot.Contracts.Services;
 
-/// <summary>Backups of all of ChefBot's data, the advanced planning settings, and the AI models ChefBot may use.</summary>
+/// <summary>
+/// Backups of all of ChefBot's data, the advanced planning settings, the AI models ChefBot may use, and which version of
+/// ChefBot is running.
+/// </summary>
 public interface IMaintenanceManager
 {
     /// <summary>How plans weigh repeats, expiring food and perishables, and the words that sort imported recipes.</summary>
@@ -68,4 +71,13 @@ public interface IMaintenanceManager
     /// <summary>Asks a saved model a short question, to check it can be reached and answers. Problems are returned, not thrown.</summary>
     /// <exception cref="NotFoundException">There is no saved model with that id.</exception>
     Task<AiModelTestResult> TestAiModelAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>The version of ChefBot that is running.</summary>
+    VersionResponse GetVersion();
+
+    /// <summary>
+    /// Asks GitHub for ChefBot's latest release and compares it with the running version. Problems, such as no internet
+    /// connection, are returned, not thrown.
+    /// </summary>
+    Task<UpdateCheckResponse> CheckForUpdateAsync(CancellationToken cancellationToken);
 }

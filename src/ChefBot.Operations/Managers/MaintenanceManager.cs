@@ -17,9 +17,11 @@ internal sealed class MaintenanceManager(
     IAdvancedSettingsAccess advancedSettings,
     IAiAccess ai,
     IBackupAccess backups,
+    IReleaseAccess releases,
     IMessageAccess messages,
     NotificationEngine notifications,
     OperationsValidationEngine operationsValidation,
+    ReleaseEngine releaseEngine,
     TimeProvider clock) : IMaintenanceManager
 {
     // ---------- advanced settings ----------
@@ -198,6 +200,32 @@ internal sealed class MaintenanceManager(
         catch (AiUnavailableException exception)
         {
             return new AiModelTestResult(false, exception.Message);
+        }
+    }
+
+    // ---------- version ----------
+
+    public VersionResponse GetVersion() => new(releases.RunningVersion);
+
+    public async Task<UpdateCheckResponse> CheckForUpdateAsync(CancellationToken cancellationToken)
+    {
+        var running = releases.RunningVersion;
+        try
+        {
+            if (await releases.GetLatestAsync(cancellationToken) is not { } latest)
+            {
+                return new UpdateCheckResponse(running, UpdateStatus.Unknown, Problem: "No version of ChefBot has been released yet.");
+            }
+
+            var status = releaseEngine.Compare(running, latest.Version);
+            var problem = status == UpdateStatus.Unknown
+                ? $"GitHub's latest release, {latest.Version}, isn't a version ChefBot can compare. Open the release notes to see what it is."
+                : null;
+            return new UpdateCheckResponse(running, status, latest.Version, latest.Page, latest.PublishedAt, problem);
+        }
+        catch (ReleaseCheckException exception)
+        {
+            return new UpdateCheckResponse(running, UpdateStatus.Unknown, Problem: exception.Message);
         }
     }
 

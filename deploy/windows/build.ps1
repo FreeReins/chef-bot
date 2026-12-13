@@ -15,7 +15,7 @@ and the documentation (mkdocs build into site/), as .github/workflows/release.ym
 pwsh deploy/windows/build.ps1 -Version 1.4.0
 #>
 param(
-    [string] $Version = "0.0.0",
+    [string] $Version = "0.0.0-dev",
     [string] $Output = "artifacts/windows",
     [string] $WebDist = "src/ChefBot.Web/dist",
     [string] $HelpSite = "site",

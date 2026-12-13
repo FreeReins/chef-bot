@@ -110,6 +110,8 @@ try each call. Both need you to be signed in.
 | `GET` `PUT` `POST /api/system/backups` | Backup settings and list, or start one now (admin). `POST` answers at once with the list as it is; the backup is made in the background, and `/api/live` sends `backups` when it is done |
 | `POST /api/system/backups/import` | Add a backup file from elsewhere (admin), sent as the raw request body: a `chefbot-backup-….json.gz` (`Content-Type: application/gzip`) or the plain JSON inside it, up to 2 GB. It is checked as a restore would read it, then listed under the date it was made; answers the backups list. 400 when it isn't a backup ChefBot can restore or holds no accounts, 409 when it is in the list already |
 | `GET` `DELETE /api/system/backups/{name}`, `GET .../{name}/summary`, `POST .../{name}/restore` | Download, delete, see what it holds or restore a backup (admin) |
+| `GET /api/system/version` | The running version: `{"running": "1.4.0"}`, or `0.0.0-dev` for a build made outside a release |
+| `GET /api/system/updates` | Asks GitHub for the latest release and compares it with the running version (admin): `{"running": "1.4.0", "status": "UpdateAvailable", "latest": "1.5.0", "releasePage": "https://github.com/…/releases/tag/v1.5.0", "publishedAt": "…", "problem": null}`. `status` is `UpToDate`, `UpdateAvailable`, `DevelopmentBuild` or `Unknown`, with `problem` saying why when GitHub couldn't be asked |
 | `GET /api/system/logs` | The last 1000 log entries since startup; `?after={sequence}` returns only newer ones (admin) |
 
 Everything except the session, setup-account, sign-in, invite and reset endpoints needs a signed-in session cookie.

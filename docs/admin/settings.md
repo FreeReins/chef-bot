@@ -134,6 +134,12 @@ these lists, in this order. The first match gives its course. New words apply to
 | Main | empty: every recipe that isn't anything else is a main. Otherwise only recipes with one of these words are |
 | Slow cooker | slow cooker, crockpot, crock pot (also matched against the recipe's name) |
 
+### About
+
+The version of ChefBot that is running. Admins also see **Check for updates**, which asks GitHub for the latest
+release and, when it is newer, links to its release notes and downloads. ChefBot contacts GitHub only when you press the
+button. See [Upgrading](upgrading.md).
+
 ## Settings in the environment
 
 These are read when ChefBot starts. Set them in `~/.config/chefbot/chefbot.env` with the Podman setup, then run

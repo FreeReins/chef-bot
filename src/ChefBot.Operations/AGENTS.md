@@ -3,8 +3,9 @@
 Owns running ChefBot: the inbox, reminders and webhook notifications, backups, AI models and their routes, and the
 advanced settings.
 
-Managers: `NotificationManager` (inbox and reminders), `MaintenanceManager` (advanced settings, backups, AI models).
-Engines: `NotificationEngine`, `OperationsValidationEngine` (also the AI connection check). Which model does a task is
+Managers: `NotificationManager` (inbox and reminders), `MaintenanceManager` (advanced settings, backups, AI models,
+the running version and the update check). Engines: `NotificationEngine`, `OperationsValidationEngine` (also the AI
+connection check), `ReleaseEngine` (compares versions). Which model does a task is
 `AiSettingsExtensions.ModelFor` (`ChefBot.ResourceAccess`).
 
 - Backups and other files go under `Data:Root`; a new stored entity must be in `BackupTables.All`

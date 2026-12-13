@@ -10,8 +10,8 @@ namespace ChefBot.ResourceAccess;
 
 /// <summary>
 /// Wires up the resource accessors behind <see cref="Contracts.Services"/>: the PostgreSQL database, the webhook,
-/// recipe pages and photos on the web, AI models, the backup folder, and the sample recipe, known store and starter
-/// plan style files.
+/// recipe pages and photos on the web, AI models, ChefBot's releases on GitHub, the backup folder, and the sample
+/// recipe, known store and starter plan style files.
 /// </summary>
 public static class ResourceAccessRegistration
 {
@@ -70,6 +70,12 @@ public static class ResourceAccessRegistration
                 client.DefaultRequestHeaders.UserAgent.ParseAdd(WebPageUserAgent);
             })
             .OnlyToPublicWeb();
+        // Only ever asks GitHub, at a fixed address. GitHub turns away requests without a User-Agent.
+        services.AddHttpClient<IReleaseAccess, ReleaseAccess>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(10);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("ChefBot (self-hosted; update check)");
+        });
 
         return services;
     }

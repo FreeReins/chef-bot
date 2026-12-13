@@ -11,6 +11,7 @@ public static class OperationsRegistration
     public static IServiceCollection AddOperations(this IServiceCollection services)
     {
         services.AddSingleton<NotificationEngine>();
+        services.AddSingleton<ReleaseEngine>();
         // Reads through the accessors, so it lives per request.
         services.AddScoped<OperationsValidationEngine>();
 

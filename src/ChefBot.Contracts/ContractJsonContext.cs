@@ -190,4 +190,7 @@ namespace ChefBot.Contracts;
 [JsonSerializable(typeof(RunDueBackup))]
 [JsonSerializable(typeof(RunBackup))]
 [JsonSerializable(typeof(BackupFinished))]
+// The running version and the latest release
+[JsonSerializable(typeof(VersionResponse))]
+[JsonSerializable(typeof(UpdateCheckResponse))]
 public sealed partial class ContractJsonContext : JsonSerializerContext;

@@ -51,6 +51,10 @@ builds both Windows downloads, after the web page and docs are built:
    (account `NT SERVICE\ChefBot`, started with `--Data:Root=C:\ProgramData\ChefBot`), firewall rules for 8080 and 8443
    on private networks, the event log source and Start menu shortcuts.
 
+**The version** shown in **Settings → About**, and compared with GitHub's latest release, is built in:
+`-p:Version=` for `dotnet` and `build.ps1 -Version`, and `--build-arg VERSION=` for the image, which `release.yml`
+passes. Without one a build is `0.0.0-dev`, which About calls a development build and never compares.
+
 On Linux, `pwsh deploy/windows/build.ps1 -SkipInstaller` (in the .NET SDK container, which has PowerShell) builds the
 portable exe for checking. Updating PostgreSQL: change the version, URL and checksum in `postgres.json`, and
 `POSTGRES_MAJOR` in the Dockerfile only for a new major version, which needs a backup and restore (see
