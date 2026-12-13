@@ -1,7 +1,8 @@
 # Weekly dependency updates. Minor and patch updates come as one pull request per ecosystem and merge themselves once
 # the checks pass (workflows/dependabot-automerge.yml); each major update gets its own pull request to review.
-# Everything except GitHub Actions ships in the release (the web page's devDependencies are built into the page), so
-# those titles start "fix(deps):" and release a patch version; Actions updates start "ci(deps):" and don't release.
+# Everything except GitHub Actions and the Kitchen Notes poster ships in the release (the web page's devDependencies
+# are built into the page), so those titles start "fix(deps):" and release a patch version; Actions and Kitchen Notes
+# updates start "ci(deps):" and don't release.
 # In another repo with this layout, change the npm directory.
 version: 2
 
@@ -45,6 +46,18 @@ updates:
       include: scope
     groups:
       npm:
+        update-types: [minor, patch]
+
+  # The Bluesky client the Kitchen Notes workflow posts with. It isn't part of the app, so it doesn't release.
+  - package-ecosystem: npm
+    directory: /.github/kitchen-notes
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      kitchen-notes:
         update-types: [minor, patch]
 
   - package-ecosystem: pip

@@ -33,7 +33,7 @@ Runs on your own server with Docker or Podman. Free and open source.
 ## Why ChefBot
 
 **Stop throwing food away.** Most meal planners pick recipes one at a time. ChefBot plans the *whole week together*,
-so the other half of that bunch of coriander goes into Thursday's dinner, and the chicken about to expire comes first.
+so the other half of that bag of spinach goes into Thursday's dinner, and the chicken about to expire comes first.
 
 **Dinner is decided before the week starts.** ChefBot plans next week on Saturday morning (or whenever you like) and
 can send you a notification. Review it, swap anything, confirm.

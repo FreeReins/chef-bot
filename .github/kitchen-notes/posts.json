@@ -1,0 +1,98 @@
+[
+  {
+    "n": 1,
+    "date": "2026-12-13",
+    "topic": "Why ChefBot exists",
+    "img": "docs/images/plan-desktop-light.png",
+    "alt": "ChefBot's Plan tab on a laptop for the week of 22 to 28 November, 2 of 8 meals done. Sunday's Slaw Fish Tacos is marked cooked, Monday has the leftover tacos plus Beef and Barley Stew, and Tuesday's Chickpea Curry is skipped.",
+    "text": "New series: one thing ChefBot does, twice a week until mid-January.\n\nMost planners pick one recipe at a time. ChefBot plans the week as a whole, so Monday's leftover spinach goes into Thursday's curry, not the trash.\n\nRIP, slimy spinach of weeks past.\n\ngithub.com/FreeReins/chef-bot\n#selfhosted"
+  },
+  {
+    "n": 2,
+    "date": "2026-12-15",
+    "topic": "The shopping list",
+    "img": "docs/images/shopping-phone.png",
+    "alt": "ChefBot's shopping list on a phone, split by store: 600 g of fish fillets from Corner Market and 3 limes from Saturday Farmers Market, both for Slaw Fish Tacos. Buttons to mark all bought, copy, print or download the list.",
+    "text": "The shopping list is my favorite part.\n\nConfirm the week and it's already written: added up, split by store, staples left off. It works in the store with no signal, and ticked items go into the pantry with an expiry date.\n\nImpulse snacks not included.\n\ngithub.com/FreeReins/chef-bot\n#mealplanning"
+  },
+  {
+    "n": 3,
+    "date": "2026-12-19",
+    "topic": "Saturday's draft and plan styles",
+    "img": ".github/kitchen-notes/images/plan-styles.png",
+    "alt": "ChefBot's Plan styles settings on a laptop. Classic week, the default, has dinners Sunday, Tuesday, Thursday and Saturday, leftovers for lunch, 2 breakfasts, 3 snacks and a sweet, with a slow cooker dinner on Tuesday. Slow cooker week has three slow cooker dinners.",
+    "text": "It's Saturday, so ChefBot has drafted next week and pinged my phone. I swap a meal or two and confirm, still in my pajamas.\n\nYou pick what goes in: cooking nights, leftovers for lunch, a slow cooker Tuesday, rules like \"no beef\" or \"two quick dinners\".\n\ngithub.com/FreeReins/chef-bot\n#mealprep"
+  },
+  {
+    "n": 4,
+    "date": "2026-12-22",
+    "topic": "Cooking mode",
+    "img": ".github/kitchen-notes/images/cooking-mode-phone.png",
+    "alt": "ChefBot's cooking mode on a phone, in large text: step 2 of 3 of Slaw Fish Tacos, \"Season the fish and roast it for 8 to 10 minutes\". The time is a button, and a timer for it is running at 8:00 at the top. Below, the 600 g of fish fillets this step uses.",
+    "text": "Big holiday cooking week? Cooking mode has you.\n\nBig text you can read across the kitchen, one step at a time. Times in a step become timers you tap, and it tells you up front what needs preheating or marinating.\n\nSmoke alarm sold separately.\n\ngithub.com/FreeReins/chef-bot\n#cooking"
+  },
+  {
+    "n": 5,
+    "date": "2026-12-26",
+    "topic": "Using up what's in the fridge",
+    "img": "docs/images/pantry-desktop-light.png",
+    "alt": "ChefBot's Pantry on a laptop. Use soon flags cream that expired yesterday and cabbage with 3 days left, kept for Sunday dinner. Below, a note says 2 items aren't used by this week's meals and suggests swapping a meal to use them.",
+    "text": "Fridge full of leftovers and half-used everything? Same. We don't talk about the gravy.\n\nChefBot's pantry knows what you have and what's about to turn. Next week's plan uses that first, and swapping a meal suggests recipes that use it up.\n\ngithub.com/FreeReins/chef-bot\n#foodwaste"
+  },
+  {
+    "n": 6,
+    "date": "2026-12-29",
+    "topic": "New: recipe feeds",
+    "img": ".github/kitchen-notes/images/recipe-feeds.png",
+    "alt": "ChefBot's Recipes tab on a laptop with a New from your feeds box: 4 recipes found on a food blog's feed, including Roast Tomato Soup and Overnight Oats, each with its time, ingredient count, and Add and Dismiss buttons.",
+    "text": "New in ChefBot: recipe feeds.\n\nGive it the RSS feed of a food blog you like. Each day, new recipes from it wait at the top of your Recipes tab. Add the ones you like or dismiss them.\n\nYou get the recipe. The 2,000 words about Tuscany stay on the blog.\n\ngithub.com/FreeReins/chef-bot\n#recipes"
+  },
+  {
+    "n": 7,
+    "date": "2027-01-02",
+    "topic": "History and achievements",
+    "img": ".github/kitchen-notes/images/history.png",
+    "alt": "ChefBot's History tab on a laptop, titled The Noodle of Time: 128 dinners cooked since March 2026. A wavy timeline headed The Slaw Fish Tacos Era shows a 5 star review with the note \"Crispier than last time. Double the slaw.\" and the tacos reaching legendary status after 5 dinners.",
+    "text": "ChefBot keeps a history of what your kitchen cooks: debuts, comebacks, fan favorites, five-star reviews. This one is deep in its Slaw Fish Tacos era. No notes.\n\nThere are ranks and badges too, and a household of one can earn them all. Table for one, chef.\n\ngithub.com/FreeReins/chef-bot"
+  },
+  {
+    "n": 8,
+    "date": "2027-01-05",
+    "topic": "Recipe cards from a photo",
+    "img": ".github/kitchen-notes/images/ai-models.png",
+    "alt": "ChefBot's AI assistants settings on a laptop. At a glance, recipe photos are read by Ollama, a local model, and recipes are completed by Claude, the default. Below, the two models with their providers.",
+    "text": "Got a box of old recipe cards? Take a photo and ChefBot reads the recipe in. Yes, even Grandma's handwriting. Mostly.\n\nIt can fill gaps in thin recipes too, with Claude, OpenAI or a local model via Ollama. Nothing is saved until you've checked it.\n\ngithub.com/FreeReins/chef-bot\n#selfhosted"
+  },
+  {
+    "n": 9,
+    "date": "2027-01-09",
+    "topic": "One container for the homelab",
+    "img": ".github/kitchen-notes/images/backups-dark.png",
+    "alt": "ChefBot's Backups settings on a laptop in dark mode: back up automatically every day at 3:00 AM, keep 14 backups, with Back up now and Import a backup buttons, and the latest 2.3 MB backup listed below.",
+    "text": "Room for one more container? ChefBot brings its own database:\n\ndocker run -d -p 8080:8080 -p 8443:8443 -v chefbot-data:/data -e TZ=America/Chicago ghcr.io/freereins/chef-bot\n\nHTTPS out of the box, a backup every night. Synology, Unraid, TrueNAS, Windows: all fine.\n\n#homelab #selfhosted"
+  },
+  {
+    "n": 10,
+    "date": "2027-01-12",
+    "topic": "Home Assistant",
+    "img": ".github/kitchen-notes/images/notifications.png",
+    "alt": "ChefBot's Notifications settings on a laptop: a webhook address, daily reminders at 7:30 AM, and switches for a new plan is ready, start the slow cooker, and food to use soon.",
+    "text": "Home Assistant folks, I see you.\n\nChefBot sends reminders to a webhook: the plan's ready, food to use soon, start the slow cooker. Yes, your smart speaker can now nag you about stew.\n\nShopping lists go to HA to-do or Todoist, meals to your calendar.\n\ngithub.com/FreeReins/chef-bot\n#HomeAssistant"
+  },
+  {
+    "n": 11,
+    "date": "2027-01-16",
+    "topic": "Claude and other assistants (MCP)",
+    "img": ".github/kitchen-notes/images/mcp.png",
+    "alt": "ChefBot's Connect your assistant settings on a laptop: assistants that support MCP, such as Claude, can read and change recipes, plans, the pantry and the shopping list. Below, the MCP address to copy and two tokens, one for Claude Code and a read-only one for Claude Desktop.",
+    "text": "ChefBot has an MCP server built in, so Claude and other assistants can work in your kitchen.\n\n\"Plan next week.\" \"What's in the pantry?\" \"Mark tonight's dinner cooked.\"\n\nEach gets its own token, read-only if you like. It still won't do the dishes.\n\ngithub.com/FreeReins/chef-bot\n#MCP #selfhosted"
+  },
+  {
+    "n": 12,
+    "date": "2027-01-19",
+    "topic": "Mealie import and a thank-you",
+    "img": "docs/images/recipes-desktop-light.png",
+    "alt": "ChefBot's recipe library on a laptop with search, filters and cards for Beef and Barley Stew, Chickpea Curry and Slaw Fish Tacos, showing tags like quick and vegetarian, star ratings and who has each as a favorite.",
+    "text": "Last one. Coming from Mealie? ChefBot imports your backup, photos and all.\n\nIt's free, GPLv3, and runs on your own hardware. If it's useful, a star on GitHub or a bug report really helps.\n\nThanks for following along. Now go eat your spinach.\n\ngithub.com/FreeReins/chef-bot\n#selfhosted #opensource"
+  }
+]
