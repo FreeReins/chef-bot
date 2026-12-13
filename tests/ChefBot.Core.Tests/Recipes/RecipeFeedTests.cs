@@ -152,7 +152,7 @@ public class RecipeFeedTests
         await Assert.That(core.Recipes.Rows).IsEmpty();
 
         var feed = (await core.RecipeFeedManager().ListFeedsAsync(default)).Single();
-        await Assert.That(feed.LastResult).IsEqualTo("Found 2 new recipes. 1 page wasn't a recipe, or is already in your recipes.");
+        await Assert.That(feed.LastResult).IsEqualTo("Found 2 new recipes. 1 page had no recipe on it, such as an article or a round-up.");
         await Assert.That(feed.Waiting).IsEqualTo(2);
         await Assert.That(feed.CheckedAt).IsEqualTo(core.Clock.Now);
     }
@@ -234,6 +234,24 @@ public class RecipeFeedTests
 
         await Assert.That((await core.RecipeFeedManager().ListStagedAsync(default)).Single().Name).IsEqualTo("Tomato Stew");
         await Assert.That(core.RecipeFeeds.Rows.Single(row => row.PageUrl == SoupUrl).Status).IsEqualTo(StagedRecipeStatus.Skipped);
+        await Assert.That((await core.RecipeFeedManager().ListFeedsAsync(default)).Single().LastResult).IsEqualTo(
+            "Found 1 new recipe. 1 page had no recipe on it, such as an article or a round-up. " +
+            "1 recipe has the same name as one already in your recipes.");
+    }
+
+    [Test]
+    public async Task A_page_the_reader_trips_over_is_passed_over_and_named()
+    {
+        var core = WithFeed();
+        core.Web.Faults[SoupUrl] = new InvalidOperationException("Something unexpected happened");
+
+        await AddAndCheckAsync(core);
+
+        await Assert.That((await core.RecipeFeedManager().ListStagedAsync(default)).Single().Name).IsEqualTo("Tomato Stew");
+        await Assert.That(core.RecipeFeeds.Rows.Single(row => row.PageUrl == SoupUrl).Status).IsEqualTo(StagedRecipeStatus.Skipped);
+        await Assert.That((await core.RecipeFeedManager().ListFeedsAsync(default)).Single().LastResult).IsEqualTo(
+            "Found 1 new recipe. 1 page had no recipe on it, such as an article or a round-up. " +
+            $"ChefBot couldn't read 1 page and won't try again; if one shows a recipe in your browser, type it in instead. The first was {SoupUrl}: Something unexpected happened.");
     }
 
     [Test]
@@ -389,10 +407,28 @@ public class RecipeFeedTests
     [Test]
     public async Task The_outcome_says_what_was_found()
     {
-        await Assert.That(Engine.Outcome(0, 0, 0, 0)).IsEqualTo("No new recipes.");
-        await Assert.That(Engine.Outcome(1, 0, 0, 1)).IsEqualTo("Found 1 new recipe. 1 more page is left for the next check.");
-        await Assert.That(Engine.Outcome(1, 2, 0, 5))
-            .IsEqualTo("Found 1 new recipe. 2 pages weren't recipes, or are already in your recipes. 5 more pages are left for the next check.");
+        await Assert.That(Engine.Outcome(new FeedCheckTally())).IsEqualTo("No new recipes.");
+        await Assert.That(Engine.Outcome(new FeedCheckTally(Found: 1, Later: 1)))
+            .IsEqualTo("Found 1 new recipe. 1 more page is left for the next check.");
+        await Assert.That(Engine.Outcome(new FeedCheckTally(Found: 1, NotRecipes: 2, InLibrary: 3, Failed: 2, Later: 5))).IsEqualTo(
+            "Found 1 new recipe. 2 pages had no recipe on them, such as articles or round-ups. " +
+            "3 recipes have the same name as ones already in your recipes. " +
+            "2 pages couldn't be downloaded; the next check tries them again. 5 more pages are left for the next check.");
+        await Assert.That(Engine.Outcome(new FeedCheckTally(Unreadable: 2, FirstProblem: "https://blog.example/a: Broken.")))
+            .IsEqualTo("No new recipes. ChefBot couldn't read 2 pages and won't try again; if one shows a recipe in your browser, type it in instead. The first was https://blog.example/a: Broken.");
+    }
+
+    [Test]
+    public async Task A_reader_problem_is_one_short_line()
+    {
+        var page = new Uri("https://blog.example/a#top");
+
+        await Assert.That(Engine.ReaderProblem(page, new InvalidOperationException("Broken.\n   at Somewhere()")))
+            .IsEqualTo("https://blog.example/a: Broken.");
+        await Assert.That(Engine.ReaderProblem(page, new InvalidOperationException("")))
+            .IsEqualTo("https://blog.example/a: an unexpected InvalidOperationException.");
+        await Assert.That(Engine.ReaderProblem(page, new InvalidOperationException(new string('x', 500))).Length)
+            .IsLessThan(260);
     }
 
     private static FeedContents Read(string xml)

@@ -2,6 +2,7 @@ using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
 using ChefBot.Contracts.Services;
 using ChefBot.Recipes.Engines;
+using ChefBot.Recipes.Engines.Contracts;
 using ChefBot.Recipes.Engines.Transformation;
 using ChefBot.Recipes.Extensions;
 using ChefBot.Recipes.Mapping;
@@ -180,7 +181,7 @@ internal sealed class RecipeFeedManager(
         var library = await recipes.ListAllPlainAsync(cancellationToken);
         var words = (await advancedSettings.GetAdvancedAsync(cancellationToken)).Words;
         var (pages, later) = feedRules.PagesToRead(contents, known, library);
-        int found = 0, skipped = 0, failed = 0;
+        var tally = new FeedCheckTally(Later: later);
         foreach (var page in pages)
         {
             var staged = new StagedRecipe { FeedId = feed.Id, PageUrl = transformation.SourceAddress(page), FoundAt = clock.GetUtcNow() };
@@ -191,36 +192,46 @@ internal sealed class RecipeFeedManager(
                 recipeValidation.Recipe(text);
                 staged.Recipe = text;
                 staged.Status = feedRules.StatusFor(text, library);
+                if (staged.Status == StagedRecipeStatus.Waiting)
+                {
+                    tally = tally with { Found = tally.Found + 1 };
+                }
+                else if (staged.Status == StagedRecipeStatus.Skipped)
+                {
+                    tally = tally with { InLibrary = tally.InLibrary + 1 }; // the library has a recipe of the same name
+                }
             }
             catch (RuleViolationException)
             {
                 staged.Status = StagedRecipeStatus.Skipped; // an article, a round-up or a page with no recipe on it
+                tally = tally with { NotRecipes = tally.NotRecipes + 1 };
             }
             catch (RecipeSourceException)
             {
-                failed++;
+                tally = tally with { Failed = tally.Failed + 1 };
                 continue;
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                // A page a reader trips over is passed over, so one odd page can't stop the feed being checked.
+                // A page a reader trips over is passed over, so one odd page can't stop the feed being checked, but
+                // the outcome names it so the fault can be found.
                 staged.Status = StagedRecipeStatus.Skipped;
+                tally = tally with
+                {
+                    Unreadable = tally.Unreadable + 1,
+                    FirstProblem = tally.FirstProblem ?? feedRules.ReaderProblem(page, exception),
+                };
             }
 
-            if (staged.Status == StagedRecipeStatus.Waiting)
-            {
-                found++;
-            }
-            else
+            if (staged.Status != StagedRecipeStatus.Waiting)
             {
                 staged.Recipe = null;
-                skipped++;
             }
 
             await feeds.SaveStagedAsync(staged, cancellationToken);
         }
 
         await feeds.RemoveStagedAsync(feedRules.Forgotten(feed.Id, contents, known), cancellationToken);
-        return feedRules.Outcome(found, skipped, failed, later);
+        return feedRules.Outcome(tally);
     }
 }
