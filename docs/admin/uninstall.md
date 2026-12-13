@@ -27,8 +27,8 @@ Download a backup first if you want to keep anything.
 
 ## Windows
 
-Uninstall **ChefBot** from **Settings → Apps → Installed apps**. That removes the program and the ChefBot service, but
-keeps `C:\ProgramData\ChefBot`, so installing again brings everything back. To remove your data too, delete that
+Uninstall **ChefBot** from **Settings → Apps → Installed apps**. That removes the program, the ChefBot service and its
+updater's scheduled task, but keeps `C:\ProgramData\ChefBot`, so installing again brings everything back. To remove your data too, delete that
 folder afterwards.
 
 The portable app installs nothing: delete `ChefBot-….exe` and the `ChefBot-data` folder next to it.

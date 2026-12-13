@@ -12,7 +12,7 @@ internal sealed class FakeReleases : IReleaseAccess
     public Release? Latest { get; set; }
 
     /// <summary>Thrown instead of answering, as when GitHub can't be reached.</summary>
-    public ReleaseCheckException? Failure { get; set; }
+    public UpdateException? Failure { get; set; }
 
     public int Checks { get; private set; }
 

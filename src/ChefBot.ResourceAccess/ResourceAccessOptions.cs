@@ -6,9 +6,14 @@ namespace ChefBot.ResourceAccess;
 /// <param name="SampleRecipesFile">The sample recipes shipped with ChefBot (Data:SampleRecipes).</param>
 /// <param name="KnownStoresFile">The grocery stores ChefBot knows (Data:KnownStores).</param>
 /// <param name="PlanStylesFile">The starter plan styles (Data:PlanStyles).</param>
+/// <param name="UpdaterFolder">
+/// The Windows updater's folder, when ChefBot runs as the Windows installer's service (Updates:WindowsInstaller);
+/// otherwise null, and ChefBot can't update itself.
+/// </param>
 public sealed record ResourceAccessOptions(
     string ConnectionString,
     string BackupFolder,
     string SampleRecipesFile,
     string KnownStoresFile,
-    string PlanStylesFile);
+    string PlanStylesFile,
+    string? UpdaterFolder = null);

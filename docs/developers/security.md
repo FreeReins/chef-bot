@@ -73,6 +73,20 @@ download of an address someone else chose must go through it.
 
 The webhook and to-do apps are set by an admin, and may be on the home network.
 
+## The Windows updater
+
+The Windows service runs as `NT SERVICE\ChefBot`, which can't install programs, so updates are installed by
+`deploy/windows/update.ps1`, which the installer puts in Program Files and registers as the scheduled task
+`\ChefBot\Update`, run as SYSTEM. ChefBot starts it by writing event 9100 from the `ChefBot` source to the Application
+log (`WindowsUpdaterAccess`). Nothing ChefBot could write is trusted:
+
+- The event carries no data. The script asks GitHub for the latest release of `FreeReins/chef-bot` itself, takes only
+  `ChefBot-<version>-win-x64.msi` from its release download address, and checks its SHA-256 against the digest GitHub's
+  API gives before running `msiexec`. At worst, anything that can write the event installs the genuine latest release.
+- It downloads to and writes its state in `C:\ProgramData\ChefBot Updater`, which only SYSTEM and administrators may
+  change, never in ChefBot's data folder, where the service could plant a link for SYSTEM to follow. The service may
+  read it, to show how the last update went.
+
 ## Secrets at rest
 
 - The database password is a Podman secret, given to the app as `PGPASSWORD`.

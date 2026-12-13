@@ -22,6 +22,7 @@ public static class ServiceRegistration
     {
         services.AddChefBotCore(configuration);
         services.AddHostedService<StartupJobs>();
+        services.AddHostedService<UpdaterWatch>();
         services.AddSingleton<LiveUpdates>();
         return services;
     }

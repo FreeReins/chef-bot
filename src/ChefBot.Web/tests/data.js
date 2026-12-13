@@ -289,6 +289,9 @@ export const https = () => ({
   canRegenerate: true, isSecureNow: false, requireHttps: false,
 });
 
+/** VersionResponse: a container install unless `windows`, with the updater's last update when given. */
+export const version = ({ windows = false, lastInstall = null } = {}) => ({ running: '1.4.0', canInstallUpdates: windows, lastInstall });
+
 /** UpdateCheckResponse: a newer release is out, unless `status` says otherwise. */
 export const updateCheck = ({ status = 'UpdateAvailable' } = {}) => ({
   running: '1.4.0', status, latest: '1.5.0', releasePage: 'https://github.com/FreeReins/chef-bot/releases/tag/v1.5.0',

@@ -16,7 +16,10 @@ const loaders = new Map();
 const waiting = new Map();
 const DEBOUNCE = 150;
 
-/** Runs `load` whenever `topic` changes ("plan", "shopping", "pantry", "recipes", "achievements", "backups", "history", "inbox"). */
+/**
+ * Runs `load` whenever `topic` changes ("plan", "shopping", "pantry", "recipes", "achievements", "backups", "history",
+ * "inbox", "version"). Every loader also runs after a reconnect, such as ChefBot coming back after an update.
+ */
 export function onLive(topic, load) {
   if (!loaders.has(topic)) loaders.set(topic, new Set());
   loaders.get(topic).add(load);
@@ -44,7 +47,7 @@ function connect() {
     if (opened) for (const topic of loaders.keys()) announce(topic);
     opened = true;
   });
-  for (const topic of ['plan', 'shopping', 'pantry', 'recipes', 'achievements', 'backups', 'history', 'inbox']) {
+  for (const topic of ['plan', 'shopping', 'pantry', 'recipes', 'achievements', 'backups', 'history', 'inbox', 'version']) {
     source.addEventListener(topic, () => announce(topic));
   }
   return () => {

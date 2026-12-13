@@ -93,6 +93,21 @@ couldn't check:
 You can always compare the version under **Settings → About** with the
 [releases](https://github.com/FreeReins/chef-bot/releases) yourself.
 
+## The Windows update failed
+
+**Settings → About** shows **Last update failed** and why; the version you had keeps running. The updater's own log,
+and the installer's, are in `C:\ProgramData\ChefBot Updater` (`last-update.json` and `update.log`).
+
+- **"… doesn't match GitHub's checksum"**: the download was damaged or changed on the way. Try again later.
+- **"The installer stopped with code …"**: read `update.log` from the end. 1603 is the installer's general failure; 1618
+  means another installation was running, so try again when it is done.
+- **"The backup … couldn't be written"** in **Settings → Logs**: the update doesn't start without a backup. See
+  [Backup problems](backups.md).
+- **Nothing happens after pressing Update**: check **Task Scheduler → Task Scheduler Library → ChefBot → Update** is
+  there and enabled. Installing the latest `.msi` by hand puts it back.
+
+You can always update by hand: see [Upgrading](../admin/upgrading.md).
+
 ## The web page looks broken after an upgrade
 
 Reload the page. If it still looks wrong, clear the site's data in the browser, or sign out and in again.

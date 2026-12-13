@@ -63,6 +63,8 @@ public static class LiveTopicsHandler
 
     public static void Handle(BackupFinished message, LiveUpdates live) => live.Broadcast(LiveTopics.Backups);
 
+    public static void Handle(UpdateInstallChanged message, LiveUpdates live) => live.Broadcast(LiveTopics.Version);
+
     private static void Broadcast(LiveUpdates live, params string[] topics)
     {
         foreach (var topic in topics)

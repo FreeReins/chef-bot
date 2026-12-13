@@ -11,7 +11,7 @@ namespace ChefBot.ResourceAccess;
 /// <remarks>Asks GitHub's REST API, without signing in, which allows 60 requests an hour from one address.</remarks>
 internal sealed class ReleaseAccess(HttpClient http) : IReleaseAccess
 {
-    /// <summary>The repository ChefBot is released from.</summary>
+    /// <summary>The repository ChefBot is released from. The Windows updater (deploy/windows/update.ps1) names it too.</summary>
     public const string Repository = "FreeReins/chef-bot";
 
     private static readonly Uri LatestAddress = new($"https://api.github.com/repos/{Repository}/releases/latest");
@@ -32,12 +32,12 @@ internal sealed class ReleaseAccess(HttpClient http) : IReleaseAccess
 
             if (IsRateLimited(response))
             {
-                throw new ReleaseCheckException("GitHub is limiting how often this address can ask. Try again in an hour.");
+                throw new UpdateException("GitHub is limiting how often this address can ask. Try again in an hour.");
             }
 
             if (!response.IsSuccessStatusCode)
             {
-                throw new ReleaseCheckException(
+                throw new UpdateException(
                     $"GitHub answered with HTTP {(int)response.StatusCode}. Try again later; if it keeps happening, check a proxy or firewall isn't blocking api.github.com.");
             }
 
@@ -47,15 +47,15 @@ internal sealed class ReleaseAccess(HttpClient http) : IReleaseAccess
         }
         catch (HttpRequestException exception)
         {
-            throw new ReleaseCheckException("ChefBot couldn't reach GitHub. Check ChefBot can reach the internet, and that a firewall isn't blocking api.github.com.", exception);
+            throw new UpdateException("ChefBot couldn't reach GitHub. Check ChefBot can reach the internet, and that a firewall isn't blocking api.github.com.", exception);
         }
         catch (TaskCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new ReleaseCheckException("GitHub took too long to answer. Try again later.", exception);
+            throw new UpdateException("GitHub took too long to answer. Try again later.", exception);
         }
         catch (Exception exception) when (exception is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
         {
-            throw new ReleaseCheckException("GitHub's answer didn't describe a release. Try again later.", exception);
+            throw new UpdateException("GitHub's answer didn't describe a release. Try again later.", exception);
         }
     }
 

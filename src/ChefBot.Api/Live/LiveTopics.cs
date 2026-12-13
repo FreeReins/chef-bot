@@ -29,4 +29,7 @@ public static class LiveTopics
     /// inbox, so a page whose inbox didn't change loads the same list again.
     /// </summary>
     public const string Inbox = "inbox";
+
+    /// <summary>The running version and how the Windows updater's last update went.</summary>
+    public const string Version = "version";
 }

@@ -110,6 +110,8 @@ $app = Join-Path $work "app"
 Remove-Item -Recurse -Force $app -ErrorAction SilentlyContinue
 Run dotnet ($common + @("--output", $app))
 Move-Item -Force (Join-Path $app "ChefBot.Api.exe") (Join-Path $app "ChefBot.exe")
+# The updater the installer registers as a scheduled task (Package.wxs). The portable app doesn't update itself.
+Copy-Item (Join-Path $here "update.ps1") $app
 
 Step "Publishing the portable ChefBot.exe"
 $portable = Join-Path $work "portable"

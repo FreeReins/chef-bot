@@ -69,6 +69,8 @@ internal sealed class TestCore
 
     public FakeReleases Releases { get; } = new();
 
+    public FakeUpdater Updater { get; } = new();
+
     public FakeToDoLists ToDoLists { get; } = new();
 
     public FakeAi Ai { get; } = new();
@@ -174,6 +176,7 @@ internal sealed class TestCore
         services.AddSingleton<IImageSourceAccess>(Images);
         services.AddSingleton<IWebPageAccess>(Web);
         services.AddSingleton<IReleaseAccess>(Releases);
+        services.AddSingleton<IUpdaterAccess>(Updater);
         services.AddSingleton<IToDoListAccess>(ToDoLists);
         services.AddSingleton<IAiAccess>(Ai);
         services.AddSingleton<IRecipeSuggestionAccess>(Suggestions);

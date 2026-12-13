@@ -18,6 +18,7 @@ internal sealed class MaintenanceManager(
     IAiAccess ai,
     IBackupAccess backups,
     IReleaseAccess releases,
+    IUpdaterAccess updater,
     IMessageAccess messages,
     NotificationEngine notifications,
     OperationsValidationEngine operationsValidation,
@@ -205,7 +206,7 @@ internal sealed class MaintenanceManager(
 
     // ---------- version ----------
 
-    public VersionResponse GetVersion() => new(releases.RunningVersion);
+    public VersionResponse GetVersion() => new(releases.RunningVersion, updater.CanInstall, updater.LastInstall()?.ToResponse());
 
     public async Task<UpdateCheckResponse> CheckForUpdateAsync(CancellationToken cancellationToken)
     {
@@ -223,10 +224,49 @@ internal sealed class MaintenanceManager(
                 : null;
             return new UpdateCheckResponse(running, status, latest.Version, latest.Page, latest.PublishedAt, problem);
         }
-        catch (ReleaseCheckException exception)
+        catch (UpdateException exception)
         {
             return new UpdateCheckResponse(running, UpdateStatus.Unknown, Problem: exception.Message);
         }
+    }
+
+    public async Task<UpdateCheckResponse> InstallUpdateAsync(CancellationToken cancellationToken)
+    {
+        var running = releases.RunningVersion;
+        var latest = await releases.GetLatestAsync(cancellationToken);
+        var status = latest is null ? UpdateStatus.Unknown : releaseEngine.Compare(running, latest.Version);
+        releaseEngine.CheckInstallable(updater.CanInstall, status);
+
+        await messages.CommitAsync(cancellationToken, new InstallUpdate(latest!.Version, clock.GetUtcNow()));
+        return new UpdateCheckResponse(running, status, latest.Version, latest.Page, latest.PublishedAt);
+    }
+
+    public async Task<bool> InstallUpdateNowAsync(InstallUpdate command, CancellationToken cancellationToken)
+    {
+        if (releaseEngine.Compare(releases.RunningVersion, command.Version) != UpdateStatus.UpdateAvailable)
+        {
+            return false; // that version is running: handled again after the update restarted ChefBot
+        }
+
+        using (await backups.HoldAsync(cancellationToken))
+        {
+            await BackUpAsync(cancellationToken);
+        }
+
+        updater.RequestInstall();
+        return true;
+    }
+
+    public async Task<bool> WaitForUpdateProgressAsync(CancellationToken cancellationToken)
+    {
+        if (!updater.CanInstall)
+        {
+            return false;
+        }
+
+        await updater.WaitForChangeAsync(cancellationToken);
+        await messages.CommitAsync(cancellationToken, new UpdateInstallChanged());
+        return true;
     }
 
     /// <summary>

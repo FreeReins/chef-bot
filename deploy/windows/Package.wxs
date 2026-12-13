@@ -2,6 +2,10 @@
   ChefBot.msi: installs ChefBot into Program Files and runs it as the ChefBot Windows service, which starts at boot and
   keeps its data (database, sign-in keys, certificate, backups, settings.json) in C:\ProgramData\ChefBot. A newer MSI
   upgrades in place; uninstalling leaves the data folder, so reinstalling brings everything back.
+
+  It also installs update.ps1 as the scheduled task \ChefBot\Update, which runs as SYSTEM when ChefBot asks for an
+  update (Settings, About) and installs the latest release from GitHub after checking its checksum. The script says
+  why that is safe; its results go to C:\ProgramData\ChefBot Updater, which the service may only read.
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:fire="http://wixtoolset.org/schemas/v4/wxs/firewall"
@@ -36,7 +40,7 @@
           <ServiceInstall Name="ChefBot" DisplayName="ChefBot"
                           Description="Self-hosted meal planner. Open http://localhost:8080 to use it."
                           Type="ownProcess" Start="auto" ErrorControl="normal" Account="NT SERVICE\ChefBot"
-                          Arguments="--Data:Root=&quot;[CommonAppDataFolder]ChefBot&quot;">
+                          Arguments="--Data:Root=&quot;[CommonAppDataFolder]ChefBot&quot; --Updates:WindowsInstaller=true">
             <ServiceConfig DelayedAutoStart="yes" OnInstall="yes" OnReinstall="yes" />
             <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart"
                                 ThirdFailureActionType="restart" RestartServiceDelayInSeconds="10" ResetPeriodInDays="1" />
@@ -73,6 +77,35 @@
         </Component>
       </Directory>
     </StandardDirectory>
+
+    <!-- The updater's state and msiexec's log. Only SYSTEM and administrators may change it, so the updater never
+         writes where the service could plant a link; the service reads how the last update went. -->
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="UPDATERFOLDER" Name="ChefBot Updater">
+        <Component Id="UpdaterFolder" Guid="{2C8E4A61-7F3B-4D95-A0C2-5B9E1D6F3A47}">
+          <CreateFolder>
+            <util:PermissionEx User="SYSTEM" GenericAll="yes" />
+            <util:PermissionEx User="Administrators" GenericAll="yes" />
+            <util:PermissionEx User="NT SERVICE\ChefBot" GenericRead="yes" GenericExecute="yes" />
+          </CreateFolder>
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <!-- update.ps1 registers (and removes) its own task, as SYSTEM. An upgrade leaves the task in place: the old
+         version's removal skips it and the new version's install replaces it only if its definition changed. -->
+    <SetProperty Id="RegisterUpdateTask" Sequence="execute" Before="RegisterUpdateTask"
+                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[INSTALLFOLDER]update.ps1&quot; -Register" />
+    <CustomAction Id="RegisterUpdateTask" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="check" />
+    <SetProperty Id="UnregisterUpdateTask" Sequence="execute" Before="UnregisterUpdateTask"
+                 Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[INSTALLFOLDER]update.ps1&quot; -Unregister" />
+    <CustomAction Id="UnregisterUpdateTask" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="RegisterUpdateTask" After="InstallFiles" Condition="NOT REMOVE" />
+      <Custom Action="UnregisterUpdateTask" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
 
     <!-- The all-users Start menu, for the shortcuts above. -->
     <StandardDirectory Id="ProgramMenuFolder" />

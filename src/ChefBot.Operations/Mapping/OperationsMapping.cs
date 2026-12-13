@@ -90,6 +90,8 @@ internal static class OperationsMapping
     public static AiModelResponse ToResponse(this AiModel model) =>
         new(model.Id, model.Name, model.Provider, model.Model, model.Endpoint, model.ApiKey.Length > 0);
 
+    public static UpdateInstallResponse ToResponse(this UpdateInstall install) => new(install.State, install.Version, install.Message, install.At);
+
     public static BackupFile ToResponse(this StoredBackup file) => new(file.Name, file.CreatedAt, file.SizeBytes);
 
     public static BackupSummary ToResponse(this BackupCounts counts) => new(

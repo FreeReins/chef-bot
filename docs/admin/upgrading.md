@@ -6,7 +6,8 @@ This page explains how to move to a new version of ChefBot, and what to do when 
 
 **Settings → About** shows the version you are running. As an admin, press **Check for updates** to compare it with
 the latest release; when a newer one is out, it links to the release notes and downloads. Podman installs update
-themselves (below); Docker Compose and Windows installs need the steps below.
+themselves (below). ChefBot installed with the Windows installer updates with one click (below). Docker Compose and the
+portable Windows app need the steps below.
 
 ## Before every upgrade
 
@@ -31,10 +32,19 @@ docker compose pull
 docker compose up -d
 ```
 
-**Windows:** download the new `ChefBot-….msi` from the
-[releases](https://github.com/FreeReins/chef-bot/releases) and run it. It replaces the old version
-and keeps `C:\ProgramData\ChefBot`. For the portable app, replace the `.exe` and keep the `ChefBot-data` folder
-next to it.
+**Windows:** in **Settings → About**, press **Check for updates**, then **Update to …** and **Back up and update now**.
+ChefBot makes a backup, then its updater downloads the new installer from the
+[releases](https://github.com/FreeReins/chef-bot/releases), checks it against GitHub's checksum and installs it.
+ChefBot is unavailable for a minute or two while it restarts, and the page notices when it is back. If the update
+fails, **About** says why and the version you had keeps running.
+
+The updater is a scheduled task, **ChefBot\Update** in Task Scheduler, that the installer adds. It runs as SYSTEM, since
+ChefBot's own service account can't install programs, and only ever installs the latest release from GitHub. Installs
+from before it was added get it with their next update, which you install by hand once.
+
+To update by hand, download the new `ChefBot-….msi` from the releases and run it. It replaces the old version and keeps
+`C:\ProgramData\ChefBot`. For the portable app, replace the `.exe` and keep the `ChefBot-data` folder next to it: the
+portable app doesn't update itself.
 
 To stay on one version of the image instead of `latest`, use a version tag such as
 `ghcr.io/freereins/chef-bot:1.2` (that minor version's fixes) or `:1.2.3` (exactly that one).

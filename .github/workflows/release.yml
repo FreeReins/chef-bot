@@ -181,9 +181,13 @@ jobs:
             Get-EventLog -LogName Application -Source $env:APP_NAME -Newest 20 -ErrorAction SilentlyContinue | Format-List
             throw "The $env:APP_NAME service didn't answer /health."
           }
+          if (-not (Get-ScheduledTask -TaskPath '\ChefBot\' -TaskName Update -ErrorAction SilentlyContinue)) {
+            throw "The installer didn't register the updater's scheduled task."
+          }
           $remove = Start-Process msiexec -ArgumentList "/x `"$msi`" /qn" -Wait -PassThru
           if ($remove.ExitCode -ne 0) { throw "msiexec /x failed with $($remove.ExitCode)." }
           if (Get-Service $env:APP_NAME -ErrorAction SilentlyContinue) { throw "The $env:APP_NAME service is still there after uninstalling." }
+          if (Get-ScheduledTask -TaskPath '\ChefBot\' -TaskName Update -ErrorAction SilentlyContinue) { throw "The updater's scheduled task is still there after uninstalling." }
       - uses: actions/upload-artifact@v7
         with:
           name: windows
