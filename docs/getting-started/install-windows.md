@@ -60,7 +60,7 @@ Restart-Service ChefBot
 | Check it's running | **Services** app, **ChefBot**; or `Get-Service ChefBot` in PowerShell |
 | Stop or start it | **Services** app; or `Stop-Service ChefBot` / `Start-Service ChefBot` as an administrator |
 | Read the log | ChefBot's **Settings → Logs**, or **Event Viewer → Windows Logs → Application**, source **ChefBot** |
-| Update | Run the new version's `.msi`. See [Upgrading](../admin/upgrading.md) |
+| Update | **Settings → About → Check for updates**, then **Update**; or run the new version's `.msi`. See [Upgrading](../admin/upgrading.md) |
 | Uninstall | See [Uninstall](../admin/uninstall.md#windows) |
 
 ## The portable app

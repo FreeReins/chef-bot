@@ -138,7 +138,8 @@ these lists, in this order. The first match gives its course. New words apply to
 
 The version of ChefBot that is running. Admins also see **Check for updates**, which asks GitHub for the latest
 release and, when it is newer, links to its release notes and downloads. ChefBot contacts GitHub only when you press the
-button. See [Upgrading](upgrading.md).
+button. ChefBot installed with the Windows installer also offers **Update**, which backs up and installs the release,
+and shows how its last update went. See [Upgrading](upgrading.md).
 
 ## Settings in the environment
 

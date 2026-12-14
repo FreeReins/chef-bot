@@ -40,7 +40,8 @@ public static class CoreRegistration
             StoragePath(configuration, "Data:Backups", "backups"),
             DataPath(configuration, "Data:SampleRecipes", "config/sample-recipes.json"),
             DataPath(configuration, "Data:KnownStores", "config/stores.json"),
-            DataPath(configuration, "Data:PlanStyles", "config/plan-styles.json")));
+            DataPath(configuration, "Data:PlanStyles", "config/plan-styles.json"),
+            UpdaterFolder(configuration)));
 
         // Subsystems in their own projects.
         services.AddAccounts();
@@ -50,6 +51,15 @@ public static class CoreRegistration
 
         return services;
     }
+
+    /// <summary>
+    /// The Windows updater's folder, C:\ProgramData\ChefBot Updater, when the Windows installer's service says it has
+    /// one (Updates:WindowsInstaller=true, in the service's arguments); otherwise null.
+    /// </summary>
+    private static string? UpdaterFolder(IConfiguration configuration) =>
+        configuration.GetValue<bool>("Updates:WindowsInstaller") && OperatingSystem.IsWindows()
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "ChefBot Updater")
+            : null;
 
     /// <summary>
     /// Keeps the message bus's messages in PostgreSQL, in the <see cref="MessagingSchema"/> schema, so commands and

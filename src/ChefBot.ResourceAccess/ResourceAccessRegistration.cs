@@ -55,6 +55,7 @@ public static class ResourceAccessRegistration
         services.AddSingleton<ISampleRecipeAccess>(new SampleRecipeAccess(options.SampleRecipesFile));
         services.AddSingleton<IKnownStoreAccess>(new KnownStoreAccess(options.KnownStoresFile));
         services.AddSingleton<IKnownPlanStyleAccess>(new KnownPlanStyleAccess(options.PlanStylesFile));
+        services.AddSingleton<IUpdaterAccess>(new WindowsUpdaterAccess(options.UpdaterFolder));
         services.AddHttpClient<INotificationAccess, NotificationAccess>(client => client.Timeout = TimeSpan.FromSeconds(10));
         // To-do apps are set up by an admin and are often on the home network (Home Assistant), so private addresses are allowed.
         services.AddHttpClient<IToDoListAccess, ToDoListAccess>(client => client.Timeout = TimeSpan.FromSeconds(10));

@@ -48,8 +48,10 @@ builds both Windows downloads, after the web page and docs are built:
    `ChefBot.exe`, for the installer; once as a single self-extracting exe with the `ChefBot.Portable` switch, which
    keeps its data in `ChefBot-data` next to the exe.
 3. On Windows, builds `ChefBot.msi` from `deploy/windows/Package.wxs` with WiX 5. It installs the **ChefBot** service
-   (account `NT SERVICE\ChefBot`, started with `--Data:Root=C:\ProgramData\ChefBot`), firewall rules for 8080 and 8443
-   on private networks, the event log source and Start menu shortcuts.
+   (account `NT SERVICE\ChefBot`, started with `--Data:Root=C:\ProgramData\ChefBot --Updates:WindowsInstaller=true`),
+   firewall rules for 8080 and 8443 on private networks, the event log source, Start menu shortcuts, and the updater:
+   `update.ps1`, registered as the scheduled task `\ChefBot\Update` (see [Security](security.md#the-windows-updater)).
+   The release workflow checks the task is there after installing and gone after uninstalling.
 
 **The version** shown in **Settings → About**, and compared with GitHub's latest release, is built in:
 `-p:Version=` for `dotnet` and `build.ps1 -Version`, and `--build-arg VERSION=` for the image, which `release.yml`

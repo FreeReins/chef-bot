@@ -59,7 +59,7 @@ public class UpdateCheckTests
     public async Task GitHub_failing_is_returned_as_a_problem()
     {
         var core = new TestCore();
-        core.Releases.Failure = new ReleaseCheckException("ChefBot couldn't reach GitHub.");
+        core.Releases.Failure = new UpdateException("ChefBot couldn't reach GitHub.");
 
         var check = await core.MaintenanceManager().CheckForUpdateAsync(default);
 
@@ -90,5 +90,102 @@ public class UpdateCheckTests
 
         await Assert.That(check.Status).IsEqualTo(UpdateStatus.Unknown);
         await Assert.That(check.Problem).IsEqualTo("No version of ChefBot has been released yet.");
+    }
+
+    [Test]
+    public async Task The_version_says_whether_ChefBot_can_update_itself_and_how_the_last_update_went()
+    {
+        var core = new TestCore();
+        core.Updater.CanInstall = true;
+        core.Updater.Last = new UpdateInstall(UpdateInstallState.Failed, "1.5.0", "The installer stopped with code 1603.", Latest.PublishedAt);
+
+        var version = core.MaintenanceManager().GetVersion();
+
+        await Assert.That(version.CanInstallUpdates).IsTrue();
+        await Assert.That(version.LastInstall).IsEqualTo(new UpdateInstallResponse(UpdateInstallState.Failed, "1.5.0", "The installer stopped with code 1603.", Latest.PublishedAt));
+    }
+
+    [Test]
+    public async Task Pressing_update_sends_the_install_for_the_background()
+    {
+        var core = new TestCore();
+        core.Updater.CanInstall = true;
+        core.Releases.Latest = Latest;
+
+        var check = await core.MaintenanceManager().InstallUpdateAsync(default);
+
+        await Assert.That(check.Status).IsEqualTo(UpdateStatus.UpdateAvailable);
+        await Assert.That(core.Messages.Published.OfType<InstallUpdate>().Single().Version).IsEqualTo("1.5.0");
+        await Assert.That(core.Updater.Requests).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task Only_the_Windows_installers_ChefBot_updates_itself()
+    {
+        var core = new TestCore();
+        core.Releases.Latest = Latest;
+
+        await Assert.That(() => core.MaintenanceManager().InstallUpdateAsync(default)).Throws<RuleViolationException>();
+        await Assert.That(core.Messages.Published).IsEmpty();
+    }
+
+    [Test]
+    public async Task Nothing_is_installed_when_ChefBot_is_already_the_latest()
+    {
+        var core = new TestCore();
+        core.Updater.CanInstall = true;
+        core.Releases.RunningVersion = "1.5.0";
+        core.Releases.Latest = Latest;
+
+        await Assert.That(() => core.MaintenanceManager().InstallUpdateAsync(default)).Throws<RuleViolationException>();
+        await Assert.That(core.Messages.Published).IsEmpty();
+    }
+
+    [Test]
+    public async Task Installing_backs_up_first_then_asks_the_updater()
+    {
+        var core = new TestCore();
+        core.Updater.CanInstall = true;
+
+        var asked = await core.MaintenanceManager().InstallUpdateNowAsync(new InstallUpdate("1.5.0", Latest.PublishedAt), default);
+
+        await Assert.That(asked).IsTrue();
+        await Assert.That(core.Backups.List().Count).IsEqualTo(1);
+        await Assert.That(core.Updater.Requests).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task Handled_again_once_the_new_version_runs_it_does_nothing()
+    {
+        var core = new TestCore();
+        core.Updater.CanInstall = true;
+        core.Releases.RunningVersion = "1.5.0";
+
+        var asked = await core.MaintenanceManager().InstallUpdateNowAsync(new InstallUpdate("1.5.0", Latest.PublishedAt), default);
+
+        await Assert.That(asked).IsFalse();
+        await Assert.That(core.Backups.List()).IsEmpty();
+        await Assert.That(core.Updater.Requests).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task Pages_hear_when_the_updater_writes_down_how_it_is_going()
+    {
+        var core = new TestCore();
+        core.Updater.CanInstall = true;
+
+        var watched = await core.MaintenanceManager().WaitForUpdateProgressAsync(default);
+
+        await Assert.That(watched).IsTrue();
+        await Assert.That(core.Messages.Published.OfType<UpdateInstallChanged>().Count()).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task Without_an_updater_there_is_nothing_to_watch()
+    {
+        var core = new TestCore();
+
+        await Assert.That(await core.MaintenanceManager().WaitForUpdateProgressAsync(default)).IsFalse();
+        await Assert.That(core.Messages.Published).IsEmpty();
     }
 }

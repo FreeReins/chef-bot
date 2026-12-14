@@ -9,6 +9,6 @@ public interface IReleaseAccess
     string RunningVersion { get; }
 
     /// <summary>The latest published release, leaving out drafts and pre-releases; null when there is none yet.</summary>
-    /// <exception cref="ChefBot.Contracts.ReleaseCheckException">GitHub couldn't be reached, refused, or answered with something unexpected.</exception>
+    /// <exception cref="ChefBot.Contracts.UpdateException">GitHub couldn't be reached, refused, or answered with something unexpected.</exception>
     Task<Release?> GetLatestAsync(CancellationToken cancellationToken);
 }

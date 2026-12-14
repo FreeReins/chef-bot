@@ -1,4 +1,5 @@
 using ChefBot.Contracts.Messages;
+using ChefBot.Utilities;
 
 namespace ChefBot.Operations.Engines;
 
@@ -65,6 +66,23 @@ internal sealed class ReleaseEngine
         }
 
         return leftParts.Length.CompareTo(rightParts.Length);
+    }
+
+    /// <summary>Whether ChefBot may install an update now: only through the Windows updater, and only a newer release.</summary>
+    /// <param name="canInstall">Whether the Windows updater is there.</param>
+    /// <param name="status">How the running version compares with the latest release.</param>
+    /// <exception cref="ChefBot.Contracts.RuleViolationException">It can't or needn't update.</exception>
+    public void CheckInstallable(bool canInstall, UpdateStatus status)
+    {
+        Rule.Require(
+            canInstall,
+            "This ChefBot wasn't installed with the Windows installer, so it can't update itself. See Upgrading in the help for how to update it.");
+        Rule.Require(status == UpdateStatus.UpdateAvailable, status switch
+        {
+            UpdateStatus.UpToDate => "ChefBot is already the latest release.",
+            UpdateStatus.DevelopmentBuild => "This is a development build, so it isn't updated to a release.",
+            _ => "ChefBot couldn't tell whether the latest release is newer, so it wasn't installed. Check for updates again.",
+        });
     }
 
     private static bool IsDevelopment(string? label) => label is not null && label.StartsWith("dev", StringComparison.OrdinalIgnoreCase);

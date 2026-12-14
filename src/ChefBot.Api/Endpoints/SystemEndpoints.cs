@@ -39,6 +39,15 @@ public static class SystemEndpoints
     public static Task<UpdateCheckResponse> CheckForUpdate([FromServices] IMaintenanceManager maintenance, CancellationToken cancellationToken) =>
         maintenance.CheckForUpdateAsync(cancellationToken);
 
+    /// <summary>
+    /// Backs up, then installs the latest release with the Windows updater, in the background. ChefBot stops and
+    /// restarts while it is installed. Only for ChefBot installed with the Windows installer.
+    /// </summary>
+    [Authorize(Policy = Sessions.AdminPolicy)]
+    [WolverinePost("/api/system/updates/install")]
+    public static Task<UpdateCheckResponse> InstallUpdate([FromServices] IMaintenanceManager maintenance, CancellationToken cancellationToken) =>
+        maintenance.InstallUpdateAsync(cancellationToken);
+
     /// <summary>The sign-in rules. "Always use HTTPS" reads as off while HTTPS is switched off, since it does nothing then.</summary>
     [Authorize(Policy = Sessions.AdminPolicy)]
     [WolverineGet("/api/system/security")]

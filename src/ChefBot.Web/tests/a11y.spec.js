@@ -512,6 +512,35 @@ const VIEWS = [
       .then(() => page.getByText('Update available').waitFor()),
   },
   {
+    name: 'settings: about, the Windows app asking before it updates', path: '/settings/about',
+    answers: { 'GET /api/system/version': data.version({ windows: true }) },
+    act: async (page) => {
+      await page.getByRole('button', { name: 'Check for updates' }).click();
+      await page.getByRole('button', { name: 'Update to 1.5.0' }).click();
+      await page.getByRole('button', { name: 'Back up and update now' }).waitFor();
+    },
+  },
+  {
+    name: 'settings: about, the Windows app updating', path: '/settings/about',
+    answers: { 'GET /api/system/version': data.version({ windows: true }) },
+    act: async (page) => {
+      await page.getByRole('button', { name: 'Check for updates' }).click();
+      await page.getByRole('button', { name: 'Update to 1.5.0' }).click();
+      await page.getByRole('button', { name: 'Back up and update now' }).click();
+      await page.getByText('Backing up, then installing ChefBot 1.5.0.').waitFor();
+    },
+  },
+  {
+    name: 'settings: about, the last update failed', path: '/settings/about',
+    answers: {
+      'GET /api/system/version': data.version({
+        windows: true,
+        lastInstall: { state: 'Failed', version: '1.5.0', message: 'The installer stopped with code 1603, so ChefBot 1.4.0 is still installed.', at: '2026-12-02T09:00:00Z' },
+      }),
+    },
+    act: (page) => page.getByText('Last update failed').waitFor(),
+  },
+  {
     name: 'settings: about, the check failed', path: '/settings/about',
     answers: { 'GET /api/system/updates': { running: '1.4.0', status: 'Unknown', problem: "ChefBot couldn't reach GitHub. Check ChefBot can reach the internet." } },
     act: (page) => page.getByRole('button', { name: 'Check for updates' }).click()

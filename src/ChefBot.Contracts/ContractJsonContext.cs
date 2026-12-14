@@ -193,4 +193,6 @@ namespace ChefBot.Contracts;
 // The running version and the latest release
 [JsonSerializable(typeof(VersionResponse))]
 [JsonSerializable(typeof(UpdateCheckResponse))]
+[JsonSerializable(typeof(InstallUpdate))]
+[JsonSerializable(typeof(UpdateInstallChanged))]
 public sealed partial class ContractJsonContext : JsonSerializerContext;

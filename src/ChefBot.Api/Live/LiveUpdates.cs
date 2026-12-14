@@ -5,7 +5,7 @@ namespace ChefBot.Api.Live;
 
 /// <summary>
 /// Tells the open pages which part of the kitchen changed, so they load it again: "plan", "shopping", "pantry",
-/// "recipes", "achievements" or "backups" (<see cref="LiveTopics"/>). Only the topic is sent, never data, so a page
+/// "recipes", "achievements", "backups" or "version" (<see cref="LiveTopics"/>). Only the topic is sent, never data, so a page
 /// always loads what it shows through the normal API, with its own sign-in.
 /// </summary>
 /// <remarks>

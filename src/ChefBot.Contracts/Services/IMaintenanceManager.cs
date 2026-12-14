@@ -72,7 +72,7 @@ public interface IMaintenanceManager
     /// <exception cref="NotFoundException">There is no saved model with that id.</exception>
     Task<AiModelTestResult> TestAiModelAsync(Guid id, CancellationToken cancellationToken);
 
-    /// <summary>The version of ChefBot that is running.</summary>
+    /// <summary>The version of ChefBot that is running, whether it can update itself, and how its last update went.</summary>
     VersionResponse GetVersion();
 
     /// <summary>
@@ -80,4 +80,26 @@ public interface IMaintenanceManager
     /// connection, are returned, not thrown.
     /// </summary>
     Task<UpdateCheckResponse> CheckForUpdateAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Checks the latest release is newer, then sends <see cref="InstallUpdate"/>, which backs up and asks the Windows
+    /// updater to install it in the background (<see cref="InstallUpdateNowAsync"/>).
+    /// </summary>
+    /// <exception cref="RuleViolationException">ChefBot can't update itself (not the Windows installer's), or there's nothing newer.</exception>
+    /// <exception cref="UpdateException">GitHub couldn't be asked for the latest release.</exception>
+    Task<UpdateCheckResponse> InstallUpdateAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Makes a backup, then asks the Windows updater to install the release; the updater stops and restarts ChefBot.
+    /// False, doing nothing, once that version is running.
+    /// </summary>
+    /// <exception cref="UpdateException">The updater couldn't be asked.</exception>
+    Task<bool> InstallUpdateNowAsync(InstallUpdate command, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Waits for the Windows updater to write down how an update is going, then publishes
+    /// <see cref="UpdateInstallChanged"/>. False straight away when there is no updater, so there's nothing to wait for.
+    /// </summary>
+    /// <exception cref="UpdateException">The updater's folder can't be watched.</exception>
+    Task<bool> WaitForUpdateProgressAsync(CancellationToken cancellationToken);
 }
