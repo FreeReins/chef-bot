@@ -15,11 +15,14 @@ updates:
       prefix: fix
       include: scope
     groups:
-      # Packages that must stay on the same version as each other come in one pull request, majors included. A
-      # package goes to the first group it matches, so this comes before the catch-all group.
+      # Packages that must stay on the same version as each other come in one pull request, majors included. The
+      # catch-all group has to exclude them: for NuGet, Dependabot puts a package in every group it matches, not only
+      # the first, and the two pull requests then conflict.
       wolverine:
         patterns: ["WolverineFx*"]
       nuget:
+        patterns: ["*"]
+        exclude-patterns: ["WolverineFx*"]
         update-types: [minor, patch]
     # ChefBot skips .NET 11 (STS) and moves to .NET 12 (LTS). These packages' major versions follow .NET's, so 11.x
     # needs net11.0; 12.0 still opens a pull request. Remove this and the docker ignore after the upgrade.
