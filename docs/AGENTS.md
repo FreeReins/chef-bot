@@ -36,6 +36,16 @@ done when all three are clean. Don't build the container image to check docs.
 - **Say it once.** Link to the page that owns a fact instead of repeating it. The table below says who owns what.
 - **Solo households are first class:** never imply ChefBot needs more than one person.
 
+## How it looks
+
+`stylesheets/chefbot.css` gives the site the app's colours, copied from `src/ChefBot.Web/src/styles.css`: change them in
+both. It also lays out the home page (`index.md`) and draws the noodle under each title; a page about one area of the app
+gets that area's colour from its title's anchor (`#the-pantry`), so update that list when such a title changes.
+
+Only `index.md` uses HTML: `<div class="cb-…" markdown>` blocks around ordinary Markdown, with a blank line after each tag.
+GitHub ignores the classes and shows the same text and links in order, so keep it readable without the styles. Don't use
+`{ .class }` or front matter, which GitHub shows as text.
+
 ## Adding a page
 
 1. Write it in the right folder, named in the reader's words (`backups-and-restore.md`).

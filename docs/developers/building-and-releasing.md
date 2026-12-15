@@ -117,7 +117,8 @@ python3 -m venv .venv && .venv/bin/pip install -r docs/requirements.txt
 
 The site's menu is `nav` in [`mkdocs.yml`](https://github.com/FreeReins/chef-bot/blob/main/mkdocs.yml):
 a new page needs a line there, and `scripts/check-docs-nav.py` fails without one.
-[`docs/AGENTS.md`](https://github.com/FreeReins/chef-bot/blob/main/docs/AGENTS.md) has the writing rules.
+[`docs/AGENTS.md`](https://github.com/FreeReins/chef-bot/blob/main/docs/AGENTS.md) has the writing rules, and
+`docs/stylesheets/chefbot.css` has the site's colours and the home page's layout.
 
 [`.github/workflows/links.yml`](https://github.com/FreeReins/chef-bot/blob/main/.github/workflows/links.yml)
 checks the links in every Markdown file on pull requests, and outside links once a week.
