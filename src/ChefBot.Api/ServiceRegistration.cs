@@ -212,7 +212,7 @@ public static class ServiceRegistration
     private const string DocsContentSecurityPolicy = "frame-ancestors 'none'; object-src 'none'";
 
     /// <summary>
-    /// For the help pages at /help, built by MkDocs Material, whose theme uses inline scripts and styles. Everything still
+    /// For the help pages at /help, built by Zensical, whose theme uses inline scripts and styles. Everything still
     /// comes from ChefBot itself: the pages are static files built into the image, with no outside requests.
     /// </summary>
     private const string HelpContentSecurityPolicy =

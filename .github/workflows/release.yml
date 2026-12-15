@@ -136,7 +136,7 @@ jobs:
         shell: bash
         run: |
           pip install -r docs/requirements.txt
-          SITE_URL= mkdocs build --strict --site-dir site
+          SITE_URL= zensical build --strict
       - name: Run the tests
         run: dotnet run --project tests/${{ env.APP_NAME }}.Core.Tests
       - uses: actions/cache@v6
@@ -251,7 +251,8 @@ jobs:
         run: |
           docs="${APP_NAME,,}-docs"
           pip install -r docs/requirements.txt
-          SITE_URL='' USE_DIRECTORY_URLS=false mkdocs build --strict --site-dir "$docs"
+          SITE_URL='' OFFLINE=true zensical build --strict
+          mv site "$docs"
           zip -qr "$docs-$TAG.zip" "$docs"
       - uses: actions/download-artifact@v8
         with:

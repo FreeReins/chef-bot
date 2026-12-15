@@ -8,7 +8,7 @@ only Podman or Docker is needed:
 | Stage | Does |
 |---|---|
 | `web` | Builds the Svelte page with Node |
-| `docs` | Builds this documentation with MkDocs, for `/help` |
+| `docs` | Builds this documentation with Zensical, for `/help` |
 | `build` | Restores and builds the .NET solution, and writes Wolverine's generated code |
 | `test` | Runs the tests |
 | `publish` | Publishes the API |
@@ -103,20 +103,21 @@ These pages are Markdown in `docs/`, readable on GitHub as they are. The same fi
 | Where | How |
 |---|---|
 | GitHub | Read as they are |
-| The documentation site | [`.github/workflows/docs.yml`](https://github.com/FreeReins/chef-bot/blob/main/.github/workflows/docs.yml) builds them with MkDocs Material and publishes them to GitHub Pages on every push to `main` |
+| The documentation site | [`.github/workflows/docs.yml`](https://github.com/FreeReins/chef-bot/blob/main/.github/workflows/docs.yml) builds them with [Zensical](https://zensical.org/) and publishes them to GitHub Pages on every push to `main` |
 | Inside ChefBot, at `/help` | The `docs` stage of the image builds them, and the app serves them without sign-in |
 
 To build them locally:
 
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r docs/requirements.txt
-.venv/bin/mkdocs serve        # http://127.0.0.1:8000, reloads as you save
-.venv/bin/mkdocs build --strict
+.venv/bin/zensical serve        # http://127.0.0.1:8000, reloads as you save
+.venv/bin/zensical build --strict
+.venv/bin/python scripts/check-docs-nav.py
 ```
 
 The site's menu is `nav` in [`mkdocs.yml`](https://github.com/FreeReins/chef-bot/blob/main/mkdocs.yml):
-a new page needs a line there. [`docs/AGENTS.md`](https://github.com/FreeReins/chef-bot/blob/main/docs/AGENTS.md)
-has the writing rules.
+a new page needs a line there, and `scripts/check-docs-nav.py` fails without one.
+[`docs/AGENTS.md`](https://github.com/FreeReins/chef-bot/blob/main/docs/AGENTS.md) has the writing rules.
 
 [`.github/workflows/links.yml`](https://github.com/FreeReins/chef-bot/blob/main/.github/workflows/links.yml)
 checks the links in every Markdown file on pull requests, and outside links once a week.

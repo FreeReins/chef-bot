@@ -18,8 +18,8 @@ which part of the code. Open only the pages that table names; don't read the who
 4. **New page:** add it to `nav` in `mkdocs.yml`, and to `docs/index.md` if people would look for it there. If a
    Settings section is about it, set that section's `help` in `src/ChefBot.Web/src/tabs/Settings.svelte`.
 5. **Moved or renamed page:** search `src/ChefBot.Web/src` for `help` paths to it, and `docs/` for links.
-6. **Check:** run the strict MkDocs build from `docs/AGENTS.md` (both variants). No WARNING lines. If you touched
-   `.svelte` files, also `./dev.sh web` and `./dev.sh web-test`.
+6. **Check:** run the strict Zensical build from `docs/AGENTS.md` (both variants). It must say "No issues found".
+   Then run `scripts/check-docs-nav.py` as shown there. If you touched `.svelte` files, also `./dev.sh web` and `./dev.sh web-test`.
 
 ## Screenshots
 
@@ -29,5 +29,5 @@ Only when the README or a page shows the changed screen. Follow "Screenshots" in
 ## Don't
 
 - Don't build the container image or run `./dev.sh` (without `web`) to check docs.
-- Don't use MkDocs-only syntax (`!!!` admonitions, tabs, definition lists): GitHub must render every page.
+- Don't use Zensical-only syntax (`!!!` admonitions, tabs, definition lists): GitHub must render every page.
 - Don't promise timings, limits or behaviour the code doesn't show.

@@ -10,16 +10,16 @@ RUN npm ci --no-audit --no-fund
 COPY src/ChefBot.Web/ ./
 RUN npm run build
 
-# The documentation (docs/, MkDocs Material) is built here for /help, so it is there on a home network with no
-# internet. SITE_URL is empty so every address in it stays relative to /help; the privacy plugin downloads the few
-# outside assets (Mermaid) now, so the pages make no outside requests later.
+# The documentation (docs/, Zensical) is built here for /help, so it is there on a home network with no
+# internet. SITE_URL is empty so every address in it stays relative to /help; the privacy plugin downloads the one
+# outside asset (Mermaid) now, so the pages make no outside requests later.
 FROM docker.io/library/python:3.15-slim AS docs
 WORKDIR /source
 COPY docs/requirements.txt docs/
 RUN pip install --no-cache-dir -r docs/requirements.txt
 COPY mkdocs.yml ./
 COPY docs/ docs/
-RUN SITE_URL= mkdocs build --strict --site-dir /site
+RUN SITE_URL= zensical build --strict
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /source
@@ -109,7 +109,7 @@ COPY --from=publish /app ./
 # The app serves the page from wwwroot next to it (WebPage.Folder).
 COPY --from=web /source/src/ChefBot.Web/dist/ ./wwwroot/
 # The documentation, served at /help without sign-in (WebPage.MapChefBotWebPage).
-COPY --from=docs /site/ ./wwwroot/help/
+COPY --from=docs /source/site/ ./wwwroot/help/
 # Everything ChefBot keeps lives in /data: the database, sign-in keys, the HTTPS certificate, backups and an
 # optional settings.json. It is created with the app's user so a mounted volume is writable, and declared as a
 # volume so it survives even when nobody mounts one; give it a named volume so it also survives replacing the
