@@ -58,6 +58,7 @@ public class FileSizeTests
             .Concat(Directory.EnumerateFiles(web, "*.js", SearchOption.AllDirectories))
             .Select(path => Path.GetRelativePath(Root, path).Replace('\\', '/'))
             .Where(path => !path.Contains("/bin/", StringComparison.Ordinal) && !path.Contains("/obj/", StringComparison.Ordinal))
+            .Where(path => !path.StartsWith("src/ChefBot.Core.Tests/", StringComparison.Ordinal))
             // EF Core migrations are generated, and read only when one is being checked.
             .Where(path => !path.Contains("/Persistence/Migrations/", StringComparison.Ordinal));
     }
@@ -68,12 +69,12 @@ public class FileSizeTests
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "ChefBot.slnx")))
+            if (File.Exists(Path.Combine(dir.FullName, "src", "ChefBot.slnx")))
             {
                 return dir.FullName;
             }
         }
 
-        throw new InvalidOperationException("ChefBot.slnx wasn't found above the test folder.");
+        throw new InvalidOperationException("src/ChefBot.slnx wasn't found above the test folder.");
     }
 }

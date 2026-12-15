@@ -1,4 +1,4 @@
-# Microsoft waza in a container, so evals need nothing on the host but Podman. Built and run by evals/waza.sh.
+# Microsoft waza in a container, so evals need nothing on the host but Podman. Built and run by .claude/evals/waza.sh.
 # To upgrade: change WAZA_VERSION and both checksums, taken from the release's checksums.txt.
 FROM docker.io/library/debian:bookworm-slim
 

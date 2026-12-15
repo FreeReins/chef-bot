@@ -44,8 +44,6 @@ jobs:
               - '!**/*.md'
               - '!.github/**'
               - '!.claude/**'
-              - '!evals/**'
-              - '!lychee.toml'
             docs:
               - 'docs/**'
             web:

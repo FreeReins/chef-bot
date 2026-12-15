@@ -26,7 +26,7 @@ Edit these instead of reading them first; each step names the line to copy.
    `ToContractList()` for lists, `contract.ToEntity(tracked)` to save over a found row, `Add(contract.ToEntity())` otherwise.
    Removing rows added in the same request: `Load` the query, then remove from `db.<Names>.Local`.
 7. `ResourceAccessRegistration.cs`: `services.AddScoped<I<Name>Access, <Name>Access>();` with the other accessors.
-8. `tests/ChefBot.Core.Tests/Fakes/Fake<Name>.cs` with a public `Rows` list, a property on `TestCore` (`Support/`), and
+8. `src/ChefBot.Core.Tests/Fakes/Fake<Name>.cs` with a public `Rows` list, a property on `TestCore` (`Support/`), and
    `services.AddSingleton<I<Name>Access>(<Name>)` in `TestCore.Register`.
 
 ## Example
@@ -36,7 +36,7 @@ Edit these instead of reading them first; each step names the line to copy.
 
 ## Finish
 
-Add a migration: `dotnet tool restore`, then `dotnet ef migrations add Add<Name> --project src/ChefBot.ResourceAccess
+Add a migration from `src/`: `dotnet tool restore`, then `dotnet ef migrations add Add<Name> --project ChefBot.ResourceAccess
 --output-dir Persistence/Migrations`. Change the new class from `public` to `internal`, and read its
 `Up`. Build and run the tests (AGENTS.md). Add the table to `docs/developers/data-model.md`. Existing installs get the
 table when they next start, so `docs/admin/upgrading.md` needs nothing.

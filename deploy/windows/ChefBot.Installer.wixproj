@@ -1,7 +1,7 @@
 <!--
   The Windows installer, ChefBot.msi. Built on Windows by build.ps1 with dotnet build, from the app it published:
     dotnet build deploy/windows/ChefBot.Installer.wixproj -p:Version=1.4.0 -p:AppFolder=<published app>
-  It isn't in ChefBot.slnx, because WiX only builds on Windows.
+  It isn't in src/ChefBot.slnx, because WiX only builds on Windows.
 -->
 <Project Sdk="WixToolset.Sdk/5.0.2">
   <PropertyGroup>

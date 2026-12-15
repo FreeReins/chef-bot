@@ -8,20 +8,20 @@ description: Measure and improve the repo's AGENTS.md with Microsoft waza, check
 AGENTS.md is loaded into every agent session. Each line should stop a mistake an agent would otherwise make,
 for as few tokens as possible. This skill measures both and changes the file only when the numbers support it.
 
-The suite lives in `evals/agents-md/`. `eval.yaml` runs each task with AGENTS.md given to the agent, and
+The suite lives in `.claude/evals/agents-md/`. `eval.yaml` runs each task with AGENTS.md given to the agent, and
 `baseline.yaml` runs the same tasks without it. Settings, including the AGENTS.md token budget, are in
-`.waza.yaml`.
+`.claude/evals/.waza.yaml`.
 
 ## 1. Use the container
 
-Run waza through `evals/waza.sh`, never a host install. The script builds a pinned waza image on first use
+Run waza through `.claude/evals/waza.sh`, never a host install. The script builds a pinned waza image on first use
 (it needs only Podman) and runs it with this repo at `/work`. Its container has no network, so only the offline
-steps below work.
+steps below work. waza runs in `.claude/evals/`, so paths in its arguments start there, not at the root.
 
 ## 2. Measure size
 
 ```sh
-evals/waza.sh tokens check AGENTS.md .claude/skills/tune-agents-md/SKILL.md --strict
+.claude/evals/waza.sh tokens check ../../AGENTS.md ../skills/tune-agents-md/SKILL.md --strict
 ```
 
 This exits 1 when a file is over its budget in `.waza.yaml`. Over budget means cut before adding anything. If
@@ -33,9 +33,9 @@ for a `telemetry:` section and remove it.
 Copy the current file into the "with" context first; waza reads instruction files from the context directory.
 
 ```sh
-cp AGENTS.md evals/agents-md/context/with/AGENTS.md
-evals/waza.sh preflight evals/agents-md/eval.yaml --context-dir evals/agents-md/context/with
-evals/waza.sh preflight evals/agents-md/baseline.yaml --context-dir evals/agents-md/context/without
+cp AGENTS.md .claude/evals/agents-md/context/with/AGENTS.md
+.claude/evals/waza.sh preflight agents-md/eval.yaml --context-dir agents-md/context/with
+.claude/evals/waza.sh preflight agents-md/baseline.yaml --context-dir agents-md/context/without
 ```
 
 Each should list all the tasks and exit 0. If preflight reports a schema error, fix the suite files and say
@@ -44,18 +44,18 @@ wasn't checked.
 
 ## 4. Run both suites
 
-Real runs aren't set up yet. They need `evals/waza.sh` to allow network access and pass in a Copilot token
+Real runs aren't set up yet. They need `.claude/evals/waza.sh` to allow network access and pass in a Copilot token
 (waza drives agents only through GitHub Copilot). Stop after step 3 and tell the user, unless that has been
 added. Once it has:
 
 ```sh
-evals/waza.sh run evals/agents-md/eval.yaml -c evals/agents-md/context/with --trials 3 -o results/with.json
-evals/waza.sh run evals/agents-md/baseline.yaml -c evals/agents-md/context/without --trials 3 -o results/without.json
-evals/waza.sh compare results/with.json results/without.json
+.claude/evals/waza.sh run agents-md/eval.yaml -c agents-md/context/with --trials 3 -o results/with.json
+.claude/evals/waza.sh run agents-md/baseline.yaml -c agents-md/context/without --trials 3 -o results/without.json
+.claude/evals/waza.sh compare results/with.json results/without.json
 ```
 
 Real runs use the user's Copilot requests. Tell the user how many you plan before starting:
-tasks × trials × 2 suites. First run `evals/waza.sh models` and confirm the `model` in both eval files is
+tasks × trials × 2 suites. First run `.claude/evals/waza.sh models` and confirm the `model` in both eval files is
 listed. Run 3 trials, because one is too noisy to judge a single line. `waza run` exits 1 when tasks fail,
 which is a normal result.
 
@@ -68,7 +68,7 @@ which is a normal result.
 | fails | fails | The rule is missing or unclear | Reword it, or move it nearer the top |
 | fails | passes | The file misleads | Find the contradiction and fix it |
 
-Also read failing transcripts (`evals/waza.sh run ... -v`, or `--transcript-dir`). A wrong answer is often a wrong task:
+Also read failing transcripts (`.claude/evals/waza.sh run ... -v`, or `--transcript-dir`). A wrong answer is often a wrong task:
 fix the task when its expected text is too strict.
 
 ## 6. Change AGENTS.md
@@ -81,7 +81,7 @@ fix the task when its expected text is too strict.
 
 ## Adding tasks
 
-When an agent gets something wrong in real work, add a task in `evals/agents-md/tasks/` that reproduces it,
+When an agent gets something wrong in real work, add a task in `.claude/evals/agents-md/tasks/` that reproduces it,
 check that it fails in both suites, then add the rule to AGENTS.md and check that it passes "with".
 Follow the existing tasks: a prompt that names ChefBot and asks for a short answer, plus
 `expected.output_contains` with the text a correct answer must include. Use a `text` grader with

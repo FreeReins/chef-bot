@@ -26,7 +26,7 @@ WORKDIR /source
 
 # Restore first so this layer is reused until a project file changes. Debug's packages are fetched too, for the
 # code generation step below; Release is restored last because a build uses whichever restore ran last.
-COPY Directory.Build.props Directory.Packages.props ChefBot.slnx global.json ./
+COPY src/Directory.Build.props src/Directory.Packages.props src/ChefBot.slnx src/global.json src/
 COPY src/ChefBot.Contracts/ChefBot.Contracts.csproj src/ChefBot.Contracts/
 COPY src/ChefBot.Utilities/ChefBot.Utilities.csproj src/ChefBot.Utilities/
 COPY src/ChefBot.ResourceAccess/ChefBot.ResourceAccess.csproj src/ChefBot.ResourceAccess/
@@ -36,8 +36,8 @@ COPY src/ChefBot.Recipes/ChefBot.Recipes.csproj src/ChefBot.Recipes/
 COPY src/ChefBot.Planning/ChefBot.Planning.csproj src/ChefBot.Planning/
 COPY src/ChefBot.Core/ChefBot.Core.csproj src/ChefBot.Core/
 COPY src/ChefBot.Api/ChefBot.Api.csproj src/ChefBot.Api/
-COPY tests/ChefBot.Core.Tests/ChefBot.Core.Tests.csproj tests/ChefBot.Core.Tests/
-RUN dotnet restore ChefBot.slnx -p:Configuration=Debug && dotnet restore ChefBot.slnx -p:Configuration=Release
+COPY src/ChefBot.Core.Tests/ChefBot.Core.Tests.csproj src/ChefBot.Core.Tests/
+RUN dotnet restore src/ChefBot.slnx -p:Configuration=Debug && dotnet restore src/ChefBot.slnx -p:Configuration=Release
 
 COPY . .
 # Wolverine's code for calling the endpoints and handlers is generated from this source and compiled into the Release
@@ -45,12 +45,12 @@ COPY . .
 # build only far enough to write the code; it doesn't connect to the database.
 RUN rm -rf src/ChefBot.Api/Internal/Generated \
     && dotnet run --project src/ChefBot.Api -- codegen write \
-    && dotnet restore ChefBot.slnx -p:Configuration=Release
-RUN dotnet build ChefBot.slnx --configuration Release --no-restore
+    && dotnet restore src/ChefBot.slnx -p:Configuration=Release
+RUN dotnet build src/ChefBot.slnx --configuration Release --no-restore
 
 # podman build --target test .
 FROM build AS test
-RUN dotnet run --project tests/ChefBot.Core.Tests --configuration Release --no-build
+RUN dotnet run --project src/ChefBot.Core.Tests --configuration Release --no-build
 
 FROM build AS publish
 # The release's version (.github/workflows/release.yml), shown in Settings → About; a local build is 0.0.0-dev.

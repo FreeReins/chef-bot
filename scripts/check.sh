@@ -4,7 +4,7 @@
 #
 #   scripts/check.sh                     build + all tests
 #   scripts/check.sh ShoppingTests       build + the tests in one class
-#   scripts/check.sh Planning            build + the tests in one folder of tests/ChefBot.Core.Tests (a namespace)
+#   scripts/check.sh Planning            build + the tests in one folder of src/ChefBot.Core.Tests (a namespace)
 #   scripts/check.sh --build             build only
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -13,7 +13,7 @@ filter="${1:-}"
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 
-dotnet build ChefBot.slnx -v q -nologo -clp:NoSummary >"$log" 2>&1
+dotnet build src/ChefBot.slnx -v q -nologo -clp:NoSummary >"$log" 2>&1
 status=$?
 problems=$(grep -E ': (warning|error) ' "$log" | sed -E 's|^'"$PWD"'/||; s/ \[[^]]*\.csproj\]$//' | sort -u)
 if [[ $status -ne 0 || -n "$problems" ]]; then
@@ -24,12 +24,12 @@ fi
 [[ "$filter" == "--build" ]] && { echo "build ok, 0 warnings"; exit 0; }
 
 args=(--no-build --no-ansi --progress off)
-if [[ -d "tests/ChefBot.Core.Tests/$filter" && -n "$filter" ]]; then
+if [[ -d "src/ChefBot.Core.Tests/$filter" && -n "$filter" ]]; then
   args+=(--treenode-filter "/*/ChefBot.Core.Tests.$filter/*/*")
 elif [[ -n "$filter" ]]; then
   args+=(--treenode-filter "/*/*/$filter/*")
 fi
-dotnet run --project tests/ChefBot.Core.Tests "${args[@]}" >"$log" 2>&1
+dotnet run --project src/ChefBot.Core.Tests "${args[@]}" >"$log" 2>&1
 status=$?
 total=$(grep -oP '^\s+total: \K\d+' "$log" | tail -1)
 failed=$(grep -oP '^\s+failed: \K\d+' "$log" | tail -1)

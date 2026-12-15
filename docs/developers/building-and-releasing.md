@@ -16,10 +16,10 @@ only Podman or Docker is needed:
 | `final` | The runtime image: the app, the page in `wwwroot/`, the docs in `wwwroot/help/`, the PostgreSQL server in `/usr/lib/postgresql/17`, and `tini` as process 1, running as user 1654 with everything it keeps in `/data` |
 
 The `build` stage copies each project's `.csproj` before the source, so restoring is cached. A new project needs a
-line there as well as in `ChefBot.slnx`.
+line there as well as in `src/ChefBot.slnx`.
 
 `deploy/podman/install.sh --build` builds the image as `localhost/chefbot:latest`. While developing, run the tests
-with `dotnet run --project tests/ChefBot.Core.Tests` instead: it's much faster.
+with `dotnet run --project src/ChefBot.Core.Tests` instead: it's much faster.
 
 ## The bundled database
 
@@ -33,7 +33,7 @@ ChefBot runs its own PostgreSQL, so an install is one container or one Windows p
    and starts the server with `pg_ctl`. A server left running by a ChefBot that was killed is used as it is.
 3. Once the host has stopped, the message bus included, it stops the server with `pg_ctl stop -m fast`.
 
-It refuses a data folder made by another major version of PostgreSQL. `./dev.sh` uses `Database:Mode=External`
+It refuses a data folder made by another major version of PostgreSQL. `scripts/dev.sh` uses `Database:Mode=External`
 with its own throwaway database container instead.
 
 ## The Windows app
@@ -70,7 +70,7 @@ ChefBot doesn't use reflection-based JSON or compile code while running:
 - Release builds compile in Wolverine's handler code, written beforehand to `src/ChefBot.Api/Internal/Generated/`.
   The image build writes it from the source. Debug builds generate it at startup.
 
-[Code made at build time](https://github.com/FreeReins/chef-bot/blob/main/CONTRIBUTING.md#code-made-at-build-time)
+[Code made at build time](https://github.com/FreeReins/chef-bot/blob/main/.github/CONTRIBUTING.md#code-made-at-build-time)
 in CONTRIBUTING.md has the details, including how to run a Release build locally.
 
 ## Releases
@@ -78,7 +78,7 @@ in CONTRIBUTING.md has the details, including how to run a Release build locally
 Every merge to `main` runs
 [`.github/workflows/release.yml`](https://github.com/FreeReins/chef-bot/blob/main/.github/workflows/release.yml).
 It reads the Conventional Commit messages since the last tag to choose the version (`fix:` a patch, `feat:` a minor,
-`!` a major; [Releases](https://github.com/FreeReins/chef-bot/blob/main/CONTRIBUTING.md#releases) in CONTRIBUTING.md
+`!` a major; [Releases](https://github.com/FreeReins/chef-bot/blob/main/.github/CONTRIBUTING.md#releases) in CONTRIBUTING.md
 has the full table and the one-time GitHub setup). When the commits call for a release, it:
 
 1. Builds the image natively for `linux/amd64` and `linux/arm64`, each running the tests.

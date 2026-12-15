@@ -21,4 +21,4 @@ update may be installed). Which model does a task is `AiSettingsExtensions.Model
   needs; Operations delivers the reminder then), Planning's `PlanStaged` (inbox and notification) and Recipes'
   `AchievementsUnlocked`.
 
-Tests: `tests/ChefBot.Core.Tests/Operations/`, run with `scripts/check.sh Operations`.
+Tests: `src/ChefBot.Core.Tests/Operations/`, run with `scripts/check.sh Operations`.

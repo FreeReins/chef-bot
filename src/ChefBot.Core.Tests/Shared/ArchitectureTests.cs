@@ -297,12 +297,12 @@ public class ArchitectureTests
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "ChefBot.slnx")))
+            if (File.Exists(Path.Combine(dir.FullName, "src", "ChefBot.slnx")))
             {
                 return dir.FullName;
             }
         }
 
-        throw new InvalidOperationException("ChefBot.slnx wasn't found above the test folder.");
+        throw new InvalidOperationException("src/ChefBot.slnx wasn't found above the test folder.");
     }
 }

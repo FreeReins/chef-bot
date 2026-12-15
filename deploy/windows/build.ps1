@@ -4,7 +4,7 @@ Builds ChefBot for Windows: the installer (ChefBot-<version>-win-x64.msi) and th
 (ChefBot-<version>-win-x64-portable.exe), both with PostgreSQL inside.
 
 .DESCRIPTION
-Run it from the repository root after building the web page (./dev.sh web, or npm run build in src/ChefBot.Web)
+Run it from the repository root after building the web page (scripts/dev.sh web, or npm run build in src/ChefBot.Web)
 and the documentation (zensical build into site/), as .github/workflows/release.yml does. The steps:
   1. download the PostgreSQL pinned in postgres.json, check its checksum and keep only what the server needs;
   2. write Wolverine's generated code, as the Dockerfile does;
@@ -34,7 +34,7 @@ function Run([string] $file, [string[]] $arguments) {
 }
 
 if (-not (Test-Path (Join-Path $WebDist "index.html"))) {
-    throw "The web page isn't built in $WebDist. Run ./dev.sh web (or npm run build in src/ChefBot.Web) first."
+    throw "The web page isn't built in $WebDist. Run scripts/dev.sh web (or npm run build in src/ChefBot.Web) first."
 }
 
 $work = Join-Path $Output "work"

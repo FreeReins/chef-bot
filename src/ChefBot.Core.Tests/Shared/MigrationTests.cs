@@ -14,7 +14,7 @@ public class MigrationTests
     {
         using var db = Context();
         await Assert.That(db.Database.HasPendingModelChanges()).IsFalse()
-            .Because("an entity changed without a migration: run `dotnet ef migrations add <Name> --project src/ChefBot.ResourceAccess "
+            .Because("an entity changed without a migration: run in src/ `dotnet ef migrations add <Name> --project ChefBot.ResourceAccess "
                 + "--output-dir Persistence/Migrations` (AGENTS.md)");
     }
 

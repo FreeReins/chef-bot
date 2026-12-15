@@ -8,10 +8,10 @@ output: never edit it or add it to git. CONTRIBUTING.md's "The web page" has the
 Run these from the repository root. A web change is done when both pass with no warnings.
 
 ```sh
-./dev.sh web                              # build the page; exits
-./dev.sh web-test                         # accessibility tests in light, dark and phone, ~90s; exits
-./dev.sh web-test --grep "history"        # only the rows whose name matches
-./dev.sh web-shot /history                # screenshots into src/ChefBot.Web/shots/ (one per project)
+scripts/dev.sh web                              # build the page; exits
+scripts/dev.sh web-test                         # accessibility tests in light, dark and phone, ~90s; exits
+scripts/dev.sh web-test --grep "history"        # only the rows whose name matches
+scripts/dev.sh web-shot /history                # screenshots into src/ChefBot.Web/shots/ (one per project)
 ```
 
 `web-test` prints a dot per test; add `--reporter=list` to see names. There is no Node on the host: don't run

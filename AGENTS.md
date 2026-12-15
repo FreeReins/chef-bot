@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ChefBot is a self-hosted .NET 10 meal planner: Wolverine HTTP API, EF Core on PostgreSQL, and a Svelte 5 page
-in `src/ChefBot.Web/`. [CONTRIBUTING.md](CONTRIBUTING.md) is the full guide; read its "Where things go" before
+in `src/ChefBot.Web/`. [CONTRIBUTING.md](.github/CONTRIBUTING.md) is the full guide; read its "Where things go" before
 adding a class. Before changing the web page, `docs/` or a subsystem, read the `AGENTS.md` in its folder.
 
 ## Check your work
@@ -13,15 +13,15 @@ scripts/check.sh Planning         # build + one subsystem's tests
 scripts/check.sh --build          # build only
 ```
 
-It wraps `dotnet build ChefBot.slnx` and `dotnet run --project tests/ChefBot.Core.Tests`, whose output is long. A
-change is done when the build has no warnings and the tests pass. Use the `scout` agent to find code. Don't run `./dev.sh`, `./dev-fresh.sh` or `dotnet watch`
+It wraps `dotnet build src/ChefBot.slnx` and `dotnet run --project src/ChefBot.Core.Tests`, whose output is long. A
+change is done when the build has no warnings and the tests pass. Use the `scout` agent to find code. Don't run `scripts/dev.sh` or `dotnet watch`
 (they never exit), or `podman build --target test`.
 
 ## Where code goes
 
 Project references only point down: subsystem → `ChefBot.ResourceAccess` → `ChefBot.Contracts`, `ChefBot.Utilities`. `ChefBot.Core` only composes them; `ChefBot.Api` holds endpoints, message handlers and MCP tools.
 
-| Subsystem | Managers | Tests (`tests/ChefBot.Core.Tests/`) |
+| Subsystem | Managers | Tests (`src/ChefBot.Core.Tests/`) |
 |---|---|---|
 | `src/ChefBot.Planning` | Plan, PlanView, PlanSettings, Shopping, Pantry | `Planning/` |
 | `src/ChefBot.Recipes` | Recipe, RecipeImport, RecipeSuggestion, Journal | `Recipes/` |
@@ -48,8 +48,8 @@ Project references only point down: subsystem → `ChefBot.ResourceAccess` → `
   only gains fields; a breaking change is a new `.v2`.
 - Anything that changes a plan goes through `PlanManager` (see `src/ChefBot.Planning/AGENTS.md`).
 - Admin-only endpoints use `[Authorize(Policy = Sessions.AdminPolicy)]`; managers don't check roles.
-- After changing an entity, add an EF Core migration: `dotnet tool restore`, then `dotnet ef migrations add <Name>
-  --project src/ChefBot.ResourceAccess --output-dir Persistence/Migrations`, and make the new class `internal`.
+- After changing an entity, add an EF Core migration from `src/`: `dotnet tool restore`, then `dotnet ef migrations add <Name>
+  --project ChefBot.ResourceAccess --output-dir Persistence/Migrations`, and make the new class `internal`.
   Never edit or delete a released migration. A new stored entity also goes in `BackupTables.All`.
 - ChefBot ships as one container (and a Windows app) running its own PostgreSQL: never add a second container or
   volume. Files ChefBot writes go under `Data:Root` via `CoreRegistration.StoragePath`.

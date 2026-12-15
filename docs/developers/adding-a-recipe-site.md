@@ -7,7 +7,7 @@ with a link to one of its recipes.
 nothing. Add a reader when a site's data is missing or wrong: ingredients run together, the servings are
 missing, or the recipe is only in the HTML.
 
-1. Save the page in `tests/ChefBot.Core.Tests/Pages/<site>.html`, trimmed to the parts the reader looks at:
+1. Save the page in `src/ChefBot.Core.Tests/Pages/<site>.html`, trimmed to the parts the reader looks at:
    the JSON-LD script and the HTML around the recipe. Leave out the site's own text, photos and scripts.
 2. Write `src/ChefBot.Recipes/Engines/Transformation/Sites/<Site>Page.cs`, implementing `IRecipePageReader`:
    - `Name` is shown after an import ("read with: ..."), so use the site's name.
@@ -18,7 +18,7 @@ missing, or the recipe is only in the HTML.
      HTML through `SchemaRecipe.PageText`. Return null when there is no recipe, so the person is told so.
    - It is a reader, not an engine: take `SchemaRecipe` in the constructor and nothing else.
 3. Register it in `src/ChefBot.Recipes/RecipesRegistration.cs` before `SchemaOrgPage`.
-4. Add a test in `tests/ChefBot.Core.Tests/Recipes/WebRecipeTests.cs` that reads the saved page and checks the fields the reader fixes.
+4. Add a test in `src/ChefBot.Core.Tests/Recipes/WebRecipeTests.cs` that reads the saved page and checks the fields the reader fixes.
    `FakeSitePage` in the tests shows the shape.
 
 ## A site's recipe feed
@@ -31,4 +31,4 @@ a feed reader when a site's feed needs more, such as items whose recipe is on an
    `Handles` matches the feed's host, and `Read` gets the feed as an `XDocument` and returns its title and the pages
    to read, in the feed's order, or null when it isn't a feed the reader understands.
 2. Register it in `src/ChefBot.Recipes/RecipesRegistration.cs` before `StandardFeed`.
-3. Add a test in `tests/ChefBot.Core.Tests/Recipes/RecipeFeedTests.cs` that reads a trimmed copy of the feed.
+3. Add a test in `src/ChefBot.Core.Tests/Recipes/RecipeFeedTests.cs` that reads a trimmed copy of the feed.

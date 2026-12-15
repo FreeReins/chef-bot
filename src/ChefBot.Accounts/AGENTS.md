@@ -10,4 +10,4 @@ Manager: `AccountManager`. Engines: `SecurityEngine` (hashing, tokens, links), `
 - Secrets (passwords, tokens, invite links) are stored only as hashes.
 - Publishes: `KitchenOpened`, `MemberJoined`, `SecuritySettingsChanged`. Handles nothing.
 
-Tests: `tests/ChefBot.Core.Tests/Accounts/`, run with `scripts/check.sh Accounts`.
+Tests: `src/ChefBot.Core.Tests/Accounts/`, run with `scripts/check.sh Accounts`.

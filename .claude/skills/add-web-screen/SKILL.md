@@ -17,7 +17,7 @@ All paths are under `src/ChefBot.Web/`.
 4. **Stubs**: a shape in `tests/data.js` mirroring the C# record, a default route in `defaults()` in
    `tests/fixtures.js`, and `VIEWS` rows in `tests/a11y.spec.js`. Routes match the path only; a stub that depends
    on query values is a function: `(request) => new URL(request.url()).searchParams...`.
-5. **Check**: run `./dev.sh web`, then `./dev.sh web-test --grep "<tab>"`, then the full `./dev.sh web-test`.
+5. **Check**: run `scripts/dev.sh web`, then `scripts/dev.sh web-test --grep "<tab>"`, then the full `scripts/dev.sh web-test`.
 
 ## Example
 
@@ -25,7 +25,7 @@ The History tab: `src/tabs/History.svelte`, `src/lib/history.js`, `history()` in
 
 ## Screenshot
 
-Run `./dev.sh web-shot /<tab>` and read `src/ChefBot.Web/shots/<tab>-{desktop-light,desktop-dark,phone}.png`.
+Run `scripts/dev.sh web-shot /<tab>` and read `src/ChefBot.Web/shots/<tab>-{desktop-light,desktop-dark,phone}.png`.
 The page is answered from the test stubs, so add those first. Delete `shots/` afterwards.
 
 ## Docs

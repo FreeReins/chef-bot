@@ -15,6 +15,7 @@ public partial class NoPartialsTests
         var root = FindRoot();
         var partials = Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories)
             .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
+            .Where(path => !path.StartsWith("src/ChefBot.Core.Tests/", StringComparison.Ordinal))
             .Where(path => !path.Contains("/bin/", StringComparison.Ordinal)
                 && !path.Contains("/obj/", StringComparison.Ordinal)
                 && !path.Contains("/Migrations/", StringComparison.Ordinal))
@@ -40,12 +41,12 @@ public partial class NoPartialsTests
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "ChefBot.slnx")))
+            if (File.Exists(Path.Combine(dir.FullName, "src", "ChefBot.slnx")))
             {
                 return dir.FullName;
             }
         }
 
-        throw new InvalidOperationException("ChefBot.slnx wasn't found above the test folder.");
+        throw new InvalidOperationException("src/ChefBot.slnx wasn't found above the test folder.");
     }
 }

@@ -1,6 +1,6 @@
 # Asks questions whose answers are in AGENTS.md, with AGENTS.md given to the agent.
 # Compare against baseline.yaml (same tasks, no AGENTS.md) to see what the file adds.
-# Run with: waza run evals/agents-md/eval.yaml -c evals/agents-md/context/with
+# Run with: waza.sh run agents-md/eval.yaml -c agents-md/context/with
 schemaVersion: "2.0"
 name: agents-md
 scenario: ChefBot repo guidance with AGENTS.md

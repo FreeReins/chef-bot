@@ -16,13 +16,13 @@ description: "Add a ChefBot use case end to end: manager method, request/respons
    `<Subsystem>Registration.cs`). The manager loads through accessors, calls the engine, saves, and calls
    `messages.CommitAsync` once. Use `clock.Today()` for dates.
 6. **Constructor change**: `TestCore` builds managers by dependency injection, so only a new accessor or engine
-   type needs a line in `TestCore.Register` (`tests/ChefBot.Core.Tests/Support/`).
+   type needs a line in `TestCore.Register` (`src/ChefBot.Core.Tests/Support/`).
 7. **Endpoint** in `src/ChefBot.Api/Endpoints/<Area>Endpoints.cs`: a static method with
    `[WolverineGet("/api/...")]`, query values as nullable parameters, the manager as `[FromServices]`. Add
    `[Authorize(Policy = Sessions.AdminPolicy)]` only for admin-only operations.
 8. **Docs**: add a row to `docs/reference/api.md`, and update the user page in `docs/` the change affects (`docs/AGENTS.md` maps features to pages). Release builds need regenerated Wolverine code
    (CONTRIBUTING.md, "Code made at build time"); Debug needs nothing.
-9. **Tests** in `tests/ChefBot.Core.Tests/<Subsystem>/`: engines directly, managers through
+9. **Tests** in `src/ChefBot.Core.Tests/<Subsystem>/`: engines directly, managers through
    `new TestCore().<Area>Manager()`. Assertions are awaited.
    Compare ordered lists as `string.Join(", ", ...)`; TUnit's `IsEquivalentTo` won't take `int?`
    collections.

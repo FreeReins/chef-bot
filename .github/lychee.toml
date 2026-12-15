@@ -1,5 +1,5 @@
-# Link check settings, shared by ./dev.sh links and .github/workflows/links.yml so both check the same way.
-# Run it with --include-fragments on './**/*.md'; add --offline to check only links and anchors inside the repository.
+# Link check settings, shared by scripts/dev.sh links and .github/workflows/links.yml so both check the same way.
+# Run it with --include-fragments on './**/*.md' './.github/*.md'; add --offline to check only links and anchors inside the repository.
 # Anchors are turned on with the flag, not here: this setting's format changed in lychee 0.24, the flag's didn't.
 
 no_progress = true
@@ -11,7 +11,7 @@ retry_wait_time = 5
 timeout = 30
 accept = ["100..=103", "200..=299", "429"]
 
-exclude_path = ["node_modules", "evals"]
+exclude_path = ["node_modules"]
 
 # Example addresses in the docs aren't real links.
 exclude = [

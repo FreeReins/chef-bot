@@ -82,4 +82,4 @@ Paths are in `src/ChefBot.Planning/` unless they name another project.
 | Use cases | `Managers/PlanManager.cs` (changes), `Managers/PlanViewManager.cs` (reads), `Managers/PlanSettingsManager.cs` |
 
 Tests: `WeekPlannerTests`, `ShoppingTests` and others in
-[`tests/ChefBot.Core.Tests/Planning`](https://github.com/FreeReins/chef-bot/blob/main/tests/ChefBot.Core.Tests/Planning).
+[`src/ChefBot.Core.Tests/Planning`](https://github.com/FreeReins/chef-bot/blob/main/src/ChefBot.Core.Tests/Planning).

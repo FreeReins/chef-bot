@@ -6,16 +6,16 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="TUnit" />
-    <ProjectReference Include="../../src/ChefBot.Contracts/ChefBot.Contracts.csproj" />
-    <ProjectReference Include="../../src/ChefBot.Utilities/ChefBot.Utilities.csproj" />
-    <ProjectReference Include="../../src/ChefBot.ResourceAccess/ChefBot.ResourceAccess.csproj" />
-    <ProjectReference Include="../../src/ChefBot.Accounts/ChefBot.Accounts.csproj" />
-    <ProjectReference Include="../../src/ChefBot.Operations/ChefBot.Operations.csproj" />
-    <ProjectReference Include="../../src/ChefBot.Recipes/ChefBot.Recipes.csproj" />
-    <ProjectReference Include="../../src/ChefBot.Planning/ChefBot.Planning.csproj" />
-    <ProjectReference Include="../../src/ChefBot.Core/ChefBot.Core.csproj" />
+    <ProjectReference Include="../ChefBot.Contracts/ChefBot.Contracts.csproj" />
+    <ProjectReference Include="../ChefBot.Utilities/ChefBot.Utilities.csproj" />
+    <ProjectReference Include="../ChefBot.ResourceAccess/ChefBot.ResourceAccess.csproj" />
+    <ProjectReference Include="../ChefBot.Accounts/ChefBot.Accounts.csproj" />
+    <ProjectReference Include="../ChefBot.Operations/ChefBot.Operations.csproj" />
+    <ProjectReference Include="../ChefBot.Recipes/ChefBot.Recipes.csproj" />
+    <ProjectReference Include="../ChefBot.Planning/ChefBot.Planning.csproj" />
+    <ProjectReference Include="../ChefBot.Core/ChefBot.Core.csproj" />
     <!-- The Api's request checks (cross-site, sign-in limits, read-only tokens) are plain functions tested here too. -->
-    <ProjectReference Include="../../src/ChefBot.Api/ChefBot.Api.csproj" />
+    <ProjectReference Include="../ChefBot.Api/ChefBot.Api.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- The shipped data files, so tests can check they agree with each other. -->

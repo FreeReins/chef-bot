@@ -4,7 +4,7 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 
-// Set by ./dev.sh, which picks the ports.
+// Set by scripts/dev.sh, which picks the ports.
 const api = process.env.CHEFBOT_API || 'http://localhost:8080';
 const port = Number(process.env.CHEFBOT_WEB_PORT || 5173);
 

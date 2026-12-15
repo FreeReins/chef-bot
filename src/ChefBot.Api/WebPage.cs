@@ -9,7 +9,7 @@ namespace ChefBot.Api;
 /// </summary>
 public static class WebPage
 {
-    private const string NotBuilt = "The web page hasn't been built yet. Run ./dev.sh web, then restart ChefBot.";
+    private const string NotBuilt = "The web page hasn't been built yet. Run scripts/dev.sh web, then restart ChefBot.";
 
     private const string HelpNotBuilt =
         "The help pages aren't built into this copy of ChefBot. Read them in the docs folder of the repository, or at " +
@@ -106,7 +106,7 @@ public static class WebPage
     /// <summary>
     /// Answers a /help address the static files didn't find. No sign-in is needed anywhere under /help, so the
     /// troubleshooting pages are there for someone who can't sign in. A missing page gets the site's own 404 page,
-    /// never the web page; a copy without the docs built (dotnet run, ./dev.sh) says where to read them instead.
+    /// never the web page; a copy without the docs built (dotnet run, scripts/dev.sh) says where to read them instead.
     /// </summary>
     private static void UseHelp(WebApplication app, string? notFound) =>
         app.Use(async (context, next) =>
