@@ -57,7 +57,8 @@ new. A skipped recipe that has no photos gets the backup's photos.
 
 An admin can add RSS or Atom feeds from recipe sites under **Settings → Recipe feeds** (see
 [Recipe feeds](#recipe-feeds)). ChefBot reads them every day. On the **Recipes** tab, **From your feeds** beside
-**Add recipe** shows how many recipes they found, and opens them in a dialog where each one waits until someone decides:
+**Add recipe** shows how many recipes they found, and opens them in a dialog, five to a page, where each one waits until
+someone decides:
 
 - The recipe's name opens its page on the site, so you can look before you add it.
 - **Add** puts it in your recipes, as adding it from a link would, and downloads its photo.
@@ -67,7 +68,8 @@ Recipes waiting here aren't in your library yet: they can't be planned, and they
 
 ### From the samples
 
-**Browse sample recipes** lists 28 sample recipes, each with a short description and how long it takes. Tick the ones you want.
+On the **Recipes** tab, an admin can open the **⋯** menu beside **Add recipe** and choose **Browse sample recipes**. It
+lists 28 sample recipes, each with a short description and how long it takes. Tick the ones you want.
 
 ## How recipes are sorted into courses
 
@@ -252,8 +254,8 @@ resize it.
 
 ## Download recipes
 
-From a recipe, with **Download all** on the Recipes tab, or with **Download** on a [cookbook](#see-one-cookbook),
-download recipes as:
+Download one recipe from the **⋯** menu on its page, every recipe from the **⋯** menu beside **Add recipe** on the
+**Recipes** tab, or a [cookbook](#see-one-cookbook) with its **Download** button. Recipes download as:
 
 | Format | Good for |
 |---|---|

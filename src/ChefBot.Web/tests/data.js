@@ -638,7 +638,7 @@ export const recipeFeeds = () => [
     lastResult: 'The feed couldn\'t be read: soups.example answered with HTTP 503, so ChefBot couldn\'t read the page.', waiting: 0 },
 ];
 
-// StagedRecipeResponse[]: recipes the feeds found, waiting to be added or dismissed.
+// StagedRecipeResponse[]: recipes the feeds found, waiting to be added or dismissed. More than the dialog shows at once.
 export const stagedRecipes = () => [
   { id: '00000000-0000-4000-8000-0000000000f1', feedId: ids.blogFeed, feedName: "The Blog's Kitchen", name: 'Roast Tomato Soup',
     course: 'Main', description: 'Slow-roasted tomatoes blended with basil and a splash of cream.',
@@ -653,4 +653,9 @@ export const stagedRecipes = () => [
   { id: '00000000-0000-4000-8000-0000000000f4', feedId: ids.blogFeed, feedName: "The Blog's Kitchen", name: 'Kale Salad',
     course: 'Main', description: null, sourceUrl: 'https://blog.example/recipes/kale-salad', totalMinutes: 15,
     servings: 2, ingredients: ['1 bunch kale'], foundAt: '2026-11-20T07:00:00Z' },
+  ...['Mushroom Risotto', 'Black Bean Chili', 'Apple Galette'].map((name, index) => ({
+    id: `00000000-0000-4000-8000-0000000000f${index + 5}`, feedId: ids.blogFeed, feedName: "The Blog's Kitchen", name,
+    course: name === 'Apple Galette' ? 'Sweet' : 'Main', description: null,
+    sourceUrl: `https://blog.example/recipes/${name.toLowerCase().replaceAll(' ', '-')}`, totalMinutes: 45 + index * 10, servings: 4,
+    ingredients: ['1 onion', '2 tbsp butter'], foundAt: '2026-11-19T07:00:00Z' })),
 ];
