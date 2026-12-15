@@ -97,7 +97,7 @@ test('a recipe and the whole library download as PDF, Markdown, text and schema.
   }
 
   await open(page, '/recipes');
-  const all = page.getByRole('button', { name: 'Download all' });
+  const all = page.getByRole('button', { name: 'More for recipes' });
   await expect(all).toHaveAttribute('aria-expanded', 'false');
   await all.click();
   await expect(all).toHaveAttribute('aria-expanded', 'true');

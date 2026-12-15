@@ -1,6 +1,6 @@
 <!-- Links that download recipes as a file, one per format the server writes (GET /api/recipes/{id}/export or
      /api/recipes/export, with ?format=): a PDF to print or keep, Markdown for notes apps, plain text, and the
-     schema.org file other recipe apps import. Used in a recipe's ⋯ menu and in the library's "Download all" menu;
+     schema.org file other recipe apps import. Used in a recipe's ⋯ menu and in the library's ⋯ menu;
      `onpick` lets the menu close once one is chosen. -->
 <script>
   import FileText from '@lucide/svelte/icons/file-text';

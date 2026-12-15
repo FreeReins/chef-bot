@@ -171,6 +171,12 @@ const VIEWS = [
   { name: 'recipes, the recipes from the feeds open', path: '/recipes', answers: { 'GET /api/recipes/staged': data.stagedRecipes() },
     act: (page) => page.getByRole('button', { name: /From your feeds/ }).click()
       .then(() => page.getByRole('dialog', { name: 'New from your feeds' }).waitFor()) },
+  { name: 'recipes, the last page of recipes from the feeds', path: '/recipes', answers: { 'GET /api/recipes/staged': data.stagedRecipes() },
+    act: async (page) => {
+      await page.getByRole('button', { name: /From your feeds/ }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Next' }).click();
+      await page.getByRole('dialog').getByText('Page 2 of 2').waitFor();
+    } },
   { name: 'recipes, the recipes from the feeds with one added', path: '/recipes',
     answers: { 'GET /api/recipes/staged': data.stagedRecipes(), 'POST /api/recipes/staged/*/add': data.recipes()[0] },
     act: async (page) => {
@@ -197,8 +203,16 @@ const VIEWS = [
     },
   },
   {
-    name: 'recipes, the download all choices open', path: '/recipes',
-    act: (page) => page.getByRole('button', { name: 'Download all' }).click()
+    name: 'recipes, loading the results of a search', path: '/recipes',
+    act: async (page, api) => {
+      api.set({ 'GET /api/recipes/search': searchHeld });
+      await page.getByRole('searchbox', { name: 'Search' }).fill('tacos');
+      await page.getByRole('status', { name: 'Loading recipes' }).waitFor();
+    },
+  },
+  {
+    name: 'recipes, the more menu open', path: '/recipes',
+    act: (page) => page.getByRole('button', { name: 'More for recipes' }).click()
       .then(() => page.getByRole('link', { name: 'Download as PDF' }).waitFor()),
   },
   {

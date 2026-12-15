@@ -1,6 +1,6 @@
 <!-- The recipes the recipe feeds found (Settings, Recipe feeds), waiting until someone adds each one or dismisses it.
      A button beside "Add recipe" says how many are waiting and opens them in a dialog, so the library doesn't move.
-     Nothing here is in the library yet. Hidden when nothing is waiting. Photos come only once a recipe is added,
+     They show a few at a time, so the dialog stays short however many a feed finds. Nothing here is in the library yet. Hidden when nothing is waiting. Photos come only once a recipe is added,
      since the page shows no pictures from other sites. -->
 <script>
   import { onMount, tick } from 'svelte';
@@ -10,6 +10,7 @@
   import { pendingClick } from '../lib/pending.js';
   import { duration, plural } from '../lib/format.js';
   import Modal from './Modal.svelte';
+  import Pager from './Pager.svelte';
   import Rss from '@lucide/svelte/icons/rss';
   import Plus from '@lucide/svelte/icons/plus';
   import X from '@lucide/svelte/icons/x';
@@ -18,7 +19,15 @@
   /** onemptied(): the last one was decided here and the dialog closed, so focus can go somewhere that stays. */
   let { onemptied = () => {} } = $props();
 
+  /** How many the dialog shows at once. */
+  const PAGE_SIZE = 5;
+
   let staged = $state([]); // StagedRecipeResponse[]
+  let turnedTo = $state(1); // the page asked for; it may be past the end once recipes are decided
+  const pageCount = $derived(Math.max(1, Math.ceil(staged.length / PAGE_SIZE)));
+  const page = $derived(Math.min(turnedTo, pageCount));
+  const shown = $derived(staged.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE));
+  let top = $state(); // the dialog's first line, scrolled to when the page turns
   let open = $state(false);
   // What the last Add or Dismiss did, said inside the dialog: toasts sit under a modal dialog, out of reach.
   let outcome = $state(null); // { text, failed, recipeId }
@@ -35,7 +44,14 @@
 
   function show() {
     outcome = null;
+    turnedTo = 1;
     open = true;
+  }
+
+  function turnTo(next) {
+    outcome = null;
+    turnedTo = next;
+    top?.scrollIntoView({ block: 'end' });
   }
 
   /** Runs an Add or Dismiss, showing its failure in the dialog. Offline and signed-out are left to run(). */
@@ -81,12 +97,12 @@
 
 {#if open}
   <Modal title="New from your feeds" wide onclose={() => (open = false)}>
-    <p class="muted intro">Recipes your feeds found. Add the ones you want to your recipes; dismissed ones aren't offered again.</p>
+    <p class="muted intro" bind:this={top}>Recipes your feeds found. Add the ones you want to your recipes; dismissed ones aren't offered again.</p>
     <p class="outcome" class:failed={outcome?.failed} role="status">
       {#if outcome}{outcome.text}{#if outcome.recipeId}{' '}<a href="/recipes/{outcome.recipeId}" onclick={() => (open = false)}>Open it</a>{/if}{/if}
     </p>
     <ul>
-      {#each staged as recipe (recipe.id)}
+      {#each shown as recipe (recipe.id)}
         <li>
           <div class="about">
             <a class="name" href={recipe.sourceUrl} target="_blank" rel="noopener noreferrer">
@@ -106,6 +122,7 @@
         </li>
       {/each}
     </ul>
+    <Pager label="Pages of recipes from your feeds" {page} {pageCount} onturn={turnTo} />
   </Modal>
 {/if}
 
