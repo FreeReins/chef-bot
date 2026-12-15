@@ -137,10 +137,11 @@ public static class WebPage
             return null;
         }
 
-        // MkDocs writes the 404 page's addresses from the site's root ("/assets/..."), which is /help/ here.
+        // Zensical writes the 404 page's addresses from the site's root ("/assets/..."), which is /help/ here.
         return File.ReadAllText(path)
             .Replace("href=\"/", "href=\"/help/", StringComparison.Ordinal)
             .Replace("src=\"/", "src=\"/help/", StringComparison.Ordinal)
-            .Replace("\"base\": \"/\"", "\"base\": \"/help/\"", StringComparison.Ordinal);
+            .Replace("\"base\":\"/\"", "\"base\":\"/help/\"", StringComparison.Ordinal)
+            .Replace("\"search\":\"/", "\"search\":\"/help/", StringComparison.Ordinal);
     }
 }

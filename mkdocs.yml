@@ -1,6 +1,7 @@
-# The documentation site, built from docs/ with MkDocs Material. Published to GitHub Pages by
+# The documentation site, built from docs/ with Zensical, which reads this file as it is. Published to GitHub Pages by
 # .github/workflows/docs.yml and built into the container image at /help (Dockerfile, docs stage).
-# Build locally: pip install -r docs/requirements.txt && mkdocs serve
+# Build locally: pip install -r docs/requirements.txt && zensical serve
+# It stays mkdocs.yml rather than zensical.toml because only this format can read environment variables (!ENV below).
 site_name: ChefBot
 site_description: >-
   ChefBot is a free, self-hosted meal planner: weekly meal plans, a smart grocery list and a pantry tracker that
@@ -13,8 +14,6 @@ edit_uri: edit/main/docs/
 copyright: ChefBot is free software under the GNU GPL v3.0
 
 docs_dir: docs
-# The offline zip attached to each release builds with USE_DIRECTORY_URLS=false, so pages open from a folder.
-use_directory_urls: !ENV [USE_DIRECTORY_URLS, true]
 # Notes for whoever edits the docs, and the build's own inputs: not pages.
 exclude_docs: |
   AGENTS.md
@@ -58,9 +57,16 @@ theme:
 
 plugins:
   - search
-  # Downloads outside assets at build time, Mermaid included, and adds it to each page by a relative path, so the
-  # built site makes no outside requests, also under /help.
-  - privacy
+  # The zip attached to each release builds with OFFLINE=true, so its pages open from a folder and search works there.
+  - offline:
+      enabled: !ENV [OFFLINE, false]
+  # Downloads Mermaid, and the script search needs in the offline zip, at build time and serves them from the site, so
+  # the built pages load no outside scripts, also under /help. Without assets_include, it would also download scripts
+  # for theme features the docs don't use, such as video players and their ads.
+  - privacy:
+      assets_include:
+        - unpkg.com/mermaid@*
+        - unpkg.com/iframe-worker/*
 
 markdown_extensions:
   - admonition
@@ -69,25 +75,23 @@ markdown_extensions:
   - tables
   - toc:
       permalink: true
-  - github-callouts
   - pymdownx.details
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.inlinehilite
+  # GitHub alerts (> [!NOTE])
+  - pymdownx.quotes:
+      callouts: true
   - pymdownx.superfences:
       custom_fences:
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
 
+# With --strict, these fail the build. Zensical doesn't check nav, so scripts/check-docs-nav.py does.
 validation:
-  omitted_files: warn
-  absolute_links: info
-  unrecognized_links: warn
-  anchors: warn
-  links:
-    not_found: warn
-    anchors: warn
+  invalid_links: true
+  invalid_link_anchors: true
 
 nav:
   - Home: index.md

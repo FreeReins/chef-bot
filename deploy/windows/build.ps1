@@ -5,7 +5,7 @@ Builds ChefBot for Windows: the installer (ChefBot-<version>-win-x64.msi) and th
 
 .DESCRIPTION
 Run it from the repository root after building the web page (./dev.sh web, or npm run build in src/ChefBot.Web)
-and the documentation (mkdocs build into site/), as .github/workflows/release.yml does. The steps:
+and the documentation (zensical build into site/), as .github/workflows/release.yml does. The steps:
   1. download the PostgreSQL pinned in postgres.json, check its checksum and keep only what the server needs;
   2. write Wolverine's generated code, as the Dockerfile does;
   3. publish ChefBot for win-x64 twice: as a folder for the installer, and as one self-extracting exe;
@@ -90,7 +90,7 @@ Copy-Item -Recurse $WebDist (Join-Path $payload "wwwroot")
 if (Test-Path (Join-Path $HelpSite "index.html")) {
     Copy-Item -Recurse $HelpSite (Join-Path $payload "wwwroot/help")
 } else {
-    Write-Warning "The documentation isn't built in $HelpSite, so /help will say so. Run mkdocs build first to include it."
+    Write-Warning "The documentation isn't built in $HelpSite, so /help will say so. Run zensical build first to include it."
 }
 Copy-Item (Join-Path $here "appsettings.Production.json") $payload
 $payloadPath = (Resolve-Path $payload).Path

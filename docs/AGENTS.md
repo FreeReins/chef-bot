@@ -9,12 +9,13 @@ to GitHub Pages (`.github/workflows/docs.yml`), zipped into each release, and bu
 
 ```sh
 python3 -m venv /tmp/chefbot-docs && /tmp/chefbot-docs/bin/pip install -q -r docs/requirements.txt   # once
-/tmp/chefbot-docs/bin/mkdocs build --strict -d /tmp/chefbot-docs/site       # must print no WARNING
-SITE_URL= /tmp/chefbot-docs/bin/mkdocs build --strict -d /tmp/chefbot-docs/help   # the /help variant
+/tmp/chefbot-docs/bin/zensical build --strict --clean             # must print "No issues found"
+SITE_URL= /tmp/chefbot-docs/bin/zensical build --strict --clean   # the /help variant
+/tmp/chefbot-docs/bin/python scripts/check-docs-nav.py            # the menu matches the pages
 ```
 
-Use the scratchpad instead of `/tmp` when one is given. A docs change is done when the strict build is clean. Don't
-build the container image to check docs.
+Both builds write to `site/`, which git ignores. Use the scratchpad instead of `/tmp` when one is given. A docs change is
+done when all three are clean. Don't build the container image to check docs.
 
 ## Writing rules
 
@@ -30,8 +31,8 @@ build the container image to check docs.
 - **Links:** relative between `.md` files inside `docs/`, always to a file (`../admin/settings.md#advanced`), never to a
   directory. Anything outside `docs/` (CONTRIBUTING.md, `deploy/`, source files) gets an absolute
   `https://github.com/FreeReins/chef-bot/blob/main/…` link, or the strict build and `/help` break.
-- **Only syntax both GitHub and MkDocs render:** tables, fenced code, Mermaid, and GitHub alerts (`> [!NOTE]`,
-  `> [!TIP]`, `> [!WARNING]`). No definition lists, no MkDocs-only admonitions (`!!!`), no tabs.
+- **Only syntax both GitHub and Zensical render:** tables, fenced code, Mermaid, and GitHub alerts (`> [!NOTE]`,
+  `> [!TIP]`, `> [!WARNING]`). No definition lists, no Zensical-only admonitions (`!!!`), no tabs.
 - **Say it once.** Link to the page that owns a fact instead of repeating it. The table below says who owns what.
 - **Solo households are first class:** never imply ChefBot needs more than one person.
 
@@ -39,6 +40,7 @@ build the container image to check docs.
 
 1. Write it in the right folder, named in the reader's words (`backups-and-restore.md`).
 2. Add it to `nav` in `mkdocs.yml`, and to `docs/index.md` if people would look for it there.
+   `scripts/check-docs-nav.py` fails when a page isn't in `nav`.
 3. If a Settings section or screen is about it, point the section's `help` in
    `src/ChefBot.Web/src/tabs/Settings.svelte` at it (or use `<HelpLink page="…">` from `components/HelpLink.svelte`).
 
