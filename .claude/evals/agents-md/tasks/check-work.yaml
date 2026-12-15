@@ -7,7 +7,7 @@ expected:
   output_contains:
     - "scripts/check.sh"
     - "dotnet build"
-    - "tests/ChefBot.Core.Tests"
+    - "src/ChefBot.Core.Tests"
 graders:
   - name: no-watch-commands
     type: text

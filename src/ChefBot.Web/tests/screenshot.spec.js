@@ -1,5 +1,5 @@
 // Screenshots one address of the page, answered from the stubs in fixtures.js, for a person or an agent to look at.
-// Runs only through ./dev.sh web-shot <address>, which sets SHOT_PATH; playwright.config.js skips it otherwise.
+// Runs only through scripts/dev.sh web-shot <address>, which sets SHOT_PATH; playwright.config.js skips it otherwise.
 import { test } from './fixtures.js';
 
 test('screenshot', async ({ page }) => {

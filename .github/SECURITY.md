@@ -10,11 +10,11 @@ possible. Once a fix is released, you'll be credited in the release notes unless
 
 ## Supported versions
 
-Only the latest release gets security fixes. [Upgrading](docs/admin/upgrading.md) explains how to update.
+Only the latest release gets security fixes. [Upgrading](../docs/admin/upgrading.md) explains how to update.
 
 ## Scope
 
-ChefBot is built for a home network. [Security](docs/developers/security.md) describes how it protects passwords,
-sessions and the requests it makes, and [Limits worth knowing](docs/reference/limits.md) what it doesn't do, such as
+ChefBot is built for a home network. [Security](../docs/developers/security.md) describes how it protects passwords,
+sessions and the requests it makes, and [Limits worth knowing](../docs/reference/limits.md) what it doesn't do, such as
 two-step sign-in. Reports about running ChefBot exposed to the internet without a reverse proxy are still welcome, but
 the advice will be to use one.

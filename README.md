@@ -106,7 +106,7 @@ by pressing **?**.
 | Run it for my household | [Settings](docs/admin/settings.md) · [HTTPS](docs/admin/https-and-certificates.md) · [Backups](docs/admin/backups-and-restore.md) · [Upgrading](docs/admin/upgrading.md) |
 | Fix a problem | [Troubleshooting](docs/troubleshooting/index.md) · [FAQ](docs/reference/faq.md) |
 | Automate it | [HTTP API](docs/reference/api.md) · [MCP for AI assistants](docs/admin/ai-assistants.md) |
-| Build on it | [Developer guide](docs/developers/index.md) · [Contributing](CONTRIBUTING.md) |
+| Build on it | [Developer guide](docs/developers/index.md) · [Contributing](.github/CONTRIBUTING.md) |
 
 ## Screenshots
 
@@ -123,9 +123,9 @@ fetch a recipe page you ask for and its photos, and to reach the webhook, to-do 
 ## Support and contributing
 
 - **Questions or problems?** Start with [Troubleshooting](docs/troubleshooting/index.md), then
-  [open an issue](https://github.com/FreeReins/chef-bot/issues/new/choose). See [SUPPORT.md](SUPPORT.md).
-- **Security issue?** Report it privately, as [SECURITY.md](SECURITY.md) describes.
-- **Want to help?** Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [developer guide](docs/developers/index.md).
+  [open an issue](https://github.com/FreeReins/chef-bot/issues/new/choose). See [SUPPORT.md](.github/SUPPORT.md).
+- **Security issue?** Report it privately, as [SECURITY.md](.github/SECURITY.md) describes.
+- **Want to help?** Read [CONTRIBUTING.md](.github/CONTRIBUTING.md) and the [developer guide](docs/developers/index.md).
   Better ingredient seasons for your region and readers for new recipe sites are especially welcome.
 - **Enjoying ChefBot?** Star the repository, tell a friend, or [buy me a coffee](https://buymeacoffee.com/strifer.btw).
 

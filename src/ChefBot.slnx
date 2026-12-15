@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="ChefBot.Accounts/ChefBot.Accounts.csproj" />
+    <Project Path="ChefBot.Api/ChefBot.Api.csproj" />
+    <Project Path="ChefBot.Contracts/ChefBot.Contracts.csproj" />
+    <Project Path="ChefBot.Core/ChefBot.Core.csproj" />
+    <Project Path="ChefBot.Operations/ChefBot.Operations.csproj" />
+    <Project Path="ChefBot.Planning/ChefBot.Planning.csproj" />
+    <Project Path="ChefBot.Recipes/ChefBot.Recipes.csproj" />
+    <Project Path="ChefBot.ResourceAccess/ChefBot.ResourceAccess.csproj" />
+    <Project Path="ChefBot.Utilities/ChefBot.Utilities.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="ChefBot.Core.Tests/ChefBot.Core.Tests.csproj" />
+  </Folder>
+</Solution>

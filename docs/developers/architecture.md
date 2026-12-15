@@ -61,7 +61,7 @@ Rules that keep it this way:
 - Project references only point down, so the compiler refuses a call the wrong way. Inside a project, no manager calls
   a manager, no engine calls an engine, only the `*ValidationEngine`s read through accessors, and managers inject
   engines instead of calling static methods on them or on the classes an engine is built from.
-  [`ArchitectureTests`](https://github.com/FreeReins/chef-bot/blob/main/tests/ChefBot.Core.Tests/Shared/ArchitectureTests.cs)
+  [`ArchitectureTests`](https://github.com/FreeReins/chef-bot/blob/main/src/ChefBot.Core.Tests/Shared/ArchitectureTests.cs)
   fails the tests when a call goes the wrong way.
 - An endpoint, handler or MCP tool calls one manager.
 - One way to do each thing: ingredient needs come only from `ShoppingEngine.Requirements`, and every plan change goes through
@@ -70,7 +70,7 @@ Rules that keep it this way:
 Contracts in the lower projects are public; implementations are internal. The records in
 `ChefBot.Contracts/Messages/` are the HTTP JSON bodies, so their shapes are kept stable.
 
-[Where things go](https://github.com/FreeReins/chef-bot/blob/main/CONTRIBUTING.md#where-things-go) in CONTRIBUTING.md has the full table.
+[Where things go](https://github.com/FreeReins/chef-bot/blob/main/.github/CONTRIBUTING.md#where-things-go) in CONTRIBUTING.md has the full table.
 
 ## Mapping
 

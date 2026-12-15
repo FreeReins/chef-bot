@@ -21,4 +21,4 @@ reminder), `PlanSettingsManager`, `ShoppingManager`, `PantryManager`. `Managers/
   `PantryChanged`, `GroceryStoresChanged`, `PlanningSettingsChanged`,
   `ScheduledWeekDue`, `CheckWeeklySchedule`, and from Recipes `CookbookRemoved`, `IngredientNamesChanged`.
 
-Tests: `tests/ChefBot.Core.Tests/Planning/`, run with `scripts/check.sh Planning`.
+Tests: `src/ChefBot.Core.Tests/Planning/`, run with `scripts/check.sh Planning`.

@@ -91,7 +91,7 @@ is added or removed.
 `-phone.png` (541 px wide). Retake them after a visible change:
 
 ```sh
-./dev.sh web && ./dev.sh web-shot /plan     # full pages into src/ChefBot.Web/shots/
+scripts/dev.sh web && scripts/dev.sh web-shot /plan     # full pages into src/ChefBot.Web/shots/
 ```
 
 then crop with Pillow: desktop to `(0, 0, 1280, 720)`, phone to `(0, 0, 1082, 2202)` resized to `541×1101`, saved with

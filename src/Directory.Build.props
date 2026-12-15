@@ -20,8 +20,8 @@
     <PackageReference Include="StyleCop.Analyzers" PrivateAssets="all" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)stylecop.json" Link="stylecop.json" />
   </ItemGroup>
-  <!-- Every src/ project's internals are tested from the one test project. -->
-  <ItemGroup Condition="$(MSBuildProjectDirectory.Replace('\', '/').Contains('/src/'))">
+  <!-- Every other project's internals are tested from the one test project. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'ChefBot.Core.Tests'">
     <InternalsVisibleTo Include="ChefBot.Core.Tests" />
   </ItemGroup>
 </Project>

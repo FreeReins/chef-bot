@@ -18,4 +18,4 @@ suggestions), `JournalManager`.
 - Handles: those jobs and `RefreshIngredientNames`; for the journal, Planning's `PlanStaged`, `PlanConfirmed`,
   `MealCooked`, `MealUncooked`, `ShoppingDone` and Accounts' `MemberJoined`, `KitchenOpened`.
 
-Tests: `tests/ChefBot.Core.Tests/Recipes/`, run with `scripts/check.sh Recipes`.
+Tests: `src/ChefBot.Core.Tests/Recipes/`, run with `scripts/check.sh Recipes`.

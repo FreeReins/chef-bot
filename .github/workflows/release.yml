@@ -138,7 +138,7 @@ jobs:
           pip install -r docs/requirements.txt
           SITE_URL= zensical build --strict
       - name: Run the tests
-        run: dotnet run --project tests/${{ env.APP_NAME }}.Core.Tests
+        run: dotnet run --project src/${{ env.APP_NAME }}.Core.Tests
       - uses: actions/cache@v6
         with:
           path: artifacts/windows/work/cache

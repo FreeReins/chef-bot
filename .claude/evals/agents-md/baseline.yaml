@@ -1,6 +1,6 @@
 # The same tasks as eval.yaml, without AGENTS.md. Tasks that pass here too test something the model
 # already knows, so the AGENTS.md line behind them may be safe to cut.
-# Run with: waza run evals/agents-md/baseline.yaml -c evals/agents-md/context/without
+# Run with: waza.sh run agents-md/baseline.yaml -c agents-md/context/without
 schemaVersion: "2.0"
 name: agents-md-baseline
 scenario: ChefBot repo guidance without AGENTS.md

@@ -1,7 +1,7 @@
 # Contributing to ChefBot
 
 Thanks for helping. This page covers how the code is organized and what a change needs. The
-[developer guide](docs/developers/index.md) explains the design behind it: the layers, messaging, the planner, the
+[developer guide](../docs/developers/index.md) explains the design behind it: the layers, messaging, the planner, the
 data model and security.
 
 ## Build and test
@@ -14,9 +14,9 @@ deploy/podman/install.sh --build  # build the image and run it as a Quadlet serv
 deploy/podman/uninstall.sh        # stop and remove it again, keeping the data (--delete-data removes it)
 ```
 
-ChefBot ships as one container, running its own PostgreSQL ([the bundled database](docs/developers/building-and-releasing.md#the-bundled-database)),
+ChefBot ships as one container, running its own PostgreSQL ([the bundled database](../docs/developers/building-and-releasing.md#the-bundled-database)),
 and as a Windows installer and portable exe built by `deploy/windows/build.ps1`. A new setting that people should
-be able to change goes in `chefbot.env.example` and the [settings reference](docs/admin/settings.md); a new port
+be able to change goes in `chefbot.env.example` and the [settings reference](../docs/admin/settings.md); a new port
 goes in the unit `install.sh` writes, `deploy/compose/compose.yaml` and `deploy/windows/Package.wxs` (its firewall
 rules), with a note in the install guides under `docs/getting-started/`. Anything ChefBot writes goes under
 `Data:Root` (`CoreRegistration.StoragePath`), never in a new volume.
@@ -24,23 +24,23 @@ rules), with a note in the install guides under `docs/getting-started/`. Anythin
 To see changes as you make them, with the .NET 10 SDK and Podman installed:
 
 ```sh
-./dev.sh             # dev database in a container, app on this machine with hot reload
-./dev.sh test        # rerun the tests on every save
-./dev-fresh.sh       # like ./dev.sh, but deletes the dev database first, so setup runs again
+scripts/dev.sh        # dev database in a container, app on this machine with hot reload
+scripts/dev.sh test   # rerun the tests on every save
+scripts/dev.sh fresh  # like scripts/dev.sh, but deletes the dev database first, so setup runs again
 ```
 
 The dev copy uses its own database (`chefbot-dev-db`) and never touches an installed ChefBot. It runs on
 <http://localhost:8080> and <https://localhost:8443> with its own self-signed certificate, or on 5080 and 5443
 when those ports are taken. The web page also runs on <http://localhost:5173>, where it reloads as you save;
-use that address while working on the page. `./dev.sh help` lists the other commands. After changing
+use that address while working on the page. `scripts/dev.sh help` lists the other commands. After changing
 an entity, add a migration (see "Database changes"); the dev copy applies it when it next starts.
 
 With the .NET 10 SDK installed you can also work directly:
 
 ```sh
-dotnet build ChefBot.slnx
-dotnet run --project tests/ChefBot.Core.Tests     # TUnit tests are an executable
-dotnet test --solution ChefBot.slnx               # the same tests through dotnet test
+dotnet build src/ChefBot.slnx
+dotnet run --project src/ChefBot.Core.Tests         # TUnit tests are an executable
+(cd src && dotnet test --solution ChefBot.slnx)  # the same tests through dotnet test; it reads src/global.json
 ```
 
 ## Where things go
@@ -74,7 +74,7 @@ ChefBot.Contracts, ChefBot.Utilities
 | `ChefBot.Web` | The web page: Svelte 5 components built with Vite into `ChefBot.Web/dist`, which `ChefBot.Api` serves | |
 
 Each project exposes one `public static Add<Project>(this IServiceCollection)` in `<Project>Registration.cs`, and
-`Directory.Build.props` lets the test project see every project's internals.
+`src/Directory.Build.props` lets the test project see every project's internals.
 
 Inside a subsystem project:
 
@@ -153,7 +153,7 @@ Rules of thumb:
   `RecipesRegistration.cs`; `TransformationEngine` picks it by file name ending and the web page's file picker
   lists it automatically.
 - Recipe web pages are pluggable the same way. `SchemaOrgPage` reads any site from its schema.org data; a site
-  that needs more gets its own `IRecipePageReader` (see [Adding a recipe site](docs/developers/adding-a-recipe-site.md)). Pages
+  that needs more gets its own `IRecipePageReader` (see [Adding a recipe site](../docs/developers/adding-a-recipe-site.md)). Pages
   and photos are downloaded through clients set up with `OnlyToPublicWeb()` (`PublicWebExtensions`, `ChefBot.ResourceAccess`), which refuses private network
   addresses, so a link can't reach the database or the home network. Keep any new download of an address someone
   else chose on it.
@@ -166,11 +166,11 @@ Rules of thumb:
 
 ## Adding a recipe site
 
-See [Adding a recipe site](docs/developers/adding-a-recipe-site.md) in the developer guide.
+See [Adding a recipe site](../docs/developers/adding-a-recipe-site.md) in the developer guide.
 
 ## Tests
 
-Tests use [TUnit](https://tunit.dev), in one project, `tests/ChefBot.Core.Tests/`, with a folder per subsystem
+Tests use [TUnit](https://tunit.dev), in one project, `src/ChefBot.Core.Tests/`, with a folder per subsystem
 (`Planning/`, `Recipes/`, `Accounts/`, `Operations/`), `Shared/` for the architecture, schema and other
 cross-cutting checks, `Fakes/` and `Support/` (`TestCore`, `TestData`). New logic needs tests beside the existing
 ones for its subsystem; `scripts/check.sh Planning` runs one folder.
@@ -180,7 +180,7 @@ Assertions are awaited: `await Assert.That(actual).IsEqualTo(expected);`.
 - Managers are tested with the in-memory accessors (`FakeRecipes`, `FakePlans`, ..., `NoBackups`), wired up by
   `TestCore` (`new TestCore().PlanManager()`). They hand out copies the way the real ones do, and
   `FakeMessages` records what was published.
-- The test project can see every project's internal types (`InternalsVisibleTo`, from `Directory.Build.props`).
+- The test project can see every project's internal types (`InternalsVisibleTo`, from `src/Directory.Build.props`).
 
 ## Database changes
 
@@ -194,14 +194,15 @@ gets only the newer migrations.
 After changing an entity:
 
 ```sh
-dotnet tool restore            # once: dotnet-ef, pinned in dotnet-tools.json
-dotnet ef migrations add <WhatChanged> --project src/ChefBot.ResourceAccess --output-dir Persistence/Migrations
+cd src                         # dotnet-tools.json, which pins dotnet-ef, is here
+dotnet tool restore            # once
+dotnet ef migrations add <WhatChanged> --project ChefBot.ResourceAccess --output-dir Persistence/Migrations
 ```
 
 Then change the new migration class from `public` to `internal` (`ArchitectureTests` checks it). Read its `Up`
 before committing. `MigrationTests` fails while the model has changes no migration covers. Never edit, rename or
 delete a migration that has been released: fix it with a new one. The generated files are left out of the analyzers
-(`.editorconfig`) and of `FileSizeTests`.
+(`src/.editorconfig`) and of `FileSizeTests`.
 
 ## Code made at build time
 
@@ -236,7 +237,7 @@ folder isn't in git, and the image build writes it from the source. To run a Rel
 ```sh
 rm -rf src/ChefBot.Api/Internal/Generated           # codegen write never deletes files for removed endpoints
 dotnet run --project src/ChefBot.Api -- codegen write   # starts the app far enough to write the code; no database needed
-dotnet build ChefBot.slnx -c Release
+dotnet build src/ChefBot.slnx -c Release
 ```
 
 If a Release build is missing the code for an endpoint or handler, it stops at startup with an error that names
@@ -245,7 +246,7 @@ it. Run the commands above again to fix it.
 ## The web page
 
 `src/ChefBot.Web` is a [Svelte 5](https://svelte.dev) page, written in plain JavaScript and built with Vite.
-Node is only needed to build it: `./dev.sh` and the image build use Node from a container when this machine
+Node is only needed to build it: `scripts/dev.sh` and the image build use Node from a container when this machine
 has none.
 
 - `src/lib/state.svelte.js` holds everything the page shows (`app`), with `run()`, toasts and the confirmation
@@ -275,20 +276,20 @@ has none.
   the save, checks it can be sent, and saves anything waiting when the section closes; `components/SaveStatus.svelte`
   says how it went. Forms that send something once, such as signing in or adding an item, keep their button and
   wrap the work in `pending(event, ...)` from `lib/pending.js`, so a second click doesn't send it again.
-- `./dev.sh web` builds the page once into `src/ChefBot.Web/dist`, which is build output and not in git.
+- `scripts/dev.sh web` builds the page once into `src/ChefBot.Web/dist`, which is build output and not in git.
   Use it before a plain `dotnet run`, and to check that the page still builds. Run from the source tree, the API
   serves the page from that folder; the image copies it into the app's `wwwroot` (`WebPage.cs` in `ChefBot.Api`).
   The page's files are compressed with Brotli or gzip; API answers aren't.
 
 ### Accessibility tests
 
-`./dev.sh web-test` checks every screen of the page with [axe](https://github.com/dequelabs/axe-core) (WCAG 2.2
+`scripts/dev.sh web-test` checks every screen of the page with [axe](https://github.com/dequelabs/axe-core) (WCAG 2.2
 A and AA, plus axe's best practices) in real Chromium, in light mode, dark mode and at phone width, and tests
 the keyboard behaviour axe can't see. It takes about a minute and a half, prints a dot per test, and exits.
-Arguments go to `playwright test`: `./dev.sh web-test --project desktop-dark -g schedule`, or `--reporter=list` to
+Arguments go to `playwright test`: `scripts/dev.sh web-test --project desktop-dark -g schedule`, or `--reporter=list` to
 see each test's name.
 
-`./dev.sh web-shot /history` screenshots one address of the page, answered from the same stubs, in each project
+`scripts/dev.sh web-shot /history` screenshots one address of the page, answered from the same stubs, in each project
 into `src/ChefBot.Web/shots/` (`tests/screenshot.spec.js`, which normal runs skip).
 
 - The tests are in `src/ChefBot.Web/tests/`: `a11y.spec.js` has one row per screen or state in `VIEWS`, and
@@ -350,13 +351,13 @@ One-time setup on GitHub (the same in every repo using these workflows):
 
 User and developer documentation lives in `docs/` as Markdown, and is published to the
 [documentation site](https://freereins.github.io/chef-bot/) and built into the image at `/help`. A
-change people will notice needs a docs change in the same pull request. [docs/AGENTS.md](docs/AGENTS.md) has the
+change people will notice needs a docs change in the same pull request. [docs/AGENTS.md](../docs/AGENTS.md) has the
 writing rules and says which page covers what.
 
-`./dev.sh links` checks the links in every Markdown file with [lychee](https://lychee.cli.rs/): first the links and
+`scripts/dev.sh links` checks the links in every Markdown file with [lychee](https://lychee.cli.rs/): first the links and
 anchors inside the repository, as pull requests do, then outside links too, as the weekly check does. It uses this
 machine's `lychee` (`brew install lychee`) when there is one, otherwise a lychee container. Its settings are in
-`lychee.toml`, which the Links workflow reads too.
+`.github/lychee.toml`, which the Links workflow reads too.
 
 ## Style
 
@@ -364,7 +365,7 @@ machine's `lychee` (`brew install lychee`) when there is one, otherwise a lychee
 - One top-level type per file, named after the type: `PlanStatus.cs` holds `PlanStatus`, `IPlanAccess.cs` holds
   `IPlanAccess`. This goes for small records, enums and test fakes too; nested types stay inside their parent.
   Put a comment that covers several types on each of them, or in this guide. The build enforces this:
-  `.editorconfig` makes StyleCop's SA1402 (one type per file) and SA1649 (file name matches the type) errors.
+  `src/.editorconfig` makes StyleCop's SA1402 (one type per file) and SA1649 (file name matches the type) errors.
 - Public types get an XML summary that says what they are for, not how they work.
 - A ternary (`a ? b : c`) picks between plain values. When a branch would `await`, return a `Task`, take a lambda
   or chain several calls, write an `if` with an early return, or set a local first: `Cookbook? cookbook = null;

@@ -30,7 +30,7 @@
     "allow": [
       "Bash(scripts/check.sh:*)",
       "Bash(dotnet build:*)",
-      "Bash(dotnet run --project tests/ChefBot.Core.Tests:*)",
+      "Bash(dotnet run --project src/ChefBot.Core.Tests:*)",
       "Bash(dotnet format:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",

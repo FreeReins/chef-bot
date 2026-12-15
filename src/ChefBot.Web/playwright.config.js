@@ -1,5 +1,5 @@
 // Accessibility tests for the web page: real Chromium, with the API answered from tests/fixtures.js, so no ChefBot
-// or database is needed. Run with ./dev.sh web-test, which uses the Playwright container (see CONTRIBUTING.md).
+// or database is needed. Run with scripts/dev.sh web-test, which uses the Playwright container (see CONTRIBUTING.md).
 // The page is a production build, served by `vite preview`: each test opens a few bundled files, where Vite's dev
 // server would send hundreds of separate modules (every icon is one) to every page. It is built into
 // node_modules/.cache, so dist/ is left alone.
@@ -7,7 +7,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const port = 4173;
 const outDir = 'node_modules/.cache/playwright-web';
-/** Set by ./dev.sh web-shot: the address to screenshot. Then only tests/screenshot.spec.js runs. */
+/** Set by scripts/dev.sh web-shot: the address to screenshot. Then only tests/screenshot.spec.js runs. */
 const shooting = Boolean(process.env.SHOT_PATH);
 
 export default defineConfig({
@@ -18,7 +18,7 @@ export default defineConfig({
   // runs in a single worker, and a11y.spec.js's hundred-odd rows queue up behind each other.
   fullyParallel: true,
   // Playwright's default is half the cores. A test mostly waits on its own browser, so a CI runner (CI=1, also set
-  // by ./dev.sh web-test) uses all of them.
+  // by scripts/dev.sh web-test) uses all of them.
   workers: process.env.CI ? '100%' : undefined,
   // A dot per test in the container (CI=1), so a full run prints a few lines; pass --reporter=list to see each test.
   reporter: process.env.CI ? 'dot' : 'list',

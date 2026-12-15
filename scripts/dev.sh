@@ -2,29 +2,29 @@
 # Local development: ChefBot runs on this machine with hot reload, against a throwaway PostgreSQL container.
 # Needs the .NET 10 SDK and Podman. The web page uses Node if this machine has it, otherwise Node in a container.
 #
-#   ./dev.sh          start the dev database if needed, then run the app with dotnet watch and the web page
-#                     with live reload (Vite)
-#   ./dev.sh web      build the web page once into src/ChefBot.Web/dist, for a plain `dotnet run`
-#   ./dev.sh web-test run the web page's accessibility tests in a Playwright container, then exit; arguments go
-#                     to `playwright test`, for example ./dev.sh web-test --project desktop-dark
-#   ./dev.sh web-shot /history
-#                     screenshot an address of the web page, answered from the test stubs, in each test project
-#                     (light, dark, phone) into src/ChefBot.Web/shots/, then exit
-#   ./dev.sh test     run the tests again on every save
-#   ./dev.sh links    check the links in every Markdown file, first inside the repository (as pull requests do),
-#                     then outside links too (as the weekly check does), then exit
-#   ./dev.sh db       start the dev database only
-#   ./dev.sh psql     open a SQL prompt on the dev database
-#   ./dev.sh stop     stop the dev database
-#   ./dev.sh reset    delete the dev database, sign-in keys and backups, for example after changing an entity
-#   ./dev.sh fresh    reset, then run the app: the setup wizard runs again (same as ./dev-fresh.sh)
+#   scripts/dev.sh          start the dev database if needed, then run the app with dotnet watch and the web page
+#                           with live reload (Vite)
+#   scripts/dev.sh web      build the web page once into src/ChefBot.Web/dist, for a plain `dotnet run`
+#   scripts/dev.sh web-test run the web page's accessibility tests in a Playwright container, then exit; arguments go
+#                           to `playwright test`, for example scripts/dev.sh web-test --project desktop-dark
+#   scripts/dev.sh web-shot /history
+#                           screenshot an address of the web page, answered from the test stubs, in each test project
+#                           (light, dark, phone) into src/ChefBot.Web/shots/, then exit
+#   scripts/dev.sh test     run the tests again on every save
+#   scripts/dev.sh links    check the links in every Markdown file, first inside the repository (as pull requests do),
+#                           then outside links too (as the weekly check does), then exit
+#   scripts/dev.sh db       start the dev database only
+#   scripts/dev.sh psql     open a SQL prompt on the dev database
+#   scripts/dev.sh stop     stop the dev database
+#   scripts/dev.sh reset    delete the dev database, sign-in keys and backups, for example after changing an entity
+#   scripts/dev.sh fresh    reset, then run the app: the setup wizard runs again
 #
 # An installed ChefBot runs its own PostgreSQL inside its one container. The dev copy uses this separate dev
 # database instead (Database__Mode=External). For a plain `dotnet run` while it is running, set the two variables
-# ./dev.sh db prints.
+# scripts/dev.sh db prints.
 set -euo pipefail
 
-cd "$(dirname "${BASH_SOURCE[0]}")"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 container=chefbot-dev-db
 volume=chefbot-dev-db
@@ -129,12 +129,12 @@ web_test() {
         sh -c 'npm install --no-audit --no-fund --loglevel=error && exec npx playwright test "$@"' web-test "$@"
 }
 
-# Runs lychee with lychee.toml: this machine's when there is one, otherwise in a container.
+# Runs lychee with .github/lychee.toml: this machine's when there is one, otherwise in a container.
 run_lychee() {
     if command -v lychee >/dev/null 2>&1; then
-        lychee --config lychee.toml --include-fragments "$@"
+        lychee --config .github/lychee.toml --include-fragments "$@"
     else
-        podman run --rm --init --volume "$PWD:/input:z" --workdir /input "$lychee_image" --config lychee.toml --include-fragments "$@"
+        podman run --rm --init --volume "$PWD:/input:z" --workdir /input "$lychee_image" --config .github/lychee.toml --include-fragments "$@"
     fi
 }
 
@@ -142,12 +142,12 @@ run_lychee() {
 check_links() {
     local failed=0
     echo "Checking links inside the repository..."
-    run_lychee --offline './**/*.md' || failed=1
+    run_lychee --offline './**/*.md' './.github/*.md' || failed=1
     echo
     echo "Checking outside links too..."
-    run_lychee './**/*.md' || failed=1
+    run_lychee './**/*.md' './.github/*.md' || failed=1
     if ((failed)); then
-        echo "Some links are broken: fix the ones listed above, then run ./dev.sh links again." >&2
+        echo "Some links are broken: fix the ones listed above, then run scripts/dev.sh links again." >&2
         exit 1
     fi
     echo "Every link works."
@@ -174,7 +174,7 @@ run_app() {
     echo "Edit the web page at http://localhost:$web_port: it reloads as you save files in $web."
     echo "ChefBot will be at http://localhost:$http_port and https://localhost:$https_port"
     # HTTPS works like an installed ChefBot: a self-signed certificate, kept with the dev copy's other keys, so
-    # the HTTPS settings and the setup wizard's HTTPS step can be tried out. ./dev.sh reset deletes it.
+    # the HTTPS settings and the setup wizard's HTTPS step can be tried out. scripts/dev.sh reset deletes it.
     # Development turns on hot reload's browser refresh. The schedule is off so the dev copy never stages plans
     # on its own, and edits that hot reload can't apply restart the app instead of asking.
     ASPNETCORE_ENVIRONMENT=Development \
@@ -218,14 +218,14 @@ case "${1:-run}" in
         ;;
     web-shot)
         if [[ -z "${2:-}" ]]; then
-            echo "Say which address to screenshot, for example: ./dev.sh web-shot /history" >&2
+            echo "Say which address to screenshot, for example: scripts/dev.sh web-shot /history" >&2
             exit 1
         fi
         SHOT_PATH="$2" web_test --reporter=line "${@:3}"
         echo "Screenshots are in $web/shots/."
         ;;
     test)
-        exec dotnet watch --project tests/ChefBot.Core.Tests run
+        exec dotnet watch --project src/ChefBot.Core.Tests run
         ;;
     links)
         check_links
@@ -248,7 +248,7 @@ case "${1:-run}" in
         ;;
     reset)
         reset_all
-        echo "The next ./dev.sh creates an empty database and the setup wizard runs again."
+        echo "The next scripts/dev.sh creates an empty database and the setup wizard runs again."
         ;;
     fresh)
         reset_all

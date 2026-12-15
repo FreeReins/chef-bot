@@ -114,5 +114,5 @@ Reload the page. If it still looks wrong, clear the site's data in the browser, 
 
 ## "The web page hasn't been built yet"
 
-You're running ChefBot from source without building the page. Build it once with `./dev.sh web`. The container image
+You're running ChefBot from source without building the page. Build it once with `scripts/dev.sh web`. The container image
 always includes it.

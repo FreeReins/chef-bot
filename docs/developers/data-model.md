@@ -36,7 +36,7 @@ message bus starts (`DatabaseUpgrade`). The first, `Baseline`, is the schema as 
 being at `Baseline` and then gets only the migrations after it. A fresh database gets them all.
 
 A change to an entity needs a new migration; `MigrationTests` fails until there is one. See
-[Database changes](https://github.com/FreeReins/chef-bot/blob/main/CONTRIBUTING.md#database-changes).
+[Database changes](https://github.com/FreeReins/chef-bot/blob/main/.github/CONTRIBUTING.md#database-changes).
 
 ## Backups
 
