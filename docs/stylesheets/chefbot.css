@@ -1,0 +1,108 @@
+/* ChefBot's look for the documentation site, over Zensical's modern theme. The colours are the app's own
+   (src/ChefBot.Web/src/styles.css), so /help feels like part of ChefBot: change them there first, then here.
+   Only the home page is decorated; every other page just gets the colours and a noodle under its title. */
+
+/* Colours */
+:root {
+  --cb-noodle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 12' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 6 C 6 1, 6 1, 12 6 S 18 11, 24 6'/%3E%3C/svg%3E");
+}
+[data-md-color-scheme="default"] {
+  --cb-panel: #ffffff; --cb-line: #dfe4de; --cb-muted: #5d6963; --cb-tint: #e2efe7; --cb-strand: #e2b35a;
+  --cb-plan: #2f6b4f; --cb-shopping: #2563a8; --cb-pantry: #a35f08; --cb-recipes: #b4532a; --cb-people: #7048b0;
+  --cb-settings: #556675; --cb-history: #b0352b;
+  --cb-mark: #a84d26; --cb-shadow: rgb(29 36 32 / .12);
+  --md-default-fg-color: #1d2420; --md-default-fg-color--light: #5d6963;
+  --md-default-bg-color: #f6f7f4; --md-default-bg-color--light: rgb(246 247 244 / .85);
+  --md-code-bg-color: #eff3ee; --md-code-fg-color: #1d2420;
+}
+[data-md-color-scheme="slate"] {
+  --cb-panel: #1c2220; --cb-line: #2d3632; --cb-muted: #9aa7a0; --cb-tint: #1e3329; --cb-strand: #b8893a;
+  --cb-plan: #7fc8a3; --cb-shopping: #8cb8ee; --cb-pantry: #e5a04c; --cb-recipes: #f0a27a; --cb-people: #b9a0ec;
+  --cb-settings: #a3b2bf; --cb-history: #f2958a;
+  --cb-mark: #f0a27a; --cb-shadow: rgb(0 0 0 / .45);
+  --md-default-fg-color: #e7ece8; --md-default-fg-color--light: #9aa7a0;
+  --md-default-bg-color: #141816; --md-default-bg-color--light: rgb(20 24 22 / .85);
+  --md-code-bg-color: #252d2a; --md-code-fg-color: #e7ece8;
+}
+[data-md-color-scheme][data-md-color-primary="custom"] {
+  --md-primary-fg-color: var(--cb-plan); --md-primary-fg-color--light: var(--cb-plan);
+  --md-primary-fg-color--dark: var(--cb-plan); --md-primary-bg-color: #ffffff; --md-typeset-a-color: var(--cb-plan);
+}
+[data-md-color-scheme="slate"][data-md-color-primary="custom"] { --md-primary-bg-color: #10201a; }
+[data-md-color-scheme][data-md-color-accent="custom"] {
+  --md-accent-fg-color: var(--cb-plan); --md-accent-fg-color--transparent: var(--cb-tint);
+  --md-accent-bg-color: var(--cb-panel);
+}
+
+/* The hat in the header sits on a warm tile, as in the app. */
+.md-header__button.md-logo svg {
+  box-sizing: content-box; padding: .25rem; border-radius: .4rem; color: var(--cb-mark);
+  background: color-mix(in srgb, var(--cb-mark) 13%, transparent);
+}
+.md-tabs__item--active { border-bottom: .1rem solid var(--cb-plan); }
+
+/* A short noodle under each page's title, in the colour the app gives that area. */
+.md-typeset h1 { margin-bottom: 1em; }
+.md-typeset h1::after {
+  content: ""; display: block; width: 3.6rem; height: .6rem; margin-top: .4rem; background: var(--cb-area, var(--cb-strand));
+  -webkit-mask: var(--cb-noodle) 0 50% / 1.2rem .6rem repeat-x; mask: var(--cb-noodle) 0 50% / 1.2rem .6rem repeat-x;
+}
+#the-weekly-routine, #plan-styles { --cb-area: var(--cb-plan); }
+#the-shopping-list { --cb-area: var(--cb-shopping); }
+#the-pantry { --cb-area: var(--cb-pantry); }
+#recipes, #cooking-mode { --cb-area: var(--cb-recipes); }
+#people-and-accounts { --cb-area: var(--cb-people); }
+#history-and-achievements { --cb-area: var(--cb-history); }
+
+/* The home page (index.md). Its parts are plain <div>s there, because GitHub shows the same file without this file. */
+.md-main__inner:has(.cb-hero) > .md-sidebar, .md-content:has(.cb-hero) .md-content__button { display: none; }
+.md-typeset .cb-hero {
+  display: grid; grid-template: auto auto 1fr / minmax(0, 5fr) minmax(0, 6fr); column-gap: 2.4rem;
+  margin: .4rem 0 2.4rem;
+}
+.md-typeset .cb-hero > * { grid-column: 1; }
+.md-typeset .cb-hero h1 { margin: 1rem 0 .8rem; font-size: 2.2rem; line-height: 1.1; text-wrap: balance; }
+.md-typeset .cb-hero h1 .headerlink { display: none; }
+.md-typeset .cb-hero h1::after { width: 7.2rem; height: .8rem; margin-top: .8rem; -webkit-mask-size: 1.6rem .8rem; mask-size: 1.6rem .8rem; }
+.md-typeset .cb-hero h1 + p { margin: 0 0 1.2rem; font-size: .95rem; line-height: 1.55; color: var(--cb-muted); }
+.md-typeset .cb-actions p { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0; font-size: 0; }
+.md-typeset .cb-actions a {
+  padding: .5rem 1rem; border: .05rem solid var(--cb-line); border-radius: .4rem; background: var(--cb-panel);
+  color: var(--md-default-fg-color); font-size: .8rem; font-weight: 600; text-decoration: none;
+}
+.md-typeset .cb-actions a:first-child { border-color: transparent; background: var(--md-primary-fg-color); color: var(--md-primary-bg-color); }
+.md-typeset .cb-actions a:hover { border-color: var(--cb-plan); background: var(--cb-tint); }
+.md-typeset .cb-actions a:first-child:hover { background: color-mix(in srgb, var(--cb-plan) 85%, var(--md-default-fg-color)); }
+.md-typeset .cb-hero > .cb-shot { grid-area: 1 / 2 / 4 / 3; }
+.md-typeset .cb-shot p { margin: 0; }
+.md-typeset .cb-shot img {
+  /* Trims the empty margins beside the app, so it shows larger. */
+  width: 100%; aspect-ratio: 7 / 5; object-fit: cover; object-position: 50% 0;
+  border: .05rem solid var(--cb-line); border-radius: .6rem; box-shadow: 0 .8rem 2.4rem var(--cb-shadow);
+}
+
+.md-typeset .cb-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .8rem; }
+.md-typeset .cb-cards > div {
+  padding: 1rem 1.1rem; border: .05rem solid var(--cb-line); border-radius: .6rem; background: var(--cb-panel);
+}
+.md-typeset .cb-cards h3 { display: flex; align-items: center; gap: .6rem; margin: 0 0 .6rem; font-size: .95rem; }
+.md-typeset .cb-cards h3::before {
+  content: ""; flex: none; width: 1.1rem; height: 1.1rem; background: var(--cb-area);
+  -webkit-mask: var(--cb-icon) center / contain no-repeat; mask: var(--cb-icon) center / contain no-repeat;
+}
+.md-typeset .cb-cards ul { margin: 0; padding: 0; list-style: none; }
+.md-typeset .cb-cards ul li { margin: 0 0 .35rem 1.7rem; line-height: 1.45; }
+.md-typeset .cb-cards a:not(:hover) { text-decoration-color: color-mix(in srgb, currentcolor 35%, transparent); }
+.cb-start { --cb-area: var(--cb-recipes); --cb-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5'/%3E%3Cpath d='M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09'/%3E%3Cpath d='M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z'/%3E%3Cpath d='M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05'/%3E%3C/svg%3E"); }
+.cb-use { --cb-area: var(--cb-plan); --cb-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v3'/%3E%3Cpath d='M16 2v3'/%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Cpath d='M3 9h18'/%3E%3Cpath d='M8 13h.01'/%3E%3Cpath d='M12 13h.01'/%3E%3Cpath d='M16 13h.01'/%3E%3Cpath d='M8 17h.01'/%3E%3Cpath d='M12 17h.01'/%3E%3Cpath d='M16 17h.01'/%3E%3C/svg%3E"); }
+.cb-run { --cb-area: var(--cb-people); --cb-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='20' height='8' x='2' y='2' rx='2'/%3E%3Crect width='20' height='8' x='2' y='14' rx='2'/%3E%3Cpath d='M6 6h.01'/%3E%3Cpath d='M6 18h.01'/%3E%3C/svg%3E"); }
+.cb-fix { --cb-area: var(--cb-pantry); --cb-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='m4.93 4.93 4.24 4.24'/%3E%3Cpath d='m14.83 9.17 4.24-4.24'/%3E%3Cpath d='m14.83 14.83 4.24 4.24'/%3E%3Cpath d='m9.17 14.83-4.24 4.24'/%3E%3C/svg%3E"); }
+.cb-build { --cb-area: var(--cb-shopping); --cb-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m16 18 6-6-6-6'/%3E%3Cpath d='m8 6-6 6 6 6'/%3E%3C/svg%3E"); }
+.cb-lookup { --cb-area: var(--cb-settings); --cb-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v16'/%3E%3Cpath d='M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z'/%3E%3C/svg%3E"); }
+
+@media screen and (max-width: 59.984375em) {
+  .md-typeset .cb-hero { display: block; }
+  .md-typeset .cb-hero h1 { margin-top: 0; font-size: 1.8rem; }
+  .md-typeset .cb-shot { margin-top: 1.6rem; }
+}
+@media print { .md-typeset h1::after { display: none; } }

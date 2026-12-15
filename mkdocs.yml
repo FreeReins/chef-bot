@@ -25,21 +25,21 @@ theme:
   # No Google Fonts: the site must work with no internet when served by ChefBot at /help.
   font: false
   icon:
-    logo: material/chef-hat
+    logo: lucide/chef-hat
     repo: fontawesome/brands/github
   favicon: images/favicon.svg
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: green
-      accent: deep orange
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-night
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: green
-      accent: deep orange
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-sunny
         name: Switch to light mode
@@ -54,6 +54,10 @@ theme:
     - content.code.copy
     - content.action.edit
     - toc.follow
+
+# ChefBot's colours and the home page's layout.
+extra_css:
+  - stylesheets/chefbot.css
 
 plugins:
   - search
