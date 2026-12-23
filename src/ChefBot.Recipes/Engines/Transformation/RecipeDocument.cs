@@ -8,8 +8,14 @@ namespace ChefBot.Recipes.Engines.Transformation;
 /// <param name="Title">The recipe's name.</param>
 /// <param name="Facts">"Serves 4 · Prep 20 min · Cook 10 min · Total 1 h 30 min".</param>
 /// <param name="Description">A short summary of the dish, or null.</param>
-/// <param name="Ingredients">The ingredient lines as the recipe writes them, in order.</param>
-/// <param name="Steps">The steps, in order.</param>
+/// <param name="Ingredients">
+/// The ingredient lines as the recipe writes them, in order, with each section's heading line ("Glaze:") before its
+/// first line; <see cref="Extensions.SectionLineExtensions.SectionHeading"/> tells them apart.
+/// </param>
+/// <param name="Steps">
+/// The steps, in order, with each section's heading line ("Glaze:") before its first step; see
+/// <see cref="RecipeDocumentExtensions.NumberedSteps"/>.
+/// </param>
 /// <param name="Notes">The cook's own notes, or null.</param>
 /// <param name="YieldText">What it makes, such as "8 tacos", or null.</param>
 /// <param name="Author">Who wrote it, or null.</param>

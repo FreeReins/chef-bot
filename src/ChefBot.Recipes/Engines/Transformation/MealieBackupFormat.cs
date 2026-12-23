@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using ChefBot.Contracts;
 using ChefBot.Recipes.Engines.Contracts;
+using ChefBot.Recipes.Extensions;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;
 
@@ -94,8 +95,7 @@ internal sealed class MealieBackupFormat : IRecipeArchiveFormat
             var name = recipe.Property("name").Text()?.Trim();
             var lines = ingredients[id]
                 .OrderBy(row => row.Property("position").PositiveAmount() ?? 0m)
-                .Select(row => Line(row, foods, units))
-                .OfType<string>()
+                .SelectMany(row => Lines(row, foods, units))
                 .ToList();
             if (string.IsNullOrEmpty(name) || lines.Count == 0) continue;
 
@@ -134,8 +134,26 @@ internal sealed class MealieBackupFormat : IRecipeArchiveFormat
     }
 
     /// <summary>
+    /// One ingredient row as lines of text: the heading of the section it starts ("Glaze:"), when Mealie gives it a
+    /// title that reads as one, then its line. A row with only a title is only a heading; a title that wouldn't read
+    /// as a heading (long, or starting with a number) is left out, so it never becomes an ingredient.
+    /// </summary>
+    private static IEnumerable<string> Lines(JsonElement row, IReadOnlyDictionary<string, string> foods, IReadOnlyDictionary<string, string> units)
+    {
+        if (row.Property("title").Text().Tidy()?.ToHeadingLine() is { } heading && heading.SectionHeading() is not null)
+        {
+            yield return heading;
+        }
+
+        if (Line(row, foods, units) is { } line)
+        {
+            yield return line;
+        }
+    }
+
+    /// <summary>
     /// One ingredient as a line of text. Mealie keeps unparsed lines in <c>note</c>; parsed ones have a food, an
-    /// amount and a unit. Section headings have only a title and are left out.
+    /// amount and a unit.
     /// </summary>
     private static string? Line(JsonElement row, IReadOnlyDictionary<string, string> foods, IReadOnlyDictionary<string, string> units)
     {

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ChefBot.Contracts;
+using ChefBot.Recipes.Extensions;
 using ChefBot.Utilities;
 
 namespace ChefBot.Recipes.Engines.Transformation;
@@ -74,7 +75,8 @@ internal static partial class JsonElementExtensions
     /// <summary>
     /// Lines of text from a string (one per line, with wrapped lines joined: see
     /// <see cref="StepTextExtensions.StepLines"/>), an array, or objects carrying <c>text</c> or <c>name</c>. Nested
-    /// lists, such as schema.org's HowToSection <c>itemListElement</c>, are flattened. Blank lines are dropped.
+    /// lists, such as schema.org's HowToSection <c>itemListElement</c>, are flattened, each section's name first as a
+    /// heading line ("Glaze:"). Blank lines are dropped.
     /// </summary>
     public static List<string> TextList(this JsonElement? value) => Lines(value).Select(line => line.Trim()).Where(line => line.Length > 0).ToList();
 
@@ -116,10 +118,16 @@ internal static partial class JsonElementExtensions
     {
         { ValueKind: JsonValueKind.String } text => (text.GetString() ?? string.Empty).StepLines(),
         { ValueKind: JsonValueKind.Array } list => list.EnumerateArray().SelectMany(item => Lines(item)),
-        { ValueKind: JsonValueKind.Object } item when item.Property("itemListElement") is { } inner => Lines(inner),
+        { ValueKind: JsonValueKind.Object } item when item.Property("itemListElement") is { } inner => SectionHeading(item) is { } heading
+            ? Lines(inner).Prepend(heading)
+            : Lines(inner),
         { ValueKind: JsonValueKind.Object } item => Lines(item.Property("text") ?? item.Property("name")),
         _ => [],
     };
+
+    /// <summary>A HowToSection's name as a heading line ("Glaze:"), or null when it has none that reads as one.</summary>
+    private static string? SectionHeading(JsonElement section) =>
+        section.Property("name").Text().Tidy()?.ToHeadingLine() is { } heading && heading.SectionHeading() is not null ? heading : null;
 
     [GeneratedRegex(@"^\d+(\.\d+)?\s*(servings?|portions?|people|persons?|serves)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex OnlyServings();

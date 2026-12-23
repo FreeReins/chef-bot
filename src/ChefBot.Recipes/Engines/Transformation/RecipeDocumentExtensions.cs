@@ -1,4 +1,5 @@
 using System.Globalization;
+using ChefBot.Recipes.Extensions;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Recipes.Engines.Transformation;
@@ -21,16 +22,36 @@ internal static class RecipeDocumentExtensions
             recipe.Name.Trim(),
             string.Join(" · ", facts),
             Tidy(recipe.Description),
-            recipe.Ingredients.OrderBy(line => line.Position)
-                .Select(line => string.IsNullOrWhiteSpace(line.Text) ? line.DisplayName.Trim() : line.Text.Trim())
-                .Where(line => line.Length > 0)
-                .ToList(),
+            IngredientLines(recipe),
             recipe.Instructions.Select(step => step.Trim()).Where(step => step.Length > 0).ToList(),
             Tidy(recipe.Notes),
             Tidy(recipe.YieldText),
             Tidy(recipe.Author),
             Tidy(recipe.SourceUrl),
             recipe.Tags.Select(tag => tag.Trim()).Where(tag => tag.Length > 0).ToList());
+    }
+
+    /// <summary>The ingredient lines, each section's heading ("Glaze:") before its first line.</summary>
+    private static List<string> IngredientLines(Recipe recipe) =>
+        recipe.Ingredients.OrderBy(line => line.Position)
+            .Select(line => (line.Section, Text: string.IsNullOrWhiteSpace(line.Text) ? line.DisplayName.Trim() : line.Text.Trim()))
+            .Where(line => line.Text.Length > 0)
+            .WithHeadings();
+
+    /// <summary>The bullet before an ingredient line, or none before a section's heading ("Glaze:").</summary>
+    public static string IngredientMarker(this string line) => line.SectionHeading() is null ? "•" : string.Empty;
+
+    /// <summary>
+    /// The steps with their numbers, counted on across sections as recipe pages number them. A section's heading line
+    /// ("Glaze:") has no number.
+    /// </summary>
+    public static IEnumerable<(string Line, int? Number)> NumberedSteps(this RecipeDocument recipe)
+    {
+        var number = 0;
+        foreach (var step in recipe.Steps)
+        {
+            yield return step.SectionHeading() is null ? (step, ++number) : (step, null);
+        }
     }
 
     /// <summary>Minutes in words, as the web page shows them: "1 h 30 min", "2 h", "45 min".</summary>

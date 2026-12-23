@@ -5,7 +5,7 @@ with a link to one of its recipes.
 
 `SchemaOrgPage` reads the JSON-LD or microdata most recipe sites include for search engines, so most sites need
 nothing. Add a reader when a site's data is missing or wrong: ingredients run together, the servings are
-missing, or the recipe is only in the HTML.
+missing, the ingredients' sections (a cake and its frosting) are only in the HTML, or the recipe is only in the HTML.
 
 1. Save the page in `src/ChefBot.Core.Tests/Pages/<site>.html`, trimmed to the parts the reader looks at:
    the JSON-LD script and the HTML around the recipe. Leave out the site's own text, photos and scripts.
@@ -16,6 +16,9 @@ missing, or the recipe is only in the HTML.
    - `Read` gets an AngleSharp `IDocument`. Start from `SchemaRecipe.FromPage(page)` and fix only what the
      site gets wrong, with `recipe with { ... }` and `page.QuerySelectorAll(...)`. Pass text taken from the
      HTML through `SchemaRecipe.PageText`. Return null when there is no recipe, so the person is told so.
+   - Give sections as heading lines among the ingredients or steps, such as `"Frosting:"`, before each section's
+     first line. `BonAppetitPage` does this for ingredients, and keeps the schema.org lines when the page's list
+     doesn't line up with them. Steps in a schema.org `HowToSection` already get its name as their heading.
    - It is a reader, not an engine: take `SchemaRecipe` in the constructor and nothing else.
 3. Register it in `src/ChefBot.Recipes/RecipesRegistration.cs` before `SchemaOrgPage`.
 4. Add a test in `src/ChefBot.Core.Tests/Recipes/WebRecipeTests.cs` that reads the saved page and checks the fields the reader fixes.

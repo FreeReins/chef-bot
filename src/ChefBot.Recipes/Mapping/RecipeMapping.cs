@@ -34,7 +34,7 @@ internal static class RecipeMapping
             recipe.Servings,
             ingredients.Select(Written).ToList(),
             recipe.Description,
-            [.. recipe.Instructions],
+            recipe.Instructions.WithoutHeadings(),
             recipe.PrepMinutes,
             recipe.CookMinutes,
             recipe.TotalMinutes,
@@ -50,7 +50,7 @@ internal static class RecipeMapping
                 .ToList(),
             ingredients
                 .Select(ingredient => new RecipeIngredientResponse(
-                    Written(ingredient), ingredient.Quantity, ingredient.Unit, ingredient.DisplayName, ingredient.Note))
+                    Written(ingredient), ingredient.Quantity, ingredient.Unit, ingredient.DisplayName, ingredient.Note, ingredient.Section))
                 .ToList(),
             recipe.Instructions.ReadSteps(ingredients.Select(ingredient => ingredient.DisplayName).ToList()),
             favouredBy,

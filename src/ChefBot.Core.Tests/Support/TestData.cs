@@ -5,6 +5,7 @@ using ChefBot.Planning.Engines.Contracts;
 using ChefBot.Planning.Extensions;
 using ChefBot.Recipes.Engines;
 using ChefBot.Recipes.Engines.Transformation;
+using ChefBot.Recipes.Engines.Transformation.Sites;
 using ChefBot.ResourceAccess.Contracts.Messages;
 using ChefBot.Utilities;
 
@@ -54,7 +55,7 @@ internal static class TestData
     // Registered in the same order as CoreRegistration: the specific Mealie backup before general JSON, and site
     // readers before the one for any site.
     public static readonly TransformationEngine Transformation =
-        new(Catalog, [new MealieBackupFormat(), new JsonRecipeFormat(Schema)], [new SchemaOrgPage(Schema)]);
+        new(Catalog, [new MealieBackupFormat(), new JsonRecipeFormat(Schema)], [new BonAppetitPage(Schema), new SchemaOrgPage(Schema)]);
 
     public static readonly IngredientEngine Ingredients = new(Catalog);
 

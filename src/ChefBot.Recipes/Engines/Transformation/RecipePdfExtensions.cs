@@ -236,15 +236,15 @@ internal static class RecipePdfExtensions
         layout.Heading("Ingredients");
         foreach (var line in recipe.Ingredients)
         {
-            layout.Item("•", line);
+            layout.Item(line.IngredientMarker(), line);
         }
 
         if (recipe.Steps.Count > 0)
         {
             layout.Heading("Steps");
-            for (var index = 0; index < recipe.Steps.Count; index++)
+            foreach (var (line, number) in recipe.NumberedSteps())
             {
-                layout.Item($"{index + 1}.", recipe.Steps[index], after: 4);
+                layout.Item(number is null ? string.Empty : $"{number}.", line, after: 4);
             }
         }
 

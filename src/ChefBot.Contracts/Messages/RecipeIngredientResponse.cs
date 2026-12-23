@@ -6,4 +6,7 @@ namespace ChefBot.Contracts.Messages;
 /// <param name="Unit">The unit of <paramref name="Quantity"/>, or empty.</param>
 /// <param name="Name">The food, as shown on the shopping list.</param>
 /// <param name="Note">Words the source keeps apart from the food, such as "stems removed".</param>
-public sealed record RecipeIngredientResponse(string Text, decimal? Quantity, string Unit, string Name, string? Note);
+/// <param name="Section">
+/// The part of the recipe the line belongs to, such as "Glaze", or null when the recipe doesn't split its ingredients.
+/// </param>
+public sealed record RecipeIngredientResponse(string Text, decimal? Quantity, string Unit, string Name, string? Note, string? Section = null);

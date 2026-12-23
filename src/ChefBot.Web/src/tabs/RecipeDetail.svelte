@@ -12,6 +12,7 @@
   import { duration, RECIPE_ISSUES, listWords } from '../lib/format.js';
   import { rise } from '../lib/motion.js';
   import { scaledLines, servesFrom } from '../lib/scaling.js';
+  import { gatherLines, stepSections } from '../lib/sections.js';
   import Modal from '../components/Modal.svelte';
   import FavouriteButton from '../components/FavouriteButton.svelte';
   import RecipeBadges from '../components/RecipeBadges.svelte';
@@ -229,9 +230,12 @@
       <section class="card" id="recipe-steps" tabindex="-1" aria-labelledby="recipe-steps-title">
         <h3 id="recipe-steps-title">Steps</h3>
         {#if recipe.instructions.length}
-          <ol class="steps">
-            {#each recipe.instructions as step, index (index)}<li>{step}</li>{/each}
-          </ol>
+          {#each stepSections(recipe) as run (run.items[0].index)}
+            {#if run.section}<h4 class="section">{run.section}</h4>{/if}
+            <ol class="steps" start={run.items[0].index + 1} style="counter-reset: step {run.items[0].index}">
+              {#each run.items as { item: step, index } (index)}<li>{step}</li>{/each}
+            </ol>
+          {/each}
         {:else}
           <p class="muted">No steps yet. <a href={link('edit')}>Edit the recipe</a> to add them.</p>
         {/if}
@@ -258,7 +262,7 @@
   </article>
 
   {#if app.recipeDialog === 'cook'}
-    <RecipeCook {recipe} {serves} lines={scaledLines(recipe, serves).map((line) => line.text)} onclose={close}
+    <RecipeCook {recipe} {serves} lines={scaledLines(recipe, serves).map((line) => line.text)} gather={gatherLines(recipe, serves)} onclose={close}
                 onreviewed={(answer) => reviews?.show(answer)} />
   {:else if app.recipeDialog === 'plan'}
     <RecipeAddToPlan {recipe} {serves} onclose={close} />
@@ -329,7 +333,8 @@
   section[tabindex]:focus-visible, .cook :global(section[tabindex]:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
   #recipe-steps h3 { font-size: 1.1rem; }
   #recipe-more { margin-top: 1.25rem; }
-  /* Numbered steps, each number in a round badge in the Recipes colour. */
+  .section { margin: 1rem 0 0; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  /* Numbered steps, each number in a round badge in the Recipes colour, counted on across sections. */
   .steps { list-style: none; margin: .5rem 0 0; padding: 0; counter-reset: step; }
   .steps li { counter-increment: step; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .75rem; padding: .55rem 0;
     line-height: 1.6; }

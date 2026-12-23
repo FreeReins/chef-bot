@@ -37,7 +37,7 @@ internal sealed class RecipeHealthEngine
         if (string.IsNullOrWhiteSpace(recipe.Description)) issues.Add(RecipeIssue.NoDescription);
         if (recipe.PrepMinutes is null && recipe.CookMinutes is null && recipe.TotalMinutes is null) issues.Add(RecipeIssue.NoTimes);
         if (recipe.Tags.Count == 0) issues.Add(RecipeIssue.NoTags);
-        if (StepsAreThin(recipe.Instructions)) issues.Add(RecipeIssue.ThinSteps);
+        if (StepsAreThin(recipe.Instructions.WithoutHeadings())) issues.Add(RecipeIssue.ThinSteps);
         if (LinesWithoutAmounts(recipe).Count > 0) issues.Add(RecipeIssue.MissingAmounts);
         return issues;
     }
@@ -57,6 +57,12 @@ internal sealed class RecipeHealthEngine
         var words = steps.Sum(step => step.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
         return steps.Count == 0 || words < 25 || (steps.Count == 1 && words < 40);
     }
+
+    /// <summary>
+    /// Whether the recipe's steps come in sections ("Glaze:"). New steps from a model couldn't say which section each
+    /// goes in, so such steps are never offered to be replaced.
+    /// </summary>
+    private static bool HasStepSections(Recipe recipe) => recipe.Instructions.Any(step => step.SectionHeading() is not null);
 
     /// <summary>The positions (from 0) of ingredient lines with no amount that need one.</summary>
     public List<int> LinesWithoutAmounts(Recipe recipe) =>
@@ -154,7 +160,7 @@ internal sealed class RecipeHealthEngine
                 case RecipeIssue.NoDescription: gaps.Add("a description"); break;
                 case RecipeIssue.NoTimes: gaps.Add("times"); break;
                 case RecipeIssue.NoTags: gaps.Add("tags"); break;
-                case RecipeIssue.ThinSteps: gaps.Add("clear steps (they are short or missing)"); break;
+                case RecipeIssue.ThinSteps when !HasStepSections(recipe): gaps.Add("clear steps (they are short or missing)"); break;
                 case RecipeIssue.MissingAmounts:
                     gaps.Add($"amounts on ingredient lines {string.Join(", ", LinesWithoutAmounts(recipe).Select(line => line + 1))}");
                     break;
@@ -183,7 +189,7 @@ internal sealed class RecipeHealthEngine
         }
 
         text.AppendLine("Steps:");
-        foreach (var (step, index) in recipe.Instructions.Select((step, index) => (step, index)))
+        foreach (var (step, index) in recipe.Instructions.WithoutHeadings().Select((step, index) => (step, index)))
         {
             text.AppendLine(CultureInfo.InvariantCulture, $"{index + 1}. {step}");
         }
@@ -229,9 +235,10 @@ internal sealed class RecipeHealthEngine
         }
 
         var steps = answer.AnswerLines("instructions");
-        if (StepsAreThin(recipe.Instructions) && steps.Count > 0 && !steps.SequenceEqual(recipe.Instructions))
+        var current = recipe.Instructions.WithoutHeadings();
+        if (StepsAreThin(current) && !HasStepSections(recipe) && steps.Count > 0 && !steps.SequenceEqual(current))
         {
-            changes.Add((RecipeField.Instructions, [.. recipe.Instructions], steps, null));
+            changes.Add((RecipeField.Instructions, current, steps, null));
         }
 
         var lines = recipe.IngredientLines();
@@ -265,10 +272,17 @@ internal sealed class RecipeHealthEngine
         return changes.Select((change, index) => new SuggestedChange(index + 1, change.Field, change.Current, change.Suggested, change.Line)).ToList();
     }
 
-    /// <summary>The recipe's text with the chosen changes made.</summary>
+    /// <summary>
+    /// The recipe's text with the chosen changes made. A change's line counts ingredients only, so section headings
+    /// such as "Glaze:" in the text are passed over.
+    /// </summary>
     public RecipeText Apply(RecipeText text, IEnumerable<SuggestedChange> changes)
     {
         var lines = text.Ingredients.ToList();
+        var ingredientLines = lines.Select((line, index) => (line, index))
+            .Where(item => item.line.SectionHeading() is null)
+            .Select(item => item.index)
+            .ToList();
         var added = new List<string>();
         foreach (var change in changes)
         {
@@ -282,8 +296,8 @@ internal sealed class RecipeHealthEngine
                 case RecipeField.TotalMinutes: text = text with { TotalMinutes = Parse(value) }; break;
                 case RecipeField.Tags: text = text with { Tags = [.. change.Suggested] }; break;
                 case RecipeField.Instructions: text = text with { Instructions = [.. change.Suggested] }; break;
-                case RecipeField.IngredientAmount when change.Line is int line && line < lines.Count:
-                    lines[line] = value;
+                case RecipeField.IngredientAmount when change.Line is int line && line < ingredientLines.Count:
+                    lines[ingredientLines[line]] = value;
                     break;
                 case RecipeField.NewIngredient: added.Add(value); break;
                 case RecipeField.Notes:

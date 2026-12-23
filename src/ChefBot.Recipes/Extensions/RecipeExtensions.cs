@@ -7,9 +7,20 @@ namespace ChefBot.Recipes.Extensions;
 
 internal static class RecipeExtensions
 {
-    /// <summary>The ingredient lines as written, in order.</summary>
+    /// <summary>
+    /// The ingredient lines as written, in order, one per ingredient, as reading <see cref="ToRecipeText"/> again
+    /// counts them: without section headings, and without a row saved before sections were kept whose line reads as
+    /// one ("For the glaze:"). AI suggestions number lines this way, so a suggested amount lands on its line.
+    /// </summary>
     public static List<string> IngredientLines(this Recipe recipe) =>
-        recipe.Ingredients.OrderBy(ingredient => ingredient.Position).Select(ingredient => ingredient.Text).ToList();
+        recipe.Ingredients.OrderBy(ingredient => ingredient.Position).Select(ingredient => ingredient.Text).WithoutHeadings();
+
+    /// <summary>
+    /// The ingredient lines as the recipe form takes them: each section's heading ("Glaze:") before its first line, so
+    /// reading them again gives the same sections.
+    /// </summary>
+    public static List<string> IngredientLinesWithSections(this Recipe recipe) =>
+        recipe.Ingredients.OrderBy(ingredient => ingredient.Position).Select(ingredient => (ingredient.Section, ingredient.Text)).WithHeadings();
 
     /// <summary>
     /// A fingerprint of everything suggestions are based on, so suggestions can tell when the recipe has changed since.
@@ -25,14 +36,14 @@ internal static class RecipeExtensions
                 recipe.CookMinutes?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
                 recipe.TotalMinutes?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
                 recipe.YieldText ?? string.Empty, recipe.Notes ?? string.Empty,
-                .. recipe.Tags, "\u001e", .. recipe.IngredientLines(), "\u001e", .. recipe.Instructions,
+                .. recipe.Tags, "\u001e", .. recipe.IngredientLinesWithSections(), "\u001e", .. recipe.Instructions,
             ]);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..32];
     }
 
     /// <summary>The recipe written out as text, the way the recipe form would send it.</summary>
     public static RecipeText ToRecipeText(this Recipe recipe) => new(
-        recipe.Name, recipe.Course, recipe.IngredientLines(), recipe.IsSlowCooker, recipe.Servings, recipe.Description, [.. recipe.Instructions],
+        recipe.Name, recipe.Course, recipe.IngredientLinesWithSections(), recipe.IsSlowCooker, recipe.Servings, recipe.Description, [.. recipe.Instructions],
         recipe.PrepMinutes, recipe.CookMinutes, recipe.TotalMinutes, recipe.SourceUrl, recipe.Author, recipe.YieldText, recipe.Notes, [.. recipe.Tags]);
 
     /// <summary>Whether an imported photo may be added to a recipe already in the library: only when it has none.</summary>

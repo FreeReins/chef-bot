@@ -61,7 +61,7 @@
   async function reimport() {
     open = false;
     const confirmed = await ask({ title: `Import ${recipe.name} again?`,
-      message: `ChefBot reads ${recipe.sourceUrl} again and replaces the name, servings, ingredients, and any description, steps, times, yield, author and tags the page gives, with what is there now. Changes you made to those are lost. Course, slow cooker, notes, cookbooks, favourites, reviews, history and photos stay.`,
+      message: `ChefBot reads ${recipe.sourceUrl} again and replaces the name, servings, ingredients, and any description, steps, times, yield, author and tags the page gives, with what is there now. Changes you made to those are lost. Course, slow cooker, your notes, cookbooks, favourites, reviews, history and photos you can see stay; a recipe with no photo showing yet gets the page's.`,
       confirmLabel: 'Import again' });
     if (!confirmed) return undefined;
     reimporting = true;
@@ -98,7 +98,7 @@
     {#if app.aiFeatures.recipeDetails || recipe.hasSuggestion}
       <a class="with-icon" href={link('improve')} onclick={() => (open = false)}><Sparkles size={16} />Improve with AI</a>
     {/if}
-    {#if recipe.sourceUrl}
+    {#if /^https?:\/\/\S+$/i.test(recipe.sourceUrl ?? '')}
       <button type="button" class="with-icon" onclick={pendingClick(() => reimport())}><RefreshCw size={16} />Import again</button>
     {/if}
     <hr>

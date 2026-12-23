@@ -92,3 +92,45 @@ test('the first cookbook is made from a recipe, and ticking cookbooks puts it in
 
   expect(sent).toEqual([['made', 'Weeknight'], ['added', [data.ids.tacos]], ['removed']]);
 });
+
+test('a recipe in parts shows each part under its heading, keeps them when edited and gathers the same food once', async ({ page, api }) => {
+  const line = (text, quantity, unit, name, section) => ({ text, quantity, unit, name, note: null, section });
+  const cookies = {
+    ...data.recipes().find((recipe) => recipe.id === data.ids.tacos),
+    name: 'Candy Cane Cookies', servings: 16, instructions: ['Mix and bake the cookies.', 'Stir the glaze and spread it.'],
+    stepDetails: [
+      { text: 'Mix and bake the cookies.', timers: [], headStart: null, ingredients: [0, 1], section: 'Cookies' },
+      { text: 'Stir the glaze and spread it.', timers: [], headStart: null, ingredients: [2, 3], section: 'Glaze' },
+    ],
+    ingredients: ['1 cup flour', '1/4 tsp. peppermint extract', '3 cups powdered sugar', '1/4 tsp. peppermint extract'],
+    ingredientDetails: [
+      line('1 cup flour', 1, 'cup', 'flour', 'Cookies'),
+      line('1/4 tsp. peppermint extract', 0.25, 'tsp', 'peppermint extract', 'Cookies'),
+      line('3 cups powdered sugar', 3, 'cup', 'powdered sugar', 'Glaze'),
+      line('1/4 tsp. peppermint extract', 0.25, 'tsp', 'peppermint extract', 'Glaze'),
+    ],
+  };
+  api.set({ ...library([cookies]) });
+
+  await open(page, tacos);
+  const ingredients = page.getByRole('region', { name: /^Ingredients/ });
+  await expect(ingredients.getByRole('heading', { name: 'Cookies' })).toBeVisible();
+  await expect(ingredients.getByRole('heading', { name: 'Glaze' })).toBeVisible();
+  const steps = page.getByRole('region', { name: 'Steps' });
+  await expect(steps.getByRole('heading', { name: 'Glaze' })).toBeVisible();
+  await expect(steps.getByRole('list').nth(1)).toHaveAttribute('start', '2');
+
+  await open(page, `${tacos}/edit`);
+  await expect(page.getByRole('textbox', { name: 'Ingredients, one per line' })).toHaveValue(
+    'Cookies:\n1 cup flour\n1/4 tsp. peppermint extract\nGlaze:\n3 cups powdered sugar\n1/4 tsp. peppermint extract');
+  await expect(page.getByRole('textbox', { name: 'Steps, one per line' })).toHaveValue(
+    'Cookies:\nMix and bake the cookies.\nGlaze:\nStir the glaze and spread it.');
+
+  await open(page, `${tacos}/cook`);
+  await expect(page.getByText('½ tsp. peppermint extract')).toBeVisible();
+  await expect(page.getByText('¼ tsp for Cookies · ¼ tsp for Glaze')).toBeVisible();
+  await expect(page.getByText('0 of 3 set out')).toBeVisible();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByText('Step 2 of 2 · Glaze')).toBeVisible();
+});

@@ -6,7 +6,10 @@ recipe and press **Start cooking**.
 ## What you see
 
 1. **Gather your ingredients:** everything to set out before you start, for the servings chosen on the recipe's
-   page. See [Make it for more or fewer people](recipes.md#make-it-for-more-or-fewer-people).
+   page. See [Make it for more or fewer people](recipes.md#make-it-for-more-or-fewer-people). A food used in more
+   than one part of the recipe, such as vanilla in a cake and its frosting, is listed once with the amounts added
+   up, and a line under it says how much goes in each part. In a recipe whose steps come in parts, each step's
+   page names its part next to the step number.
 2. **Before you start:** anything that takes a while and is needed later, such as preheating the oven, a pot of
    water, or an overnight marinade. ChefBot finds these in the steps for you. Steps that wait a long time are
    flagged, so you can read ahead and dinner isn't late.
