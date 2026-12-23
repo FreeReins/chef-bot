@@ -44,6 +44,7 @@ internal static class TestData
         Entry("canned tomatoes", IngredientGroup.Other, 730, aliases: ["diced tomatoes"], area: StoreArea.CannedAndDry),
         Entry("chicken broth", IngredientGroup.Other, 365, area: StoreArea.CannedAndDry),
         Entry("salt", IngredientGroup.Staple, null, staple: true),
+        Entry("water", IngredientGroup.Staple, null, staple: true, area: StoreArea.Drinks, neverBought: true),
     ]);
 
     public static readonly PlannerOptions Options = new();
@@ -147,7 +148,7 @@ internal static class TestData
     private static CatalogEntry Entry(
         string name, IngredientGroup group, int? shelfLife,
         int[]? season = null, string[]? aliases = null, bool staple = false, bool keepSpecific = false,
-        StoreArea? area = null, CatalogSize? each = null) => new()
+        StoreArea? area = null, CatalogSize? each = null, bool neverBought = false) => new()
     {
         Name = name,
         Group = group,
@@ -155,6 +156,7 @@ internal static class TestData
         SeasonMonths = season ?? [],
         Aliases = aliases ?? [],
         PantryStaple = staple,
+        NeverBought = neverBought,
         KeepSpecificName = keepSpecific,
         ListedArea = area,
         Each = each,

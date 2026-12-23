@@ -38,8 +38,7 @@ so the other half of that bag of spinach goes into Thursday's dinner, and the ch
 **Dinner is decided before the week starts.** ChefBot plans next week on Saturday morning (or whenever you like) and
 can send you a notification. Review it, swap anything, confirm.
 
-**The shopping list writes itself.** Quantities are totalled and scaled, staples and what you already have are left
-off, and the list is split between the stores you use.
+**The shopping list writes itself.** Quantities are totalled and scaled, what you already have is left off, and the list is split between the stores you use.
 
 **Plans change? So does the list.** Swap a meal mid-week and ChefBot suggests recipes that use what you have. The
 leftovers and the shopping list update to match.

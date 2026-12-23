@@ -47,12 +47,80 @@ public class ShoppingTests
     }
 
     [Test]
-    public async Task Leaves_staples_off_the_list()
+    public async Task Puts_staples_such_as_salt_on_the_list()
     {
         var draft = TestData.Shopping.BuildList(PlanOf(TestData.Stew), PantrySnapshot.Empty, []);
 
-        await Assert.That(Find(draft, "salt") is null).IsTrue();
-        await Assert.That(draft.AssumedStaples.Contains("salt")).IsTrue();
+        // A staple is bought by the jar or bottle, so it has no amount.
+        await Assert.That(Find(draft, "salt")).IsNotNull();
+        await Assert.That(Find(draft, "salt")?.Quantity).IsNull();
+        await Assert.That(Find(draft, "salt")?.Unit).IsEqualTo(string.Empty);
+    }
+
+    [Test]
+    public async Task A_staple_in_the_pantry_stays_off_the_list_until_it_runs_short()
+    {
+        var jar = TestData.PantryOf(TestData.Stocked("salt"));
+        var plenty = TestData.PantryOf(TestData.Stocked("salt", 2m, "tsp"));
+        var short_ = TestData.PantryOf(TestData.Stocked("salt", 0.25m, "tsp"));
+
+        var withJar = TestData.Shopping.BuildList(PlanOf(TestData.Stew), jar, []);
+        var withPlenty = TestData.Shopping.BuildList(PlanOf(TestData.Stew), plenty, []);
+        var withTooLittle = TestData.Shopping.BuildList(PlanOf(TestData.Stew), short_, []);
+
+        // Stock with no amount is a whole jar; a recorded amount is compared, and a shortfall lists the staple, with no amount.
+        await Assert.That(Find(withJar, "salt")).IsNull();
+        await Assert.That(Find(withPlenty, "salt")).IsNull();
+        await Assert.That(Find(withTooLittle, "salt")).IsNotNull();
+        await Assert.That(Find(withTooLittle, "salt")?.Quantity).IsNull();
+    }
+
+    [Test]
+    public async Task Pantry_stock_set_to_nothing_left_counts_as_run_out()
+    {
+        var empty = TestData.Stocked("salt", 1m, "tsp");
+        empty.Quantity = 0m;
+
+        var draft = TestData.Shopping.BuildList(PlanOf(TestData.Stew), TestData.PantryOf(empty), []);
+
+        await Assert.That(Find(draft, "salt")).IsNotNull();
+        await Assert.That(draft.CoveredByPantry.Contains("salt")).IsFalse();
+    }
+
+    [Test]
+    public async Task Cooking_uses_up_staples_recorded_with_an_amount_and_leaves_the_rest()
+    {
+        var meal = TestData.Meal(TestData.Stew, MealSlot.Dinner, TestData.Sunday, portions: 4);
+        var measured = TestData.Stocked("salt", 3m, "tsp");
+        var jar = TestData.Stocked("salt");
+
+        TestData.Shopping.DeductCooked([measured, jar], meal);
+
+        await Assert.That(measured.Quantity).IsEqualTo(2m);
+        await Assert.That(jar.Quantity).IsNull();
+    }
+
+    [Test]
+    public async Task Rebuilding_a_list_keeps_the_ids_of_items_still_to_buy()
+    {
+        var plan = PlanOf(TestData.Tacos);
+        TestData.Shopping.ApplyList(plan, TestData.Shopping.BuildList(plan, PantrySnapshot.Empty, []));
+        var before = plan.ShoppingItems.ToDictionary(item => item.Key, item => item.Id);
+
+        TestData.Shopping.ApplyList(plan, TestData.Shopping.BuildList(plan, PantrySnapshot.Empty, []));
+
+        await Assert.That(plan.ShoppingItems.ToDictionary(item => item.Key, item => item.Id)).IsEquivalentTo(before);
+    }
+
+    [Test]
+    public async Task Leaves_water_off_the_list()
+    {
+        var soup = TestData.NewRecipe("Broth", RecipeCourse.Main, false, "4 cups water", "1 tsp salt");
+
+        var draft = TestData.Shopping.BuildList(PlanOf(soup), PantrySnapshot.Empty, []);
+
+        await Assert.That(Find(draft, "water")).IsNull();
+        await Assert.That(Find(draft, "salt")).IsNotNull();
     }
 
     [Test]
@@ -158,7 +226,7 @@ public class ShoppingTests
 
         await Assert.That(StatusOf("cabbage")).IsEqualTo(IngredientStatus.InPantry);
         await Assert.That(StatusOf("cod")).IsEqualTo(IngredientStatus.ToBuy);
-        await Assert.That(StatusOf("salt")).IsEqualTo(IngredientStatus.Staple);
+        await Assert.That(StatusOf("salt")).IsEqualTo(IngredientStatus.ToBuy);
         await Assert.That(overview.Ingredients.First(line => line.Name == "cabbage").UsedIn.Contains(TestData.Tacos.Name)).IsTrue();
 
         // The pantry list flags what the plan won't touch, which is what a swap could use up.

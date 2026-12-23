@@ -14,32 +14,20 @@ namespace ChefBot.Planning.Engines;
 internal sealed class ShoppingEngine(IngredientCatalog catalog)
 {
     /// <summary>
-    /// Totals each ingredient, leaves out staples, subtracts usable pantry stock and picks a store from
-    /// <paramref name="stores"/>. With no stores every item's store is empty.
+    /// Totals each ingredient, subtracts usable pantry stock and picks a store from
+    /// <paramref name="stores"/>. With no stores every item's store is empty. What is never bought, such as water, is
+    /// left off. A staple, such as salt, is listed without an amount when the pantry is short of it.
     /// </summary>
     public ShoppingDraft BuildList(MealPlan plan, PantrySnapshot pantry, IReadOnlyList<GroceryStore> stores)
     {
-        var staples = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
         var covered = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-        var needed = new List<RequiredIngredient>();
-
-        foreach (var requirement in Requirements(plan.Meals))
-        {
-            if (catalog.Get(requirement.Ingredient.CatalogName)?.PantryStaple == true)
-            {
-                staples.Add(requirement.Ingredient.DisplayName);
-            }
-            else
-            {
-                needed.Add(requirement);
-            }
-        }
-
         var items = new List<ShoppingItem>();
+        var needed = Requirements(plan.Meals).Where(requirement => catalog.Get(requirement.Ingredient.CatalogName)?.NeverBought != true);
         foreach (var group in needed.GroupBy(requirement => requirement.Ingredient.Key))
         {
             var ingredient = group.First().Ingredient;
             var entry = catalog.Get(ingredient.CatalogName);
+
             var (wanted, unit, extra) = AmountTotals.Combine(
                 entry, ingredient, group.Select(requirement => (requirement.Quantity, requirement.Unit)).ToList());
 
@@ -50,7 +38,12 @@ internal sealed class ShoppingEngine(IngredientCatalog catalog)
                 continue;
             }
 
-            if (toBuy is decimal amount)
+            if (entry?.PantryStaple == true)
+            {
+                // A staple is bought by the jar or bottle, not by the teaspoon.
+                (toBuy, unit, extra) = (null, string.Empty, []);
+            }
+            else if (toBuy is decimal amount)
             {
                 (toBuy, unit) = amount.ToReadableAmount(unit);
             }
@@ -73,12 +66,28 @@ internal sealed class ShoppingEngine(IngredientCatalog catalog)
             .ThenBy(item => item.DisplayName, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        return new ShoppingDraft(ordered, covered.ToList(), staples.ToList());
+        return new ShoppingDraft(ordered, covered.ToList());
     }
 
-    /// <summary>Replaces everything still to buy with the new list. Purchased items are history and stay.</summary>
+    /// <summary>The catalog ingredients that can go on a list, by name: all but those never bought. A store can sell these.</summary>
+    public IReadOnlyList<string> BuyableIngredients() =>
+        catalog.Entries.Where(entry => !entry.NeverBought).Select(entry => entry.Name).Order(StringComparer.Ordinal).ToList();
+
+    /// <summary>
+    /// Replaces everything still to buy with the new list. Purchased items are history and stay. An ingredient that was
+    /// already to buy keeps its item's id, so a page showing the list can still tick it off.
+    /// </summary>
     public void ApplyList(MealPlan plan, ShoppingDraft draft)
     {
+        var open = plan.ShoppingItems.Where(item => !item.IsPurchased).ToLookup(item => item.Key, StringComparer.Ordinal);
+        foreach (var item in draft.Items)
+        {
+            if (open[item.Key].FirstOrDefault() is { } existing)
+            {
+                item.Id = existing.Id;
+            }
+        }
+
         plan.ShoppingItems.RemoveAll(item => !item.IsPurchased);
         plan.ShoppingItems.AddRange(draft.Items);
     }
@@ -236,12 +245,6 @@ internal sealed class ShoppingEngine(IngredientCatalog catalog)
             string? store = null, DateOnly? expiresOn = null, Guid? shoppingItemId = null, IReadOnlyList<ShoppingAmount>? extra = null) =>
             new(name, status, quantity, unit, store, entry?.Group ?? IngredientGroup.Other, expiresOn, optional, usedIn, shoppingItemId,
                 entry?.Area ?? StoreArea.Other, extra ?? [], ingredient.OrInstead());
-
-        if (entry?.PantryStaple == true)
-        {
-            yield return Line(ingredient.DisplayName, IngredientStatus.Staple);
-            yield break;
-        }
 
         var listed = plan.ShoppingItems.Where(item => item.Key == ingredient.Key).ToList();
         var open = listed.Where(item => !item.IsPurchased).ToList();

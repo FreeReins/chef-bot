@@ -16,5 +16,4 @@ Words ChefBot uses, in plain terms.
 - **Plan style**: What a week holds: the days you cook dinner, leftover lunches, how many breakfasts, snacks, sweets and drinks, and rules for the recipes.
 - **Replan from pantry**: Plans a week again, built around what's already in the pantry.
 - **Rule**: Part of a plan style, such as "at least 2 dinners ready within 30 minutes".
-- **Staple**: An ingredient you always have, such as salt or oil, left off the shopping list.
 - **Webhook**: An address ChefBot posts reminders to, such as a Home Assistant automation.

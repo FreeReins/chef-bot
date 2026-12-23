@@ -18,7 +18,7 @@ reminder), `PlanSettingsManager`, `ShoppingManager`, `PantryManager`. `Managers/
   `ShoppingItemBought`, `ShoppingDone`, `ManualShoppingChanged`, `PantryChanged`, `GroceryStoresChanged`,
   `PlanNeedsWorkedOut`.
 - Handles `SendReminder` (queue `notifications`, publishes `PlanNeedsWorkedOut`), and on queue `plans`: `MealAdded`,
-  `PantryChanged`, `GroceryStoresChanged`, `PlanningSettingsChanged`,
-  `ScheduledWeekDue`, `CheckWeeklySchedule`, and from Recipes `CookbookRemoved`, `IngredientNamesChanged`.
+  `PantryChanged`, `GroceryStoresChanged`, `PlanningSettingsChanged`, `ScheduledWeekDue`, `CheckWeeklySchedule`,
+  `RefreshOpenPlans` (at startup), and from Recipes `CookbookRemoved`, `IngredientNamesChanged`.
 
 Tests: `src/ChefBot.Core.Tests/Planning/`, run with `scripts/check.sh Planning`.

@@ -33,7 +33,7 @@ public interface IPlanManager
     /// <summary>
     /// Refreshes every plan whose week hasn't ended. Weeks not yet confirmed are first resized for the number of people
     /// plans are for; confirmed weeks keep theirs. Run after <see cref="PantryChanged"/>, <see cref="GroceryStoresChanged"/>
-    /// and <see cref="PlanningSettingsChanged"/>.
+    /// and <see cref="PlanningSettingsChanged"/>, and at startup (<see cref="RefreshOpenPlans"/>).
     /// </summary>
     Task RefreshOpenPlansAsync(CancellationToken cancellationToken);
 

@@ -11,8 +11,8 @@ recipes and plans stay with you.
   quick dinners".
 - **Food going off in the fridge.** Plans favour recipes that share fresh ingredients, so half a bag of spinach gets
   used in a second meal. They also use up what's already in your pantry, starting with what expires soonest.
-- **Writing the shopping list.** Quantities are added up and scaled to the people eating. Staples and what you
-  already have are left off, and the list is split between the stores you shop at.
+- **Writing the shopping list.** Quantities are added up and scaled to the people eating. What you already
+  have is left off, and the list is split between the stores you shop at.
 - **Remembering what you bought.** Ticking an item off puts it in the pantry with an expiry date.
 - **Plans changing mid-week.** Swap a meal and ChefBot suggests recipes that use what you have, starting with food
   that's about to expire. The leftovers and the shopping list update to match.

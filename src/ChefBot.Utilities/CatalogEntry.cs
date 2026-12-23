@@ -27,8 +27,15 @@ public sealed record CatalogEntry
     /// <summary>Months (1-12) it is in season locally. Empty means it is never scored for season.</summary>
     public IReadOnlyList<int> SeasonMonths { get; init => field = value ?? []; } = [];
 
-    /// <summary>True for things assumed to be on hand, which never go on a shopping list.</summary>
+    /// <summary>
+    /// True for things bought by the jar or bottle and kept in, such as salt or oil. When the pantry is short of one, it
+    /// goes on a shopping list without an amount. Pantry stock of one with no amount counts as plenty and is left alone
+    /// by cooking; stock with an amount is compared and used up like anything else.
+    /// </summary>
     public bool PantryStaple { get; init; }
+
+    /// <summary>True for what is never bought, such as water from the tap: it never goes on a shopping list.</summary>
+    public bool NeverBought { get; init; }
 
     /// <summary>
     /// True when the entry's aliases are varieties rather than other spellings or forms of it, so "butternut squash"

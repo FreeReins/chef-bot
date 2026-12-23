@@ -14,10 +14,12 @@ internal static class PantrySnapshotExtensions
         public static PantrySnapshot Empty => Nothing;
     }
 
-    /// <summary>The pantry as it is on <paramref name="today"/>, leaving out what has expired.</summary>
+    /// <summary>
+    /// The pantry as it is on <paramref name="today"/>, leaving out what has expired and what was set to nothing left.
+    /// </summary>
     public static PantrySnapshot ToPantrySnapshot(this IEnumerable<PantryItem> items, DateOnly today, int expiringSoonDays)
     {
-        var usable = items.Where(item => !item.IsExpired(today)).ToList();
+        var usable = items.Where(item => !item.IsExpired(today) && item.Quantity is not (<= 0m)).ToList();
         var earliest = new Dictionary<string, DateOnly?>(StringComparer.Ordinal);
         foreach (var item in usable)
         {

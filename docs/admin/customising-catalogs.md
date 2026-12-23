@@ -25,6 +25,14 @@ group: vegetables, fruit and herbs are `Produce`, proteins `MeatAndSeafood`, dai
 `GrainsAndPasta`, staples `SpicesAndBaking`, and the rest `Other`. Give one when that's wrong, as
 `{"name": "canned tomatoes", "group": "Other", "area": "CannedAndDry", ...}` does.
 
+Two optional flags change how an ingredient is shopped for:
+
+- `"pantryStaple": true` for things bought by the jar or bottle and kept in, such as salt or oil. When the pantry is
+  short of one, it goes on the shopping list without an amount. Leave it off what recipes use by the cup and you buy
+  to match, such as rice or butter.
+- `"neverBought": true` for what never goes on a shopping list, such as water. If your copy names water differently,
+  such as "tap water", give that entry the flag. A copy with no `neverBought` entry at all still leaves `water` off.
+
 The seasons shipped are a starting point for the Kansas City area, and the shelf lives are rough estimates. Edit both
 to match what you see. The file is large, so search it rather than reading it from the top.
 

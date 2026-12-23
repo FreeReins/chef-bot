@@ -177,7 +177,6 @@ export const ingredients = () => {
       line('coconut milk', 'ToBuy', { unit: 'can', group: 'Other', area: 'CannedAndDry', isOptional: true, usedIn: ['Chickpea Curry'], shoppingItemId: '00000000-0000-4000-8000-000000000303' }),
       line('tortillas', 'Purchased', { quantity: 8, group: 'WholeGrain', area: 'Bakery' }),
       line('cabbage', 'InPantry', { unit: 'head', group: 'Vegetable', area: 'Produce', expiresOn: '2026-11-25' }),
-      line('salt', 'Staple', { quantity: null, group: 'Staple', area: 'SpicesAndBaking', usedIn: ['Slaw Fish Tacos', 'Beef and Barley Stew'] }),
     ],
     pantry: [
       { item: cabbage, usedByPlan: true, usedFor: [{ mealId: plan().meals[0].id, title: 'Slaw Fish Tacos', date: '2026-11-22', slot: 'Dinner' }] },

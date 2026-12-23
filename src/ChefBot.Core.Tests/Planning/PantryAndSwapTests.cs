@@ -63,6 +63,27 @@ public class PantryAndSwapTests
     }
 
     [Test]
+    public async Task Swap_suggestions_count_staples_to_buy_but_not_water()
+    {
+        var broth = TestData.NewRecipe("Broth", RecipeCourse.Main, false, "4 cups water", "1 tsp salt", "1 lb cod");
+
+        var ranked = TestData.Suggestions.Rank([broth], PantrySnapshot.Empty, month: 11, limit: 1);
+
+        await Assert.That(ranked.Single().ToBuy).IsEquivalentTo(["salt", "cod"]);
+    }
+
+    [Test]
+    public async Task Staples_to_buy_do_not_count_against_a_swap_suggestion()
+    {
+        var plain = TestData.NewRecipe("Plain Cod", RecipeCourse.Main, false, "1 lb cod");
+        var salted = TestData.NewRecipe("Salted Cod", RecipeCourse.Main, false, "1 lb cod", "1 tsp salt");
+
+        var ranked = TestData.Suggestions.Rank([plain, salted], PantrySnapshot.Empty, month: 11, limit: 2);
+
+        await Assert.That(ranked[0].Score).IsEqualTo(ranked[1].Score);
+    }
+
+    [Test]
     public async Task Creative_meals_combine_a_protein_produce_and_a_whole_grain_from_the_pantry()
     {
         var pantry = TestData.PantryOf(
