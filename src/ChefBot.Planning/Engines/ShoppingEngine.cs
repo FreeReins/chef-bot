@@ -196,19 +196,25 @@ internal sealed class ShoppingEngine(IngredientCatalog catalog)
 
     /// <summary>
     /// Takes what a cooked meal used out of the pantry, oldest first. Only items whose amount and unit can be
-    /// compared with the recipe (the same unit, or one it converts to) are touched; anything else is left for a person to update. Changes the
-    /// quantities of <paramref name="pantry"/> in place.
+    /// compared with the recipe (the same unit, one it converts to, or whole items the catalog knows the size of, as
+    /// when 1 tbsp of zest comes from a lemon) are touched; anything else is left for a person to update. Whole items
+    /// the meal partly used count as used, once for the whole meal: its juice and zest come from the same lemon.
+    /// Changes the quantities of <paramref name="pantry"/> in place.
     /// </summary>
     /// <returns>The items that ran out and should be removed.</returns>
     public IReadOnlyList<PantryItem> DeductCooked(IReadOnlyCollection<PantryItem> pantry, PlannedMeal meal)
     {
-        var finished = new List<PantryItem>();
+        // What each touched item held before, and whether it counts whole items.
+        var touched = new Dictionary<PantryItem, (decimal Before, bool IsWhole)>();
         foreach (var use in Requirements([meal]))
         {
+            var entry = catalog.Get(use.Ingredient.CatalogName);
+
             // What is still to take, in the recipe's unit.
             var remaining = use.Quantity ?? 0m;
             var matches = pantry
-                .Where(item => item.Quantity > 0m && item.Key == use.Ingredient.Key && item.Unit.IsComparableUnit(use.Unit))
+                .Where(item => item.Quantity > 0m && item.Key == use.Ingredient.Key
+                    && AmountTotals.TryConvert(entry, use.Ingredient, 1m, use.Unit, item.Unit, out _))
                 .OrderBy(item => item.ExpiresOn ?? DateOnly.MaxValue)
                 .ToList();
 
@@ -219,18 +225,20 @@ internal sealed class ShoppingEngine(IngredientCatalog catalog)
                     break;
                 }
 
-                remaining.TryConvertUnit(use.Unit, item.Unit, out var wanted);
+                AmountTotals.TryConvert(entry, use.Ingredient, remaining, use.Unit, item.Unit, out var wanted);
                 var taken = Math.Min(item.Quantity!.Value, wanted);
+                touched.TryAdd(item, (item.Quantity.Value, AmountTotals.IsWholeItems(entry, use.Ingredient, item.Unit)));
                 item.Quantity -= taken;
-                remaining = (wanted - taken).TryConvertUnit(item.Unit, use.Unit, out var left) ? left : 0m;
-                if (item.Quantity <= 0m)
-                {
-                    finished.Add(item);
-                }
+                remaining = AmountTotals.TryConvert(entry, use.Ingredient, wanted - taken, item.Unit, use.Unit, out var left) ? left : 0m;
             }
         }
 
-        return finished;
+        foreach (var (item, (before, _)) in touched.Where(pair => pair.Value.IsWhole))
+        {
+            item.Quantity = Math.Max(0m, before - Math.Ceiling(before - item.Quantity!.Value));
+        }
+
+        return touched.Keys.Where(item => item.Quantity <= 0m).ToList();
     }
 
     private IEnumerable<OverviewLine> LinesFor(MealPlan plan, PantrySnapshot pantry, IReadOnlyList<RequiredIngredient> uses)

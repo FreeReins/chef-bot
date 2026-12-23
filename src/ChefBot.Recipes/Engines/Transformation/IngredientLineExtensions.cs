@@ -9,7 +9,7 @@ namespace ChefBot.Recipes.Engines.Transformation;
 /// <summary>
 /// Reads free-text ingredient lines such as "1 1/2 cups brown rice", "2 ½ cups half and half", "2-4 chicken
 /// breasts" or "salt". The name drops prep notes after a comma and anything in brackets, so
-/// "chicken breasts, (boneless, skinless)" is named "chicken breasts".
+/// "chicken breasts, (boneless, skinless)" is named "chicken breasts". "Zest of 1 medium orange" is 1 medium orange.
 /// </summary>
 internal static class IngredientLineExtensions
 {
@@ -18,6 +18,16 @@ internal static class IngredientLineExtensions
     /// <summary>An amount or a range of amounts ("2-4", "2 – 4", "2 to 4"), then an optional size in brackets.</summary>
     private static readonly Regex LeadingAmount = new(
         $@"^(?<amount>{Number})(?:\s*(?:-|–|—|to)\s*(?<upper>{Number}))?\s*(?:\([^)]*\)\s*)?(?<rest>.*)$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// The part of a fruit taken from a whole one, with the count after it: "Zest of 1 medium orange", "finely grated
+    /// zest and juice of 2 limes", "juice from ½ lemon", "juice of 1 to 2 limes". Not juice from a can or bottle.
+    /// </summary>
+    private static readonly Regex PartOfWhole = new(
+        $@"^(?:.*?\s)?(?:zest|juice)(?:\s+(?:and|&)\s+(?:zest|juice))?\s+(?:of|from)\s+"
+        + $@"(?<amount>{Number}|an?|one)(?:\s*(?:-|–|—|to)\s*(?<upper>{Number}))?\s+"
+        + @"(?!.*\b(?:cans?|jars?|bottles?|cartons?|containers?|packages?)\b)(?<rest>.+)$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
     /// <summary>Checkboxes and bullets some recipe sites put in front of each line.</summary>
@@ -42,7 +52,7 @@ internal static class IngredientLineExtensions
         var match = LeadingAmount.Match(text);
         if (!match.Success)
         {
-            return new ParsedIngredient(null, string.Empty, Name(text));
+            return ParsePartOfWhole(text) ?? new ParsedIngredient(null, string.Empty, Name(text));
         }
 
         var rest = match.Groups["rest"].Value.Trim();
@@ -69,6 +79,25 @@ internal static class IngredientLineExtensions
         }
 
         return new ParsedIngredient(quantity, string.Empty, Name(rest));
+    }
+
+    /// <summary>"Zest of 1 medium orange" as 1 medium orange, since the whole fruit is what is bought and used up.</summary>
+    private static ParsedIngredient? ParsePartOfWhole(string text)
+    {
+        var match = PartOfWhole.Match(text);
+        if (!match.Success)
+        {
+            return null;
+        }
+
+        var amount = match.Groups["amount"].Value;
+        var quantity = amount.Length > 0 && char.IsDigit(amount[0]) ? ParseAmount(amount) : 1m;
+        if (match.Groups["upper"].Success && ParseAmount(match.Groups["upper"].Value) is decimal upper && upper > quantity)
+        {
+            quantity = upper;
+        }
+
+        return quantity is null ? null : new ParsedIngredient(quantity, string.Empty, Name(match.Groups["rest"].Value));
     }
 
     /// <summary>Removes leading bullets and writes fractions such as "1½" and "1⁄2" as "1 1/2" and "1/2".</summary>

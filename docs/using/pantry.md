@@ -11,7 +11,8 @@ it to plan meals around what you have and to leave it off the shopping list.
 
 ## How food leaves it
 
-- Marking a meal **Cooked** takes its ingredients out.
+- Marking a meal **Cooked** takes its ingredients out. A recipe that needs lemon, lime or orange juice or zest uses up
+  whole fruit, and a fruit it only partly used counts as used.
 - Edit an item to correct its amount or date, or remove it.
 
 Any change to the pantry updates the shopping lists of weeks that haven't ended, a moment later.

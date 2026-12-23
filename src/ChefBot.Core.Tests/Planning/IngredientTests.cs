@@ -61,6 +61,9 @@ public class IngredientTests
         await Assert.That(juice.Key).IsEqualTo("lemon");
         await Assert.That(juice.OrInstead() is null).IsTrue();
         await Assert.That(catalog.Get("lemon")?.Each).IsEqualTo(new CatalogSize(3m, "tbsp"));
+        await Assert.That(catalog.Identify("Zest of 1 medium orange").Key).IsEqualTo("orange");
+        await Assert.That(catalog.Identify("2 cups orange juice").Key).IsNotEqualTo("orange");
+        await Assert.That(catalog.Get("orange")?.Each).IsEqualTo(new CatalogSize(5m, "tbsp"));
         await Assert.That(catalog.Get("garlic")?.Each?.CountUnit).IsEqualTo("clove");
     }
 
@@ -169,6 +172,38 @@ public class IngredientTests
         await Assert.That(parsed.Quantity).IsEqualTo((decimal)quantity);
         await Assert.That(parsed.Unit).IsEqualTo(unit);
         await Assert.That(parsed.Name).IsEqualTo(name);
+    }
+
+    [Test]
+    [Arguments("Zest of 1 medium orange", 1, "medium orange")]
+    [Arguments("Finely grated zest and juice of 2 limes", 2, "limes")]
+    [Arguments("juice from ½ lemon", 0.5, "lemon")]
+    [Arguments("Zest of a lemon", 1, "lemon")]
+    [Arguments("Juice of 1 to 2 limes", 2, "limes")]
+    public async Task Zest_or_juice_of_a_whole_fruit_counts_the_fruit(string line, double quantity, string name)
+    {
+        var parsed = line.ParseIngredientLine();
+
+        await Assert.That(parsed.Quantity).IsEqualTo((decimal)quantity);
+        await Assert.That(parsed.Unit).IsEqualTo(string.Empty);
+        await Assert.That(parsed.Name).IsEqualTo(name);
+    }
+
+    [Test]
+    public async Task Juice_from_a_can_is_not_a_count_of_fruit()
+    {
+        var parsed = "Pineapple juice from a 20-oz can".ParseIngredientLine();
+
+        await Assert.That(parsed.Quantity is null).IsTrue();
+    }
+
+    [Test]
+    public async Task Zest_with_an_amount_first_keeps_its_unit()
+    {
+        var parsed = "1 tbsp zest of lemon".ParseIngredientLine();
+
+        await Assert.That(parsed.Quantity).IsEqualTo(1m);
+        await Assert.That(parsed.Unit).IsEqualTo("tbsp");
     }
 
     [Test]
