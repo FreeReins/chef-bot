@@ -1,10 +1,11 @@
-<!-- The ⋯ menu on a recipe's page: editing it, its photos, AI suggestions and cookbooks (dialogs with their own addresses), sharing it as text,
-     printing it, downloading it (RecipeDownloads.svelte) and archiving it. It closes on Escape, on a click elsewhere,
+<!-- The ⋯ menu on a recipe's page: editing it, its photos, AI suggestions and cookbooks (dialogs with their own addresses), importing it
+     again from its web page, sharing it as text, printing it, downloading it (RecipeDownloads.svelte) and archiving it. It closes on Escape, on a click elsewhere,
      and once focus leaves it. -->
 <script>
   import { app, run, loadRecipes, toast, ask } from '../lib/app.svelte.js';
   import { go } from '../lib/addresses.js';
   import { api } from '../lib/api.js';
+  import { pendingClick } from '../lib/pending.js';
   import { canShare, share, recipeText } from '../lib/exporting.js';
   import RecipeDownloads from '../components/RecipeDownloads.svelte';
   import Ellipsis from '@lucide/svelte/icons/ellipsis';
@@ -16,11 +17,16 @@
   import Printer from '@lucide/svelte/icons/printer';
   import Sparkles from '@lucide/svelte/icons/sparkles';
   import BookMarked from '@lucide/svelte/icons/book-marked';
+  import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 
-  /** recipe: the RecipeResponse. link(dialog): the address of one of its dialogs, such as "edit". */
-  let { recipe, link } = $props();
+  /**
+   * recipe: the RecipeResponse. link(dialog): the address of one of its dialogs, such as "edit". onchange(recipe): the
+   * recipe as saved after it was imported again.
+   */
+  let { recipe, link, onchange } = $props();
 
   let open = $state(false);
+  let reimporting = $state(false); // the ⋯ button spins while the page is read again, since the menu has closed
   let menu = $state();
 
   $effect(() => {
@@ -51,6 +57,22 @@
     window.print();
   }
 
+  // Importing again replaces what came from the page, so it asks first. Returns the run() promise for pendingClick.
+  async function reimport() {
+    open = false;
+    const confirmed = await ask({ title: `Import ${recipe.name} again?`,
+      message: `ChefBot reads ${recipe.sourceUrl} again and replaces the name, servings, ingredients, and any description, steps, times, yield, author and tags the page gives, with what is there now. Changes you made to those are lost. Course, slow cooker, notes, cookbooks, favourites, reviews, history and photos stay.`,
+      confirmLabel: 'Import again' });
+    if (!confirmed) return undefined;
+    reimporting = true;
+    return run(async () => {
+      const { recipe: saved } = await api('POST', `/api/recipes/${recipe.id}/reimport`);
+      onchange?.(saved);
+      await loadRecipes();
+      toast(`${saved.name} was imported again from its page.`);
+    }).finally(() => (reimporting = false));
+  }
+
   async function archive() {
     open = false;
     const confirmed = await ask({ title: `Archive ${recipe.name}?`, message: "It won't be planned again, and past plans keep showing it.",
@@ -68,13 +90,16 @@
 
 <div class="menu" bind:this={menu}>
   <button type="button" class="with-icon toggle" aria-label="More actions for {recipe.name}" aria-expanded={open}
-          aria-controls="recipe-menu" onclick={() => (open = !open)}><Ellipsis size={18} /></button>
+          aria-controls="recipe-menu" aria-busy={reimporting || undefined} onclick={() => (open = !open)}><Ellipsis size={18} /></button>
   <div id="recipe-menu" class="menu-panel" hidden={!open}>
     <a class="with-icon" href={link('edit')} onclick={() => (open = false)}><Pencil size={16} />Edit recipe</a>
     <a class="with-icon" href={link('photos')} onclick={() => (open = false)}><Images size={16} />Photos ({recipe.images.length})</a>
     <a class="with-icon" href={link('cookbooks')} onclick={() => (open = false)}><BookMarked size={16} />{recipe.cookbooks?.length ? `Cookbooks (${recipe.cookbooks.length})` : 'Add to cookbook'}</a>
     {#if app.aiFeatures.recipeDetails || recipe.hasSuggestion}
       <a class="with-icon" href={link('improve')} onclick={() => (open = false)}><Sparkles size={16} />Improve with AI</a>
+    {/if}
+    {#if recipe.sourceUrl}
+      <button type="button" class="with-icon" onclick={pendingClick(() => reimport())}><RefreshCw size={16} />Import again</button>
     {/if}
     <hr>
     {#if canShare()}

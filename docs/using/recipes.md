@@ -131,10 +131,15 @@ Cookbooks also work elsewhere:
 - **Favourite** (the heart): plan styles can prefer favourites. See [Plan styles](plan-styles.md#favourites).
 - **Reviews:** give it 1 to 5 stars and a note each time it's cooked. The average shows next to its name.
 - The **⋯** menu has **Edit recipe**, **Photos**, **Add to cookbook** (see [Cookbooks](#cookbooks)), **Improve with
-  AI** (when an AI model is set up), **Share recipe** (or **Copy as text**), **Print recipe**, the downloads, and
-  **Archive recipe**.
+  AI** (when an AI model is set up), **Import again** (for a recipe from a web page), **Share recipe** (or **Copy as
+  text**), **Print recipe**, the downloads, and **Archive recipe**.
 - **Photos:** JPEG, PNG, WebP or GIF, up to 5 MB, at most 10 per recipe. The first photo is the one shown in the
   recipe list. A recipe without a photo shows **Add a photo** where the photo goes.
+- **Import again:** reads the recipe's web page again and replaces what came from it with what is there now: the
+  name, servings and ingredients, and any description, steps, times, yield, author and tags the page gives. Use it when
+  the first import missed something or the page has been fixed since. A detail the page doesn't give is kept, as are
+  the course, slow cooker, notes, cookbooks, favourites, reviews, history and photos. A recipe with no photo to show
+  gets the page's. Edits you made to what is replaced are lost, so ChefBot asks first.
 - **Archive recipe:** takes it out of the library and future plans. Its history is kept.
 
 ## Make a recipe more complete

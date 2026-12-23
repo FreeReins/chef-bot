@@ -87,6 +87,28 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
         Rule.NoConflict(same is not null, $"That page is already in your recipes{Archived(same)} as {same?.Name}, so nothing was added.");
     }
 
+    /// <summary>The web page a recipe came from, to import it again.</summary>
+    /// <exception cref="RuleViolationException">The recipe has no web address.</exception>
+    public Uri PageToReimport(Recipe recipe)
+    {
+        Rule.Require(
+            recipe.SourceUrl.IsHttpAddress(),
+            $"{recipe.Name} has no web page to import it again from. Add the page's address in the recipe form, then try again.");
+        return RecipePageAddress(recipe.SourceUrl);
+    }
+
+    /// <summary>
+    /// Refuses the name a recipe's page gives it now when another recipe in the library, archived ones included, has it.
+    /// </summary>
+    public void NameFreeFor(Recipe recipe, RecipeText text, IEnumerable<Recipe> library)
+    {
+        var name = text.Name.Trim();
+        var same = library.FirstOrDefault(existing => existing.Id != recipe.Id && existing.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        Rule.NoConflict(
+            same is not null,
+            $"The page now calls this recipe {name}, which another of your recipes is called{Archived(same)}, so nothing changed. Rename that one, then import this again.");
+    }
+
     /// <summary>The address of a recipe feed, with https:// added when it has no scheme.</summary>
     /// <exception cref="RuleViolationException">It isn't a web address.</exception>
     public Uri FeedAddress(string? url)

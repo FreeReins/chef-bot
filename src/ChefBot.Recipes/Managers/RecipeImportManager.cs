@@ -14,6 +14,9 @@ namespace ChefBot.Recipes.Managers;
 /// <inheritdoc cref="IRecipeImportManager"/>
 internal sealed class RecipeImportManager(
     IRecipeAccess recipes,
+    IFavouriteAccess favourites,
+    IReviewAccess reviews,
+    IRecipeSuggestionAccess suggestions,
     IImageSourceAccess images,
     IWebPageAccess web,
     IAiAccess ai,
@@ -154,6 +157,24 @@ internal sealed class RecipeImportManager(
 
     public async Task<WebImportResponse> ImportFromWebAsync(string url, string? cookbookName, CancellationToken cancellationToken) =>
         await ImportFromWebAsync(new WebRecipeRequest(url, await recipeValidation.CookbookNamedAsync(cookbookName, cancellationToken)), cancellationToken);
+
+    public async Task<WebImportResponse> ReimportAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var recipe = recipeValidation.Active(await recipeValidation.RecipeAsync(id, cancellationToken));
+        var url = recipeValidation.PageToReimport(recipe);
+        var reader = transformation.PageReader(url);
+        var page = await web.FetchAsync(reader.PageToFetch(url), cancellationToken);
+        var text = transformation.ReadPage(reader, url, page, await WordsAsync(cancellationToken));
+        recipeValidation.Recipe(text);
+        recipeValidation.NameFreeFor(recipe, text, await recipes.ListAllPlainAsync(cancellationToken));
+
+        transformation.ApplyPageAgain(text, recipe, clock.GetUtcNow());
+        await recipes.SaveAsync(recipe, cancellationToken);
+        await RequestImagesAsync(recipe, transformation.PhotoAlternates(text, recipe));
+        await messages.CommitAsync(cancellationToken, new RecipeChanged(recipe.Id));
+        var response = await recipe.ResponseAsync(recipeHealth.Issues(recipe), favourites, reviews, suggestions, cookbooks, cancellationToken);
+        return new WebImportResponse(response, reader.Name);
+    }
 
     public async Task<RecipePhotoResponse> ReadRecipePhotoAsync(RecipePhotoRequest request, CancellationToken cancellationToken)
     {
