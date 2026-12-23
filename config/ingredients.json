@@ -128,7 +128,7 @@
     {"name": "sumac", "group": "Other", "area": "International", "shelfLifeDays": 365},
     {"name": "salt", "group": "Staple", "pantryStaple": true},
     {"name": "black pepper", "group": "Staple", "aliases": ["pepper"], "pantryStaple": true},
-    {"name": "water", "group": "Staple", "area": "Drinks", "pantryStaple": true},
+    {"name": "water", "group": "Staple", "area": "Drinks", "pantryStaple": true, "neverBought": true},
     {"name": "olive oil", "group": "Staple", "area": "SaucesAndOils", "pantryStaple": true},
     {"name": "vegetable oil", "group": "Staple", "area": "SaucesAndOils", "aliases": ["canola oil", "oil", "cooking spray"], "pantryStaple": true},
     {"name": "sugar", "group": "Staple", "pantryStaple": true},
@@ -155,7 +155,7 @@
     {"name": "ketchup", "group": "Staple", "area": "SaucesAndOils", "pantryStaple": true},
     {"name": "mustard", "group": "Staple", "area": "SaucesAndOils", "pantryStaple": true},
     {"name": "honey", "group": "Staple", "area": "SaucesAndOils", "pantryStaple": true},
-    {"name": "rice", "group": "Staple", "area": "GrainsAndPasta", "aliases": ["white rice"], "pantryStaple": true},
-    {"name": "butter", "group": "Staple", "area": "DairyAndChilled", "pantryStaple": true}
+    {"name": "rice", "group": "Staple", "area": "GrainsAndPasta", "aliases": ["white rice"]},
+    {"name": "butter", "group": "Staple", "area": "DairyAndChilled"}
   ]
 }

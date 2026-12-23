@@ -85,6 +85,7 @@ namespace ChefBot.Contracts;
 [JsonSerializable(typeof(AchievementsUnlocked))]
 [JsonSerializable(typeof(CheckAchievements))]
 [JsonSerializable(typeof(RefreshIngredientNames))]
+[JsonSerializable(typeof(RefreshOpenPlans))]
 [JsonSerializable(typeof(IngredientNamesChanged))]
 [JsonSerializable(typeof(AchievementsSeenRequest))]
 [JsonSerializable(typeof(RecipesAdded))]

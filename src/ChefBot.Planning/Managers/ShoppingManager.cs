@@ -181,5 +181,5 @@ internal sealed class ShoppingManager(
     private GroceryStoresResponse DescribeStores(IReadOnlyList<GroceryStore> stores) => new(
         stores.Select(store => store.ToResponse()).ToList(),
         knownStores.All().Select(store => store.ToResponse()).ToList(),
-        catalog.Entries.Where(entry => !entry.PantryStaple).Select(entry => entry.Name).Order(StringComparer.Ordinal).ToList());
+        shopping.BuyableIngredients());
 }

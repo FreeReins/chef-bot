@@ -106,10 +106,13 @@ internal sealed class SuggestionEngine(IngredientCatalog catalog, PlannerOptions
         var onHand = new List<string>();
         var expiringSoon = new List<string>();
         var toBuy = new List<string>();
+        var missing = 0;
 
         foreach (var ingredient in recipe.Ingredients.DistinctBy(i => i.MatchName()))
         {
-            if (catalog.Get(ingredient.CatalogName)?.PantryStaple == true)
+            // As on the shopping list: only what is never bought, such as water, is left out.
+            var entry = catalog.Get(ingredient.CatalogName);
+            if (entry?.NeverBought == true)
             {
                 continue;
             }
@@ -118,6 +121,13 @@ internal sealed class SuggestionEngine(IngredientCatalog catalog, PlannerOptions
             if (!pantry.Has(name))
             {
                 toBuy.Add(ingredient.DisplayName);
+
+                // Staples are shown, but most kitchens have them without saying so, so they don't count against a recipe.
+                if (entry?.PantryStaple != true)
+                {
+                    missing++;
+                }
+
                 continue;
             }
 
@@ -128,7 +138,7 @@ internal sealed class SuggestionEngine(IngredientCatalog catalog, PlannerOptions
             }
         }
 
-        var score = scorer.ScoreAlone(recipe) + options.Weights.MissingIngredient * toBuy.Count;
+        var score = scorer.ScoreAlone(recipe) + options.Weights.MissingIngredient * missing;
         return new Alternative(recipe, Math.Round(score, 2), onHand, expiringSoon, toBuy);
     }
 

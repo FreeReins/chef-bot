@@ -9,5 +9,4 @@ public enum IngredientStatus
     ToBuy,
     Purchased,
     InPantry,
-    Staple,
 }

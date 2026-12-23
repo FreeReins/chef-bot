@@ -181,14 +181,15 @@ public class StoreTests
     }
 
     [Test]
-    public async Task The_store_list_offers_known_stores_and_catalog_ingredients_without_staples()
+    public async Task The_store_list_offers_known_stores_and_catalog_ingredients_but_water()
     {
         var stores = await WithLibrary().ShoppingManager().GetStoresAsync(default);
 
         await Assert.That(stores.Stores.Count).IsEqualTo(0);
         await Assert.That(stores.Known.Select(store => store.Name)).IsEquivalentTo(["Costco", "Farmers market"]);
         await Assert.That(stores.Ingredients.Contains("cabbage")).IsTrue();
-        await Assert.That(stores.Ingredients.Contains("salt")).IsFalse();
+        await Assert.That(stores.Ingredients.Contains("salt")).IsTrue();
+        await Assert.That(stores.Ingredients.Contains("water")).IsFalse();
     }
 
     [Test]

@@ -51,6 +51,23 @@ public class PlanManagerTests
     }
 
     [Test]
+    public async Task Refreshing_open_plans_puts_staples_back_on_a_list_saved_without_them()
+    {
+        var core = WithLibrary();
+        var plan = await core.PlanManager().StageAsync(new StagePlanRequest(), default);
+
+        // A list saved before staples were bought: no salt on it.
+        var stored = core.Plans.Rows.Single(row => row.Id == plan.Id);
+        stored.ShoppingItems.RemoveAll(item => item.Key == "salt");
+
+        // What RefreshOpenPlans does at startup.
+        await core.PlanManager().RefreshOpenPlansAsync(default);
+
+        var refreshed = await core.PlanViewManager().GetAsync(plan.Id, default);
+        await Assert.That(refreshed.Shopping.Any(line => line.Name == "salt")).IsTrue();
+    }
+
+    [Test]
     public async Task Editing_the_pantry_announces_it_and_the_open_plans_follow()
     {
         var core = WithLibrary();
@@ -67,9 +84,9 @@ public class PlanManagerTests
     }
 
     [Test]
-    public async Task Plan_changes_do_not_list_what_the_pantry_and_staples_cover()
+    public async Task Plan_changes_do_not_list_what_the_pantry_covers()
     {
-        // The Shopping tab shows these under "From your pantry" and "Staples assumed on hand", so the page
+        // The Shopping tab shows these under "From your pantry", so the page
         // doesn't repeat them as messages after every change.
         var core = WithLibrary();
         core.Pantry.Rows.Add(TestData.Stocked("stew meat", 10, "lb"));
@@ -78,7 +95,7 @@ public class PlanManagerTests
         var plan = await plans.StageAsync(new StagePlanRequest(), default);
         var refreshed = await plans.RefreshAsync(plan.Id, default);
 
-        await Assert.That(plan.Notes.Any(note => note.StartsWith("Already in your pantry") || note.StartsWith("Assumed to be on hand"))).IsFalse();
+        await Assert.That(plan.Notes.Any(note => note.StartsWith("Already in your pantry"))).IsFalse();
         await Assert.That(refreshed.Notes).IsEmpty();
     }
 

@@ -37,7 +37,7 @@ and each one ends with **`ReconcileAsync`**, which:
 1. places the leftover lunches after the dinners they come from (`MaxLeftoverDays`);
 2. works out what the meals still to be cooked need, with `ShoppingEngine.Requirements`, the only place ingredient
    needs come from;
-3. rebuilds the shopping list with `ShoppingEngine`: totals, scaling to people, staples left off, pantry subtracted,
+3. rebuilds the shopping list with `ShoppingEngine`: totals, scaling to people, pantry subtracted,
    stores assigned.
 
 Because there's one path, the leftovers and the shopping list can't drift from the meals. Plan writes run one at a

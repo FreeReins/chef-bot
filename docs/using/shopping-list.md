@@ -17,11 +17,14 @@ you add by hand. Once the plan is confirmed, it's your list for the shop.
 - **Varieties keep their name.** A recipe asking for shallots lists **shallot**, not onion, with "or onion" beside it
   in case your store has none. The same goes for cherry tomatoes, romaine, kidney beans, spaghetti and the like.
   Onions in the pantry don't count as shallots.
-- **Staples are left off,** such as salt, pepper and oil.
+- **Everything the meals need is listed,** except water. Staples such as salt, pepper, oil and flour are listed
+  without an amount, since you buy a bag or a bottle, not a teaspoon. A staple in the pantry with no amount counts as
+  plenty and stays off the list until you remove it or set it to 0. Give it an amount and it is compared and used up
+  like anything else.
 - **The pantry is taken off:** what you already have isn't on the list. Amounts are only compared in the same unit,
   so having some of an ingredient in another unit counts as having enough. See
   [Limits worth knowing](../reference/limits.md).
-- **Each item shows where it comes from** (to buy, pantry or staple) and which meals use it.
+- **Each item shows where it comes from** (to buy, pantry or already bought) and which meals use it.
 - **Items are grouped by area of the store** within each store, in the order most people walk a supermarket:
   **Fruit and vegetables**, **Bakery**, **Meat and seafood**, **Dairy, eggs and chilled**, **Rice, grains and pasta**,
   **Canned and dry goods**, **Oils, sauces and condiments**, **International**, **Spices and baking**, **Frozen**,

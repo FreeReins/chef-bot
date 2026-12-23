@@ -25,13 +25,29 @@ public static class CoreRegistration
     /// <summary>The schema that holds the message bus's own tables, next to ChefBot's.</summary>
     public const string MessagingSchema = "wolverine";
 
+    /// <summary>
+    /// Reads the ingredient catalog. A catalog written before the <c>neverBought</c> flag, so with no entry that has it,
+    /// gets it on <c>water</c>, which keeps water off shopping lists.
+    /// </summary>
+    internal static IngredientCatalog LoadIngredientCatalog(string json)
+    {
+        var catalog = IngredientCatalog.FromJson(json);
+        if (catalog.Entries.Any(entry => entry.NeverBought))
+        {
+            return catalog;
+        }
+
+        return new IngredientCatalog(
+            catalog.Entries.Select(entry => entry.Name == "water" ? entry with { NeverBought = true } : entry));
+    }
+
     public static IServiceCollection AddChefBotCore(this IServiceCollection services, IConfiguration configuration)
     {
         var planner = configuration.GetSection("Planner").Get<PlannerOptions>() ?? new PlannerOptions();
         planner.Validate();
 
         // Reference data: loaded once, never changed while running.
-        services.AddSingleton(IngredientCatalog.FromJson(File.ReadAllText(DataPath(configuration, "Data:IngredientCatalog", "config/ingredients.json"))));
+        services.AddSingleton(LoadIngredientCatalog(File.ReadAllText(DataPath(configuration, "Data:IngredientCatalog", "config/ingredients.json"))));
         services.AddUtilities();
 
         // Resource access: PostgreSQL, the webhook, recipe pages and photos on the web, AI models, the backup folder, and the sample recipe, known store and starter plan style files.

@@ -22,6 +22,30 @@ public class IngredientTests
     }
 
     [Test]
+    public async Task The_shipped_catalog_never_buys_water_and_buys_rice_and_butter_by_amount()
+    {
+        var file = Path.Combine(AppContext.BaseDirectory, "config", "ingredients.json");
+        var catalog = IngredientCatalog.FromJson(File.ReadAllText(file));
+
+        await Assert.That(catalog.Get("water")?.NeverBought).IsTrue();
+        await Assert.That(catalog.Get("salt")?.PantryStaple).IsTrue();
+        await Assert.That(catalog.Get("rice")?.PantryStaple).IsFalse();
+        await Assert.That(catalog.Get("butter")?.PantryStaple).IsFalse();
+    }
+
+    [Test]
+    public async Task A_catalog_without_the_never_bought_flag_still_never_buys_water()
+    {
+        var older = CoreRegistration.LoadIngredientCatalog("{\"ingredients\": [{\"name\": \"water\", \"pantryStaple\": true}]}");
+        var flagged = CoreRegistration.LoadIngredientCatalog(
+            "{\"ingredients\": [{\"name\": \"water\"}, {\"name\": \"tap water\", \"neverBought\": true}]}");
+
+        await Assert.That(older.Get("water")?.NeverBought).IsTrue();
+        await Assert.That(flagged.Get("water")?.NeverBought).IsFalse();
+        await Assert.That(flagged.Get("tap water")?.NeverBought).IsTrue();
+    }
+
+    [Test]
     public async Task The_catalog_keeps_varieties_apart_and_forms_together()
     {
         var file = Path.Combine(AppContext.BaseDirectory, "config", "ingredients.json");

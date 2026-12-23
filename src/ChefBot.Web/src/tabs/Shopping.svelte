@@ -2,8 +2,8 @@
      to buy comes first, split by store and, within each store, by area of the store (produce, bakery, canned and dry
      goods...) in the order most shoppers walk it. Anything without a store is grouped by area on its own. It works without a
      plan: then only the hand-added items are listed. Pantry items running out of date are offered for the list, and
-     what the plan needs but needn't be bought (in the pantry, bought already, staples) is folded away at the end.
-     A staple that has run out can be added to the list from there. The pantry itself is on the Pantry tab. -->
+     what the plan needs but needn't be bought (in the pantry, bought already) is folded away at the end. The pantry
+     itself is on the Pantry tab. -->
 <script>
   import { untrack } from 'svelte';
   import { app, isConfirmed, run, loadPantry, addToShoppingList, buyEverything, toast } from '../lib/app.svelte.js';
@@ -92,12 +92,6 @@
     ? [
       { title: 'From your pantry', note: 'Already in the kitchen, so not on the list.', lines: byStatus('InPantry') },
       { title: 'Already bought', note: 'Ticked off this week.', lines: bought },
-      {
-        title: 'Staples assumed on hand',
-        note: "Things like salt and oil that are taken as kept in. Add any you've run out of to the list.",
-        lines: byStatus('Staple').filter((line) => !listed.has(line.name.toLowerCase())),
-        addable: true,
-      },
     ].filter((group) => group.lines.length)
     : []);
 
@@ -148,7 +142,7 @@
     }
   }
 
-  // Puts a pantry item running out, or a staple that has run out, on the list by name.
+  // Puts a pantry item running out on the list by name.
   const addByName = (item) => pendingClick(async () => {
     const added = await addToShoppingList({ name: item.name, unit: item.unit || null });
     if (added) toast(`${item.name} was added to the list.`);
@@ -291,15 +285,7 @@
           <p class="muted">{group.note}</p>
           <ul class="plain">
             {#each group.lines as line, index (index)}
-              {#if group.addable}
-                <IngredientLine {line}>
-                  {#snippet actions()}
-                    <button class="small with-icon" aria-label="Add to list: {line.name}" onclick={addByName(line)}><Plus size={16} />Add to list</button>
-                  {/snippet}
-                </IngredientLine>
-              {:else}
-                <IngredientLine {line} />
-              {/if}
+              <IngredientLine {line} />
             {/each}
           </ul>
         </details>
