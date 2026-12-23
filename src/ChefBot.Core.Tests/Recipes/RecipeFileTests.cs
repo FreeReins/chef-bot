@@ -166,6 +166,18 @@ public class RecipeFileTests
     }
 
     [Test]
+    public async Task Keeps_the_list_lines_in_a_files_step_apart()
+    {
+        var file = Reader.ReadFile("sauce.json", """
+            { "@context": "https://schema.org", "@type": "Recipe", "name": "Sauce",
+              "recipeIngredient": ["2 tbsp butter", "1 tbsp flour"],
+              "recipeInstructions": [{ "@type": "HowToStep", "text": "Make the sauce:\n- 2 tbsp butter\n- 1 tbsp flour\n\nWhisk until smooth." }] }
+            """);
+
+        await Assert.That(file.Recipes.Single().Instructions!).IsEquivalentTo(["Make the sauce:", "- 2 tbsp butter", "- 1 tbsp flour", "Whisk until smooth."]);
+    }
+
+    [Test]
     public async Task Reads_the_details_in_chefbots_own_shape()
     {
         var file = Reader.ReadFile("dinners.json", """
