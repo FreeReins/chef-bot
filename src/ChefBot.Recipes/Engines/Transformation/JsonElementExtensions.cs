@@ -72,7 +72,8 @@ internal static partial class JsonElementExtensions
     };
 
     /// <summary>
-    /// Lines of text from a string (one per line), an array, or objects carrying <c>text</c> or <c>name</c>. Nested
+    /// Lines of text from a string (one per line, with wrapped lines joined: see
+    /// <see cref="StepTextExtensions.StepLines"/>), an array, or objects carrying <c>text</c> or <c>name</c>. Nested
     /// lists, such as schema.org's HowToSection <c>itemListElement</c>, are flattened. Blank lines are dropped.
     /// </summary>
     public static List<string> TextList(this JsonElement? value) => Lines(value).Select(line => line.Trim()).Where(line => line.Length > 0).ToList();
@@ -113,7 +114,7 @@ internal static partial class JsonElementExtensions
 
     private static IEnumerable<string> Lines(JsonElement? value) => value switch
     {
-        { ValueKind: JsonValueKind.String } text => (text.GetString() ?? string.Empty).Split('\n'),
+        { ValueKind: JsonValueKind.String } text => (text.GetString() ?? string.Empty).StepLines(),
         { ValueKind: JsonValueKind.Array } list => list.EnumerateArray().SelectMany(item => Lines(item)),
         { ValueKind: JsonValueKind.Object } item when item.Property("itemListElement") is { } inner => Lines(inner),
         { ValueKind: JsonValueKind.Object } item => Lines(item.Property("text") ?? item.Property("name")),

@@ -62,6 +62,73 @@ public class WebRecipeTests
     }
 
     [Test]
+    public async Task Keeps_a_step_whole_when_its_text_wraps_across_lines()
+    {
+        var json = """
+            { "@context": "https://schema.org", "@type": "Recipe", "name": "Hot Chocolate Cookies",
+              "recipeIngredient": ["1 cup flour"],
+              "recipeInstructions": [
+                { "@type": "HowToStep", "text": "Bake cookies, rotating halfway\nthrough, 10–12 minutes." },
+                { "@type": "HowToStep", "text": "Let cool.\nDo Ahead: Cookies can be baked 3 days ahead." }] }
+            """;
+
+        var cookies = Read(JsonLdPage(json));
+
+        await Assert.That(cookies.Instructions!).IsEquivalentTo([
+            "Bake cookies, rotating halfway through, 10–12 minutes.",
+            "Let cool. Do Ahead: Cookies can be baked 3 days ahead.",
+        ]);
+    }
+
+    [Test]
+    public async Task Reads_a_plain_instructions_string_one_step_per_line()
+    {
+        var json = """
+            { "@context": "https://schema.org", "@type": "Recipe", "name": "Toast",
+              "recipeIngredient": ["1 slice bread"],
+              "recipeInstructions": "Toast the bread.\nButter it." }
+            """;
+
+        await Assert.That(Read(JsonLdPage(json)).Instructions!).IsEquivalentTo(["Toast the bread.", "Butter it."]);
+    }
+
+    [Test]
+    public async Task Joins_a_wrapped_step_in_a_list_of_strings()
+    {
+        var json = """
+            { "@context": "https://schema.org", "@type": "Recipe", "name": "Cookies",
+              "recipeIngredient": ["1 cup flour"],
+              "recipeInstructions": ["Bake cookies, rotating halfway\nthrough, 10–12 minutes.", "Let cool."] }
+            """;
+
+        await Assert.That(Read(JsonLdPage(json)).Instructions!).IsEquivalentTo(["Bake cookies, rotating halfway through, 10–12 minutes.", "Let cool."]);
+    }
+
+    [Test]
+    public async Task Splits_numbered_steps_a_site_put_in_one_step()
+    {
+        var json = """
+            { "@context": "https://schema.org", "@type": "Recipe", "name": "Cake",
+              "recipeIngredient": ["1 cup flour"],
+              "recipeInstructions": [{ "@type": "HowToStep", "text": "1. Mix the flour.\n2. Add eggs.\n3. Bake 20 minutes." }] }
+            """;
+
+        await Assert.That(Read(JsonLdPage(json)).Instructions!).IsEquivalentTo(["1. Mix the flour.", "2. Add eggs.", "3. Bake 20 minutes."]);
+    }
+
+    [Test]
+    public async Task Reads_a_step_given_only_by_name_with_the_same_rule()
+    {
+        var json = """
+            { "@context": "https://schema.org", "@type": "Recipe", "name": "Oven",
+              "recipeIngredient": ["1 cup flour"],
+              "recipeInstructions": [{ "@type": "HowToStep", "name": "Step 1\nPreheat the oven\nto 350°." }] }
+            """;
+
+        await Assert.That(Read(JsonLdPage(json)).Instructions!).IsEquivalentTo(["Step 1", "Preheat the oven to 350°."]);
+    }
+
+    [Test]
     public async Task Finds_the_recipe_in_a_graph_after_a_broken_script()
     {
         var html = $$"""
