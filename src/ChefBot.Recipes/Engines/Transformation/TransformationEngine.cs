@@ -186,6 +186,38 @@ internal sealed class TransformationEngine(
     }
 
     /// <summary>
+    /// Fills a recipe in again from its page, read again with <see cref="ReadPage"/>, as <see cref="ApplyText"/> does,
+    /// without losing what the household gave it. Course and slow cooker stay as they are: the page's are a guess, and
+    /// the planner relies on them. A detail the page doesn't give (description, steps, yield, author, notes, tags) keeps
+    /// the recipe's own, and so do the times unless the page gives at least one. Downloaded photos change only when
+    /// the recipe has none to show, so a working photo is never dropped for one that might not download. Cookbooks
+    /// and uploaded photos always stay.
+    /// </summary>
+    public void ApplyPageAgain(RecipeText text, Recipe recipe, DateTimeOffset now)
+    {
+        var pageHasTimes = text.PrepMinutes is not null || text.CookMinutes is not null || text.TotalMinutes is not null;
+        var keepsPhoto = recipe.Images.Any(image => image.IsStored);
+        ApplyText(
+            text with
+            {
+                Course = recipe.Course,
+                IsSlowCooker = recipe.IsSlowCooker,
+                Description = Tidy(text.Description) ?? recipe.Description,
+                Instructions = TidyList(text.Instructions) is { Count: > 0 } steps ? steps : recipe.Instructions,
+                PrepMinutes = pageHasTimes ? text.PrepMinutes : recipe.PrepMinutes,
+                CookMinutes = pageHasTimes ? text.CookMinutes : recipe.CookMinutes,
+                TotalMinutes = pageHasTimes ? text.TotalMinutes : recipe.TotalMinutes,
+                Author = Tidy(text.Author) ?? recipe.Author,
+                YieldText = Tidy(text.YieldText) ?? recipe.YieldText,
+                Notes = Tidy(text.Notes) ?? recipe.Notes,
+                Tags = Tags(text.Tags) is { Count: > 0 } tags ? tags : recipe.Tags,
+                ImageUrls = !keepsPhoto && text.ImageUrls is { Count: > 0 } ? text.ImageUrls : null,
+            },
+            recipe,
+            now);
+    }
+
+    /// <summary>
     /// The addresses to try in place of the recipe's cover when it is too large to keep, by the cover's address, for
     /// <see cref="FetchRecipeImages"/>. Empty unless the text's cover is waiting to be downloaded and has alternates.
     /// </summary>

@@ -19,6 +19,18 @@ A site that doesn't work but should? A reader can be added for it: see
 [Adding a recipe site](../developers/adding-a-recipe-site.md), or
 [open an issue](https://github.com/FreeReins/chef-bot/issues/new/choose) with the link.
 
+## A recipe imported wrongly
+
+An ingredient or step went missing, or the page was fixed after you imported it? Open the recipe, open the **⋯** menu
+and choose **Import again**. ChefBot reads the page again and replaces what came from it. It keeps details the page
+doesn't give, the course, slow cooker, notes, cookbooks, favourites, reviews, history and photos. The messages above
+for a link that won't import apply here too, and also:
+
+| Message | What to do |
+|---|---|
+| "… has no web page to import it again from" | The recipe has no source link. Choose **Edit recipe**, put the page's address in **Source link**, save, then import it again |
+| "The page now calls this recipe …, which another of your recipes is called" | Nothing changed. Rename or archive that other recipe first, then import this one again |
+
 ## A photo won't read
 
 Reading photos uses the AI model set up under

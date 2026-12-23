@@ -64,6 +64,21 @@ public interface IRecipeImportManager
     Task<WebImportResponse> ImportFromWebAsync(WebRecipeRequest request, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Reads a recipe's web page again and replaces what was imported from it: name, ingredients, steps, times, tags
+    /// and the other details, with the page's photos queued for download. The recipe keeps its cookbooks, favourites,
+    /// reviews, history and uploaded photos, and its notes and photos when the page has none. Use it when the first
+    /// import went wrong or the page has changed.
+    /// </summary>
+    /// <param name="id">The recipe.</param>
+    /// <param name="cancellationToken">Stops the import.</param>
+    /// <returns>The recipe as saved, and the reader that read the page.</returns>
+    /// <exception cref="NotFoundException">The recipe doesn't exist or has been archived.</exception>
+    /// <exception cref="RuleViolationException">The recipe has no web address, or the page has no recipe ChefBot can read.</exception>
+    /// <exception cref="ConflictException">The page now names the recipe after another recipe in the library.</exception>
+    /// <exception cref="RecipeSourceException">The page couldn't be downloaded.</exception>
+    Task<WebImportResponse> ReimportAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
     /// <see cref="ImportFromWebAsync(WebRecipeRequest, CancellationToken)"/>, with the cookbook named rather than
     /// chosen by id, as an AI assistant gives it.
     /// </summary>

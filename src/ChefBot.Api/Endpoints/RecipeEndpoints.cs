@@ -219,6 +219,17 @@ public static class RecipeEndpoints
         imports.ImportFromWebAsync(request, cancellationToken);
 
     /// <summary>
+    /// Reads a recipe's web page again and replaces what was imported from it, keeping its cookbooks, favourites,
+    /// reviews, history and uploaded photos, and its notes and photos when the page has none. Answers the recipe and
+    /// the reader used, as an import does. Answers 400 when the recipe has no web address or the page has no recipe,
+    /// 404 when the recipe doesn't exist or has been archived, 409 when the page now gives it another recipe's name,
+    /// and 502 when the page can't be downloaded.
+    /// </summary>
+    [WolverinePost("/api/recipes/{id}/reimport")]
+    public static Task<WebImportResponse> Reimport(Guid id, [FromServices] IRecipeImportManager imports, CancellationToken cancellationToken) =>
+        imports.ReimportAsync(id, cancellationToken);
+
+    /// <summary>
     /// Reads a recipe from photos with the AI model chosen for reading photos: <c>{"photos": ["base64…"]}</c>, up to
     /// four pages of one recipe. Nothing is saved; the answer is a draft to check in the recipe form. Answers 400 when
     /// the photos can't be used, no AI model is set up or no recipe could be read, and 502 when the model can't be

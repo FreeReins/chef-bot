@@ -195,7 +195,7 @@
           {#if !app.offline}
             <a class="button with-icon grow" href={link('plan')}><CalendarPlus size={16} />Add to plan</a>
             <FavouriteButton {recipe} size={18} onchange={(list) => (recipe.favouredBy = list)} />
-            <RecipeMenu {recipe} {link} />
+            <RecipeMenu {recipe} {link} onchange={show} />
           {/if}
         </div>
 
