@@ -136,6 +136,7 @@ a.button.primary { background: var(--accent); color: var(--accent-ink); border-c
 /* The centred column used by setup, sign-in and the other screens before the app. */
 .gate { max-width: 34rem; margin: 2rem auto 0; }
 .gate.wide { max-width: 52rem; }
+.gate form.stack { gap: 1rem; }
 
 /* Chips and pills */
 .chips { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .3rem; }
