@@ -85,6 +85,10 @@ internal static class AmountTotals
         return false;
     }
 
+    /// <summary>True when <paramref name="unit"/> counts whole items the catalog knows the size of: lemons, not tbsp of juice.</summary>
+    public static bool IsWholeItems(CatalogEntry? entry, IIngredientRef ingredient, string unit) =>
+        SizeOf(entry, ingredient) is { } size && unit.IsSameUnit(size.CountUnit);
+
     /// <summary>
     /// The size of one item, when the catalog knows it and the ingredient is the entry itself: a shallot is not
     /// measured by an onion's size.

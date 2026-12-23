@@ -64,7 +64,7 @@
     {"name": "ginger", "group": "Herb", "shelfLifeDays": 21},
     {"name": "avocado", "group": "Fruit", "shelfLifeDays": 5},
     {"name": "banana", "group": "Fruit", "shelfLifeDays": 5},
-    {"name": "orange", "group": "Fruit", "shelfLifeDays": 21},
+    {"name": "orange", "group": "Fruit", "aliases": ["orange zest"], "shelfLifeDays": 21, "each": {"quantity": 5, "unit": "tbsp"}},
     {"name": "napa cabbage", "group": "Vegetable", "shelfLifeDays": 10},
     {"name": "daikon", "group": "Vegetable", "shelfLifeDays": 14},
     {"name": "lemongrass", "group": "Herb", "shelfLifeDays": 14},

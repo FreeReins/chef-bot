@@ -322,6 +322,59 @@ public class ShoppingTests
     }
 
     [Test]
+    [Arguments("¼ cup fresh lemon juice")]
+    [Arguments("1 tbsp finely grated lemon zest")]
+    [Arguments("Zest of 1 medium lemon")]
+    public async Task Cooking_uses_up_the_lemons_bought_for_it(string line)
+    {
+        var shortbread = TestData.NewRecipe("Shortbread", RecipeCourse.Sweet, false, line);
+        var meal = TestData.Meal(shortbread, MealSlot.Dinner, TestData.Sunday, portions: 4);
+        var listed = Find(TestData.Shopping.BuildList(new MealPlan { WeekStart = TestData.Sunday, Meals = [meal] }, PantrySnapshot.Empty, []), "lemon")!;
+        var bought = TestData.Stocked("lemon", listed.Quantity, listed.Unit);
+
+        var finished = TestData.Shopping.DeductCooked([bought], meal);
+
+        await Assert.That(finished).Contains(bought);
+    }
+
+    [Test]
+    public async Task Juice_and_zest_of_one_meal_share_a_lemon()
+    {
+        var bars = TestData.NewRecipe("Lemon Bars", RecipeCourse.Sweet, false, "2 tbsp lemon juice", "1 tsp lemon zest");
+        var meal = TestData.Meal(bars, MealSlot.Dinner, TestData.Sunday, portions: 4);
+        var lemons = TestData.Stocked("lemon", 3m);
+
+        TestData.Shopping.DeductCooked([lemons], meal);
+
+        await Assert.That(lemons.Quantity).IsEqualTo(2m);
+    }
+
+    [Test]
+    public async Task A_half_lemon_on_hand_stays_when_a_whole_one_is_used()
+    {
+        var dressing = TestData.NewRecipe("Dressing", RecipeCourse.Main, false, "1 tsp lemon zest");
+        var meal = TestData.Meal(dressing, MealSlot.Dinner, TestData.Sunday, portions: 4);
+        var lemons = TestData.Stocked("lemon", 2.5m);
+
+        TestData.Shopping.DeductCooked([lemons], meal);
+
+        await Assert.That(lemons.Quantity).IsEqualTo(1.5m);
+    }
+
+    [Test]
+    public async Task A_partly_used_lemon_counts_as_used()
+    {
+        var dressing = TestData.NewRecipe("Dressing", RecipeCourse.Main, false, "2 tbsp lemon juice");
+        var meal = TestData.Meal(dressing, MealSlot.Dinner, TestData.Sunday, portions: 4);
+        var lemons = TestData.Stocked("lemon", 3m);
+
+        var finished = TestData.Shopping.DeductCooked([lemons], meal);
+
+        await Assert.That(finished).IsEmpty();
+        await Assert.That(lemons.Quantity).IsEqualTo(2m);
+    }
+
+    [Test]
     public async Task A_lemon_and_its_juice_and_zest_are_one_line_of_whole_lemons()
     {
         var bars = TestData.NewRecipe("Lemon Bars", RecipeCourse.Sweet, false, "2 lemons", "2 tbsp lemon juice", "1 tsp lemon zest");
