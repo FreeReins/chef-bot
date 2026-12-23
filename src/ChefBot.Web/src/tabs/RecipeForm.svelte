@@ -2,6 +2,7 @@
      from a photo) and editing one from its own page. -->
 <script>
   import { pending } from '../lib/pending.js';
+  import { ingredientText, stepText } from '../lib/sections.js';
 
   const COURSES = ['Main', 'Breakfast', 'Snack', 'Sweet', 'Drink', 'Other'];
 
@@ -61,12 +62,13 @@
     <input id="{prefix}-slow" name="isSlowCooker" type="checkbox" checked={start?.isSlowCooker ?? false}> Slow cooker
   </label>
   <label>Ingredients, one per line
-    <textarea id="{prefix}-ingredients" name="ingredients" required
-              placeholder={'1 lb chicken thighs\n0.5 head cabbage\n2 cups brown rice'}>{start?.ingredients.join('\n') ?? ''}</textarea>
+    <textarea id="{prefix}-ingredients" name="ingredients" required aria-describedby="{prefix}-ingredients-hint"
+              placeholder={'1 lb chicken thighs\n0.5 head cabbage\n2 cups brown rice'}>{ingredientText(start)}</textarea>
+    <small id="{prefix}-ingredients-hint" class="muted">For a recipe in parts, put a heading such as "Glaze:" on its own line before them.</small>
   </label>
   <label>Steps, one per line
     <textarea id="{prefix}-instructions" name="instructions"
-              placeholder={'Brown the chicken.\nAdd the cabbage and cook until soft.'}>{start?.instructions?.join('\n') ?? ''}</textarea>
+              placeholder={'Brown the chicken.\nAdd the cabbage and cook until soft.'}>{stepText(start)}</textarea>
   </label>
 
   <details open={hasDetails}>

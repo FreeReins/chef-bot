@@ -24,17 +24,17 @@
   import Check from '@lucide/svelte/icons/check';
 
   /**
-   * recipe: the RecipeResponse to cook. serves, lines: its servings and ingredient lines, scaled. onclose(): asked to
-   * leave. onreviewed(answer): told the recipe's reviews and rating after a review is saved on the last page.
+   * recipe: the RecipeResponse to cook. serves, lines: its servings and ingredient lines, scaled. gather: what to set out,
+   * from lib/sections.js. onclose(): asked to leave. onreviewed(answer): told its reviews and rating after a review.
    */
-  let { recipe, serves = recipe.servings, lines = recipe.ingredients, onclose, onreviewed = null } = $props();
+  let { recipe, serves = recipe.servings, lines = recipe.ingredients, gather = lines.map((text) => ({ text, parts: [] })), onclose, onreviewed = null } = $props();
 
   /** How long this browser remembers where cooking got to. */
   const REMEMBER_MS = 12 * 60 * 60 * 1000;
   /** How long a finished timer keeps ringing unless it is stopped. */
   const RING_MS = 2 * 60 * 1000;
   const SIZE_KEY = 'chefbot.cook.size';
-  const placeKey = $derived(`chefbot.cook.${recipe.id}`);
+  const placeKey = $derived(`chefbot.cook.v2.${recipe.id}`); // v2: ticks count the gathered list, not the lines
 
   // The steps as the server read them; a step without details still gets a page.
   const steps = $derived(recipe.stepDetails?.length === recipe.instructions.length ? recipe.stepDetails
@@ -285,18 +285,18 @@
             Serves {serves}{recipe.totalMinutes ? ` · about ${recipe.totalMinutes} min in all` : ''}.
             Tick each one off as you set it out.
           </p>
-          {#if lines.length}
+          {#if gather.length}
             <ul class="gather">
-              {#each lines as line, index (index)}
+              {#each gather as entry, index (index)}
                 <li>
                   <label class:ticked={ticked.includes(index)}>
                     <input type="checkbox" checked={ticked.includes(index)} onchange={() => (ticked = toggle(ticked, index))}>
-                    <span>{line}</span>
+                    <span>{entry.text}{#if entry.parts.length}<br><small class="muted">{entry.parts.join(' · ')}</small>{/if}</span>
                   </label>
                 </li>
               {/each}
             </ul>
-            <p class="muted count" aria-live="polite">{ticked.length} of {lines.length} set out</p>
+            <p class="muted count" aria-live="polite">{ticked.filter((index) => index < gather.length).length} of {gather.length} set out</p>
           {:else}
             <p class="muted">This recipe lists no ingredients.</p>
           {/if}
@@ -331,7 +331,7 @@
           {/if}
         {:else if step}
           <div class="main-step">
-            <p class="eyebrow">Step {page.step + 1} of {steps.length}</p>
+            <p class="eyebrow">Step {page.step + 1} of {steps.length}{step.section ? ` · ${step.section}` : ''}</p>
             <h3 class="sr-only">Step {page.step + 1}</h3>
             {@render stepText(page.step)}
           </div>

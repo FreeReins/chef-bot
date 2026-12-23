@@ -31,6 +31,10 @@ for a link that won't import apply here too, and also:
 | "… has no web page to import it again from" | The recipe has no source link. Choose **Edit recipe**, put the page's address in **Source link**, save, then import it again |
 | "The page now calls this recipe …, which another of your recipes is called" | Nothing changed. Rename or archive that other recipe first, then import this one again |
 
+If the page splits its ingredients into parts but the recipe shows one list, the site writes the parts only in the
+page, not in the data ChefBot reads. Choose **Edit recipe** and put a heading such as `Glaze:` on its own line before
+each part, or [ask for the site](https://github.com/FreeReins/chef-bot/issues/new/choose) with a link to the recipe.
+
 ## A photo won't read
 
 Reading photos uses the AI model set up under

@@ -23,11 +23,16 @@ internal static partial class CookingStepExtensions
         "fine", "coarse", "thick", "thin", "cut", "leaves", "juice", "sauce", "powder", "pieces", "optional",
     };
 
-    /// <summary>Each step read, in order, given the names of the recipe's ingredients in their list order.</summary>
+    /// <summary>
+    /// Each step read, in order, given the names of the recipe's ingredients in their list order. Section headings
+    /// among the steps ("Glaze:") are not steps: they give the section of the steps after them.
+    /// </summary>
     public static IReadOnlyList<RecipeStepResponse> ReadSteps(this IReadOnlyList<string> steps, IReadOnlyList<string> ingredientNames)
     {
         var matchers = Matchers(ingredientNames);
-        return steps.Select(step => new RecipeStepResponse(step, step.Timers(), step.HeadStart(), Mentioned(step, matchers))).ToList();
+        return steps.InSections()
+            .Select(step => new RecipeStepResponse(step.Line, step.Line.Timers(), step.Line.HeadStart(), Mentioned(step.Line, matchers), step.Section))
+            .ToList();
     }
 
     /// <summary>The times a step gives, such as "20 to 25 minutes" or "1 hour 15 minutes", in the order written.</summary>

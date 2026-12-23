@@ -27,4 +27,6 @@ internal sealed class RecipeIngredientEntity
     public string Text { get; set; } = string.Empty;
 
     public string? Note { get; set; }
+
+    public string? Section { get; set; }
 }

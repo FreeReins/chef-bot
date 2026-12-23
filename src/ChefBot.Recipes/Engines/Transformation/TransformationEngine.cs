@@ -168,7 +168,7 @@ internal sealed class TransformationEngine(
         recipe.IsSlowCooker = text.IsSlowCooker;
         recipe.Servings = text.Servings ?? recipe.Servings;
         recipe.Description = Tidy(text.Description);
-        recipe.Instructions = TidyList(text.Instructions);
+        recipe.Instructions = TidyList(text.Instructions).WithoutLoneHeading();
         recipe.PrepMinutes = text.PrepMinutes;
         recipe.CookMinutes = text.CookMinutes;
         recipe.TotalMinutes = text.TotalMinutes;
@@ -188,10 +188,11 @@ internal sealed class TransformationEngine(
     /// <summary>
     /// Fills a recipe in again from its page, read again with <see cref="ReadPage"/>, as <see cref="ApplyText"/> does,
     /// without losing what the household gave it. Course and slow cooker stay as they are: the page's are a guess, and
-    /// the planner relies on them. A detail the page doesn't give (description, steps, yield, author, notes, tags) keeps
-    /// the recipe's own, and so do the times unless the page gives at least one. Downloaded photos change only when
-    /// the recipe has none to show, so a working photo is never dropped for one that might not download. Cookbooks
-    /// and uploaded photos always stay.
+    /// the planner relies on them. Notes are the household's own, so they stay too; the page's notes fill them in only
+    /// when the recipe has none. A detail the page doesn't give (description, steps, yield, author, tags) keeps the
+    /// recipe's own, and so do the times unless the page gives at least one. Downloaded photos change only when the
+    /// recipe has none to show, so a working photo is never dropped for one that might not download. Cookbooks and
+    /// uploaded photos always stay.
     /// </summary>
     public void ApplyPageAgain(RecipeText text, Recipe recipe, DateTimeOffset now)
     {
@@ -209,7 +210,7 @@ internal sealed class TransformationEngine(
                 TotalMinutes = pageHasTimes ? text.TotalMinutes : recipe.TotalMinutes,
                 Author = Tidy(text.Author) ?? recipe.Author,
                 YieldText = Tidy(text.YieldText) ?? recipe.YieldText,
-                Notes = Tidy(text.Notes) ?? recipe.Notes,
+                Notes = Tidy(recipe.Notes) ?? Tidy(text.Notes),
                 Tags = Tags(text.Tags) is { Count: > 0 } tags ? tags : recipe.Tags,
                 ImageUrls = !keepsPhoto && text.ImageUrls is { Count: > 0 } ? text.ImageUrls : null,
             },
@@ -247,9 +248,23 @@ internal sealed class TransformationEngine(
         recipe.UpdatedAt = now;
     }
 
-    /// <summary>Builds ingredients from free-text lines such as "1 lb chicken thighs". Blank lines are skipped.</summary>
-    public List<RecipeIngredient> FromLines(IEnumerable<string> lines) =>
-        Number(lines.Where(line => !string.IsNullOrWhiteSpace(line)).Select(FromLine));
+    /// <summary>
+    /// Builds ingredients from free-text lines such as "1 lb chicken thighs". Blank lines are skipped. A heading line
+    /// such as "Glaze:" is not an ingredient: it puts the lines after it, up to the next heading, in that section. One
+    /// heading over every line says nothing, so it is left out.
+    /// </summary>
+    public List<RecipeIngredient> FromLines(IEnumerable<string> lines)
+    {
+        var ingredients = new List<RecipeIngredient>();
+        foreach (var (section, line) in lines.WithoutLoneHeading().InSections())
+        {
+            var ingredient = FromLine(line);
+            ingredient.Section = section;
+            ingredients.Add(ingredient);
+        }
+
+        return Number(ingredients);
+    }
 
     /// <summary>
     /// Makes the recipe's downloaded photos match the given list. A photo whose address is still listed keeps
@@ -318,8 +333,9 @@ internal sealed class TransformationEngine(
         recipe.Ingredients.AddRange(fresh);
     }
 
-    private static (string, string?, string, decimal?, string, string, string?) Signature(RecipeIngredient ingredient) =>
-        (ingredient.Key, ingredient.CatalogName, ingredient.DisplayName, ingredient.Quantity, ingredient.Unit, ingredient.Text, ingredient.Note);
+    private static (string, string?, string, decimal?, string, string, string?, string?) Signature(RecipeIngredient ingredient) =>
+        (ingredient.Key, ingredient.CatalogName, ingredient.DisplayName, ingredient.Quantity, ingredient.Unit, ingredient.Text, ingredient.Note,
+            ingredient.Section);
 
     private RecipeIngredient FromLine(string line)
     {

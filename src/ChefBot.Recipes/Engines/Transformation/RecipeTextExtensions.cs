@@ -1,4 +1,5 @@
 using System.Text;
+using ChefBot.Recipes.Extensions;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Recipes.Engines.Transformation;
@@ -25,10 +26,10 @@ internal static class RecipeTextExtensions
             parts.Add(description);
         }
 
-        parts.Add(string.Join('\n', recipe.Ingredients.Select(line => $"- {line}").Prepend("Ingredients")));
+        parts.Add(string.Join('\n', recipe.Ingredients.Select(line => line.SectionHeading() is null ? $"- {line}" : line).Prepend("Ingredients")));
         if (recipe.Steps.Count > 0)
         {
-            parts.Add(string.Join('\n', recipe.Steps.Select((step, index) => $"{index + 1}. {step}").Prepend("Steps")));
+            parts.Add(string.Join('\n', recipe.NumberedSteps().Select(step => step.Number is { } number ? $"{number}. {step.Line}" : step.Line).Prepend("Steps")));
         }
 
         if (recipe.Notes is { } notes)

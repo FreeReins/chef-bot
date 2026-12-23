@@ -166,7 +166,9 @@ internal sealed class RecipeImportManager(
         var page = await web.FetchAsync(reader.PageToFetch(url), cancellationToken);
         var text = transformation.ReadPage(reader, url, page, await WordsAsync(cancellationToken));
         recipeValidation.Recipe(text);
-        recipeValidation.NameFreeFor(recipe, text, await recipes.ListAllPlainAsync(cancellationToken));
+        var library = await recipes.ListAllPlainAsync(cancellationToken);
+        recipeValidation.NameFreeFor(recipe, text, library);
+        recipeValidation.PageFreeFor(recipe, text, library);
 
         transformation.ApplyPageAgain(text, recipe, clock.GetUtcNow());
         await recipes.SaveAsync(recipe, cancellationToken);

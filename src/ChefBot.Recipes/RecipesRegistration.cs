@@ -2,6 +2,7 @@ using ChefBot.Contracts.Services;
 using ChefBot.Recipes.Engines;
 using ChefBot.Recipes.Engines.Contracts;
 using ChefBot.Recipes.Engines.Transformation;
+using ChefBot.Recipes.Engines.Transformation.Sites;
 using ChefBot.Recipes.Managers;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -23,6 +24,7 @@ public static class RecipesRegistration
         // Recipe page readers, chosen by the first that handles the page's address. Add a line here for each site
         // reader in Engines/Transformation/Sites/, before SchemaOrgPage, which reads any site.
         services.AddSingleton<SchemaRecipe>();
+        services.AddSingleton<IRecipePageReader, BonAppetitPage>();
         services.AddSingleton<IRecipePageReader, SchemaOrgPage>();
         // Recipe feed readers, chosen the same way. Add a line here for each site's feed reader in
         // Engines/Transformation/Sites/, before StandardFeed, which reads any RSS or Atom feed.

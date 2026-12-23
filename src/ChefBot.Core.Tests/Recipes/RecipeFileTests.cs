@@ -122,7 +122,8 @@ public class RecipeFileTests
         await Assert.That(file.Skipped).IsEqualTo(1);
 
         var chili = file.Recipes.Single(recipe => recipe.Name == "Slow Cooker Chili");
-        await Assert.That(chili.Ingredients).IsEquivalentTo(["1.5 lb ground beef", "1 can beans"]);
+        // A title-only row is a section heading; with nothing after it, it gives no section when saved.
+        await Assert.That(chili.Ingredients).IsEquivalentTo(["1.5 lb ground beef", "1 can beans", "For the topping:"]);
         await Assert.That(chili.Ingredients[0]).IsEqualTo("1.5 lb ground beef");
         await Assert.That(chili.IsSlowCooker).IsTrue();
         await Assert.That(chili.Servings).IsEqualTo(6m);
@@ -162,7 +163,7 @@ public class RecipeFileTests
         await Assert.That(pie.Servings).IsEqualTo(8m);
         await Assert.That(pie.YieldText).IsEqualTo("one 9-inch pie");
         await Assert.That(pie.Tags!).IsEquivalentTo(["dessert", "baking"]);
-        await Assert.That(pie.Instructions!).IsEquivalentTo(["Slice the apples.", "Toss with sugar.", "Bake."]);
+        await Assert.That(pie.Instructions!).IsEquivalentTo(["Filling:", "Slice the apples.", "Toss with sugar.", "Bake."]);
     }
 
     [Test]

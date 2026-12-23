@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Xml;
 using ChefBot.Contracts.Messages;
+using ChefBot.Recipes.Extensions;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Recipes.Engines.Transformation;
@@ -78,21 +79,40 @@ internal static class SchemaRecipeJsonExtensions
 
         writer.WriteEndArray();
 
+        // Sections as heading lines ("Glaze:"), as recipe sites write them, so importing the file gives them back.
         writer.WriteStartArray("recipeIngredient");
-        foreach (var ingredient in recipe.Ingredients.OrderBy(ingredient => ingredient.Position))
+        foreach (var line in recipe.IngredientLinesWithSections())
         {
-            writer.WriteStringValue(ingredient.Text);
+            writer.WriteStringValue(line);
         }
 
         writer.WriteEndArray();
 
+        // Steps in a section go in a HowToSection named after it, as recipe sites write them.
         writer.WriteStartArray("recipeInstructions");
-        foreach (var step in recipe.Instructions)
+        foreach (var run in recipe.Instructions.InSections().InRuns())
         {
-            writer.WriteStartObject();
-            writer.WriteString("@type", "HowToStep");
-            writer.WriteString("text", step);
-            writer.WriteEndObject();
+            if (run.Section is { } section)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("@type", "HowToSection");
+                writer.WriteString("name", section);
+                writer.WriteStartArray("itemListElement");
+            }
+
+            foreach (var step in run.Lines)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("@type", "HowToStep");
+                writer.WriteString("text", step);
+                writer.WriteEndObject();
+            }
+
+            if (run.Section is not null)
+            {
+                writer.WriteEndArray();
+                writer.WriteEndObject();
+            }
         }
 
         writer.WriteEndArray();

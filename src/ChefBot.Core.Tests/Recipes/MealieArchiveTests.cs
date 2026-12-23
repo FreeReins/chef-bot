@@ -120,4 +120,27 @@ public class MealieArchiveTests
         await Assert.That(core.Recipes.Rows.Single(recipe => recipe.Name == "Chili").Images.Count).IsEqualTo(1);
         await Assert.That(core.Recipes.Rows.Single(recipe => recipe.Name == "Lemon Bundt").Images.Single().Id).IsEqualTo(own.Id);
     }
+
+    [Test]
+    public async Task A_title_on_an_ingredient_starts_a_section_when_it_reads_as_a_heading()
+    {
+        var database = $$"""
+            {
+              "recipes": [{ "id": "{{ChiliId}}", "name": "Lemon Cake", "recipe_servings": 8.0 }],
+              "recipes_ingredients": [
+                { "recipe_id": "{{ChiliId}}", "position": 0, "title": "Cake", "note": "2 cups flour" },
+                { "recipe_id": "{{ChiliId}}", "position": 1, "note": "1 cup sugar" },
+                { "recipe_id": "{{ChiliId}}", "position": 2, "title": "Glaze" },
+                { "recipe_id": "{{ChiliId}}", "position": 3, "note": "1 cup powdered sugar" },
+                { "recipe_id": "{{ChiliId}}", "position": 4, "title": "2nd layer" },
+                { "recipe_id": "{{ChiliId}}", "position": 5, "title": "Sauce: optional", "note": "1 cup cream" }
+              ]
+            }
+            """;
+
+        var file = Reader.ReadArchive("mealie.zip", Zip(("database.json", Encoding.UTF8.GetBytes(database))));
+
+        await Assert.That(file.Recipes.Single().Ingredients)
+            .IsEquivalentTo(["Cake:", "2 cups flour", "1 cup sugar", "Glaze:", "1 cup powdered sugar", "1 cup cream"]);
+    }
 }

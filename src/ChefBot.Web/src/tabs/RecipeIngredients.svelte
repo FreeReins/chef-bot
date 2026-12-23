@@ -1,14 +1,16 @@
 <!-- A recipe's ingredients on its page, for the number of servings chosen with the stepper above them. Each amount is
      scaled and written as a cook reads it (lib/scaling.js); a line ChefBot couldn't read an amount from stays as
-     written and is marked so. -->
+     written and is marked so. A recipe in parts, such as a dough and its glaze, shows each part under its heading. -->
 <script>
   import ServingsStepper from '../components/ServingsStepper.svelte';
   import { scaledLines } from '../lib/scaling.js';
+  import { inSections } from '../lib/sections.js';
 
   /** recipe: the RecipeResponse. serves: the servings shown. onserves(count): a new count was chosen. */
   let { recipe, serves, onserves } = $props();
 
   const lines = $derived(scaledLines(recipe, serves));
+  const sections = $derived(inSections(recipe, lines));
   const scaled = $derived(serves !== recipe.servings);
   const asWritten = $derived(scaled ? lines.filter((line) => !line.scaled).length : 0);
 </script>
@@ -25,14 +27,17 @@
         As written, for {recipe.servings} {recipe.servings === 1 ? 'serving' : 'servings'}.
       {/if}
     </p>
-    <ul class="plain lines">
-      {#each lines as line, index (index)}
-        <li class:as-written={scaled && !line.scaled}>
-          {#if line.amount}<strong class="amount">{line.amount}</strong>{/if}{line.rest}
-          {#if scaled && !line.scaled}<span class="sr-only">(amount as written)</span>{/if}
-        </li>
-      {/each}
-    </ul>
+    {#each sections as section, at (at)}
+      {#if section.section}<h4 class="section">{section.section}</h4>{/if}
+      <ul class="plain lines">
+        {#each section.items as { item: line, index } (index)}
+          <li class:as-written={scaled && !line.scaled}>
+            {#if line.amount}<strong class="amount">{line.amount}</strong>{/if}{line.rest}
+            {#if scaled && !line.scaled}<span class="sr-only">(amount as written)</span>{/if}
+          </li>
+        {/each}
+      </ul>
+    {/each}
     {#if asWritten}
       <p class="muted small"><span aria-hidden="true">*</span> {asWritten === 1 ? 'One line keeps its' : `${asWritten} lines keep their`} amount
         as written, so check {asWritten === 1 ? 'it' : 'them'} yourself.</p>
@@ -50,6 +55,7 @@
   .scale-note { margin: .5rem 0 .25rem; font-size: .85rem; color: var(--muted); }
   .link { padding: 0; border: 0; background: none; color: var(--accent); text-decoration: underline; font-size: inherit; }
   .link:hover { background: none; }
+  .section { margin: 1rem 0 .1rem; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
   .lines li { padding: .45rem 0; border-bottom: 1px dashed var(--line); overflow-wrap: anywhere; }
   .lines li:last-child { border-bottom: 0; }
   .amount { font-variant-numeric: tabular-nums; }

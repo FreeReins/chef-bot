@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using ChefBot.Recipes.Extensions;
 using ChefBot.ResourceAccess.Contracts.Messages;
 
 namespace ChefBot.Recipes.Engines.Transformation;
@@ -26,11 +27,16 @@ internal static partial class RecipeMarkdownExtensions
         }
 
         parts.Add("## Ingredients");
-        parts.Add(string.Join('\n', recipe.Ingredients.Select(line => $"- {line.EscapeMarkdown()}")));
+        // A section's heading is a paragraph of its own: right under a list item it would carry on that item.
+        parts.Add(string.Join('\n', recipe.Ingredients.Select((line, index) => line.SectionHeading() is { } heading
+            ? $"{(index > 0 ? "\n" : string.Empty)}**{heading.EscapeMarkdown()}**\n"
+            : $"- {line.EscapeMarkdown()}")));
         if (recipe.Steps.Count > 0)
         {
             parts.Add("## Steps");
-            parts.Add(string.Join('\n', recipe.Steps.Select((step, index) => $"{index + 1}. {step.EscapeMarkdown()}")));
+            parts.Add(string.Join('\n', recipe.NumberedSteps().Select((step, index) => step.Number is { } number
+                ? $"{number}. {step.Line.EscapeMarkdown()}"
+                : $"{(index > 0 ? "\n" : string.Empty)}**{step.Line.SectionHeading()!.EscapeMarkdown()}**\n")));
         }
 
         if (recipe.Notes is { } notes)

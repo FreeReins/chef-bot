@@ -201,4 +201,39 @@ public class RecipeReimportTests
         await Assert.That(error).IsNotNull();
         await Assert.That(core.Web.Requested.Count).IsEqualTo(0);
     }
+
+    [Test]
+    public async Task The_pages_notes_never_replace_the_households_and_fill_them_in_only_when_there_are_none()
+    {
+        var page = SoupPage.Replace("\"description\": \"A bright soup.\",", "\"description\": \"A bright soup.\", \"notes\": \"Freezes well.\",", StringComparison.Ordinal);
+        var soup = BrokenSoup();
+        var bare = BrokenSoup();
+        bare.Name = "Plain Soup";
+        bare.Notes = null;
+        bare.SourceUrl = "https://blog.example/recipes/plain-soup";
+        var core = With(page, soup, bare);
+        core.Web.Pages[bare.SourceUrl] = page.Replace("Tomato Soup", "Plain Soup", StringComparison.Ordinal);
+
+        await core.RecipeImportManager().ReimportAsync(soup.Id, default);
+        await core.RecipeImportManager().ReimportAsync(bare.Id, default);
+
+        await Assert.That(core.Recipes.Rows.Single(recipe => recipe.Id == soup.Id).Notes).IsEqualTo("Less salt for Sam.");
+        await Assert.That(core.Recipes.Rows.Single(recipe => recipe.Id == bare.Id).Notes).IsEqualTo("Freezes well.");
+    }
+
+    [Test]
+    public async Task A_page_another_recipe_came_from_is_refused_and_nothing_changes()
+    {
+        var soup = BrokenSoup();
+        var other = TestData.NewRecipe("Red Soup", RecipeCourse.Main, false, "1 can tomatoes");
+        other.SourceUrl = "https://www.blog.example/recipes/soup/";
+        var core = With(SoupPage, soup, other);
+
+        var error = await TestData.Caught<ConflictException>(() => core.RecipeImportManager().ReimportAsync(soup.Id, default));
+
+        await Assert.That(error?.Message).IsEqualTo(
+            "That page is already in your recipes as Red Soup, so nothing changed. Change the source link of that one, then import this again.");
+        await Assert.That(core.Recipes.Rows.Single(recipe => recipe.Id == soup.Id).Ingredients.Count).IsEqualTo(1);
+        await Assert.That(core.Messages.Commits).IsEqualTo(0);
+    }
 }

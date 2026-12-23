@@ -50,7 +50,9 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
 
         Rule.Require(recipe.Servings is not (<= 0m), "Servings must be more than zero.");
 
-        Rule.Require((recipe.Ingredients ?? []).Any(line => !string.IsNullOrWhiteSpace(line)), "A recipe needs at least one ingredient.");
+        Rule.Require(
+            (recipe.Ingredients ?? []).Any(line => !string.IsNullOrWhiteSpace(line) && line.SectionHeading() is null),
+            "A recipe needs at least one ingredient.");
 
         foreach (var (minutes, label) in new[] { (recipe.PrepMinutes, "Prep time"), (recipe.CookMinutes, "Cook time"), (recipe.TotalMinutes, "Total time") })
         {
@@ -107,6 +109,18 @@ internal sealed class RecipeValidationEngine(IRecipeAccess recipes, ICookbookAcc
         Rule.NoConflict(
             same is not null,
             $"The page now calls this recipe {name}, which another of your recipes is called{Archived(same)}, so nothing changed. Rename that one, then import this again.");
+    }
+
+    /// <summary>
+    /// Refuses the address a recipe's page gives it now when another recipe in the library, archived ones included,
+    /// came from that page, so two recipes never share one.
+    /// </summary>
+    public void PageFreeFor(Recipe recipe, RecipeText text, IEnumerable<Recipe> library)
+    {
+        var same = library.FirstOrDefault(existing => existing.Id != recipe.Id && existing.SourceUrl.IsSamePageAs(text.SourceUrl));
+        Rule.NoConflict(
+            same is not null,
+            $"That page is already in your recipes{Archived(same)} as {same?.Name}, so nothing changed. Change the source link of that one, then import this again.");
     }
 
     /// <summary>The address of a recipe feed, with https:// added when it has no scheme.</summary>

@@ -19,10 +19,20 @@ ChefBot reads the recipe from the page and downloads its main photo in the backg
 goes away later. Most recipe sites work, because they describe their recipes for search engines in a standard way
 (schema.org). If a site doesn't, ChefBot says so. See [Recipe import problems](../troubleshooting/recipe-imports.md).
 
+When the page splits the ingredients or steps into parts, such as "Cookies" and "Glaze and Assembly", the recipe
+keeps those parts. Sites that write the parts only in the page itself, not in their schema.org data, need their own reader in
+ChefBot; Bon Appétit has one.
+
 ### Type one in
 
 Choose **Type one in**. Write each ingredient on its own line, such as `2 cups kale` or `1 onion, diced`. ChefBot
 works out the amount, unit and food from each line, so it can add up the shopping list.
+
+For a recipe in parts, such as cookies and their glaze, put a heading on its own line before each part's
+ingredients, and before its steps: a few words ending in a colon, such as `Glaze:`. The recipe's page shows each part
+under its heading, and the steps are numbered on from one part to the next.
+The shopping list and cooking mode's list of ingredients to set out still add the same food up across the parts, so
+peppermint extract in both the cookies and the glaze is bought and set out once.
 
 ### From a photo
 
@@ -138,8 +148,9 @@ Cookbooks also work elsewhere:
 - **Import again:** reads the recipe's web page again and replaces what came from it with what is there now: the
   name, servings and ingredients, and any description, steps, times, yield, author and tags the page gives. Use it when
   the first import missed something or the page has been fixed since. A detail the page doesn't give is kept, as are
-  the course, slow cooker, notes, cookbooks, favourites, reviews, history and photos. A recipe with no photo to show
-  gets the page's. Edits you made to what is replaced are lost, so ChefBot asks first.
+  the course, slow cooker, notes, cookbooks, favourites, reviews, history and photos. A recipe with no notes gets the
+  page's, and one with no photo to show gets the page's photo. Edits you made to what is replaced are lost, so ChefBot
+  asks first. It only shows for a recipe whose source is a web address.
 - **Archive recipe:** takes it out of the library and future plans. Its history is kept.
 
 ## Make a recipe more complete

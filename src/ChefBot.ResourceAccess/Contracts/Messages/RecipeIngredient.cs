@@ -26,4 +26,9 @@ public sealed class RecipeIngredient : IIngredientRef
 
     /// <summary>Extra words the source keeps apart from the food, such as "stems removed".</summary>
     public string? Note { get; set; }
+
+    /// <summary>
+    /// The part of the recipe the line belongs to, such as "Glaze", when the recipe splits its ingredients into parts.
+    /// </summary>
+    public string? Section { get; set; }
 }
