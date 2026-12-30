@@ -24,10 +24,12 @@ internal static class RecipeExtensions
 
     /// <summary>
     /// A fingerprint of everything suggestions are based on, so suggestions can tell when the recipe has changed since.
-    /// Photos and favourites don't count.
+    /// Photos and favourites don't count. A recipe with an ingredient row that reads as a heading, saved before sections
+    /// were kept, gets a mark of its own: suggestions made back then counted that row as a line, so they are stale.
     /// </summary>
     public static string SuggestionFingerprint(this Recipe recipe)
     {
+        var countsPastHeadings = recipe.Ingredients.Any(ingredient => ingredient.Text.SectionHeading() is not null);
         var text = string.Join(
             "\u001f",
             [
@@ -37,6 +39,7 @@ internal static class RecipeExtensions
                 recipe.TotalMinutes?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
                 recipe.YieldText ?? string.Empty, recipe.Notes ?? string.Empty,
                 .. recipe.Tags, "\u001e", .. recipe.IngredientLinesWithSections(), "\u001e", .. recipe.Instructions,
+                .. countsPastHeadings ? ["\u001eheadings-not-counted"] : Array.Empty<string>(),
             ]);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..32];
     }

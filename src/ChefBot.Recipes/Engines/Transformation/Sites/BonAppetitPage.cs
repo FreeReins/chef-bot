@@ -42,10 +42,9 @@ internal sealed class BonAppetitPage(SchemaRecipe schema) : IRecipePageReader
         var headings = 0;
         foreach (var element in list.QuerySelectorAll("*"))
         {
-            if (element.LocalName == "h3" && SchemaRecipe.PageText(element.TextContent)?.TrimEnd(':').Trim() is { Length: > 0 } heading
-                && $"{heading}:".SectionHeading() is not null)
+            if (element.LocalName == "h3" && SchemaRecipe.PageText(element.TextContent).NameToHeadingLine() is { } heading)
             {
-                lines.Add($"{heading}:");
+                lines.Add(heading);
                 headings++;
             }
             else if (element.LocalName == "div" && element.PreviousElementSibling?.LocalName == "p")

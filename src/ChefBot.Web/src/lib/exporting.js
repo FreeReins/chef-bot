@@ -1,6 +1,7 @@
 // Getting recipes and shopping lists out of ChefBot: as plain text to share or paste, as a CSV file, or on paper.
 // The formatters are plain functions of what the screens already hold; printing itself is styles.css's @media print.
 import { amount, areaName, duration, plural } from './format.js';
+import { inSections, stepSections } from './sections.js';
 
 /** True when the browser can hand text to the phone's share sheet; otherwise sharing copies it instead. */
 export const canShare = () => typeof navigator.share === 'function';
@@ -41,7 +42,14 @@ export function download(name, type, text) {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-/** A RecipeResponse as plain text: what it makes, its ingredients, numbered steps, then notes and where it came from. */
+/** Runs of lines as text, each section's heading ("Glaze:") before its lines, which `write` writes. */
+const sectionLines = (sections, write) => sections
+  .flatMap((run) => [...(run.section ? [`${run.section}:`] : []), ...run.items.map(({ item: line, index }) => write(line, index))]);
+
+/**
+ * A RecipeResponse as plain text: what it makes, its ingredients, numbered steps, then notes and where it came from.
+ * A recipe in parts has each part's heading before its ingredients and its steps, as the server's text file does.
+ */
 export function recipeText(recipe) {
   const facts = [
     `Serves ${recipe.servings}`,
@@ -51,9 +59,9 @@ export function recipeText(recipe) {
   ];
   const parts = [[recipe.name, facts.join(' · ')].join('\n')];
   if (recipe.description) parts.push(recipe.description);
-  parts.push(['Ingredients', ...recipe.ingredients.map((line) => `- ${line}`)].join('\n'));
+  parts.push(['Ingredients', ...sectionLines(inSections(recipe, recipe.ingredients), (line) => `- ${line}`)].join('\n'));
   if (recipe.instructions.length) {
-    parts.push(['Steps', ...recipe.instructions.map((step, index) => `${index + 1}. ${step}`)].join('\n'));
+    parts.push(['Steps', ...sectionLines(stepSections(recipe), (step, index) => `${index + 1}. ${step}`)].join('\n'));
   }
   if (recipe.notes) parts.push(`Notes\n${recipe.notes}`);
   const credits = [

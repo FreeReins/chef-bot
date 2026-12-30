@@ -10,6 +10,9 @@ namespace ChefBot.Recipes.Engines.Transformation;
 /// <summary>Reading the values the JSON-based recipe file formats hold.</summary>
 internal static partial class JsonElementExtensions
 {
+    /// <summary>The heading of a section whose page gives it no name, when it follows one that has a name.</summary>
+    private const string UnnamedSection = "Next steps:";
+
     /// <exception cref="RuleViolationException">The text isn't JSON.</exception>
     public static JsonDocument ParseJsonFile(this string text, string kind)
     {
@@ -75,8 +78,8 @@ internal static partial class JsonElementExtensions
     /// <summary>
     /// Lines of text from a string (one per line, with wrapped lines joined: see
     /// <see cref="StepTextExtensions.StepLines"/>), an array, or objects carrying <c>text</c> or <c>name</c>. Nested
-    /// lists, such as schema.org's HowToSection <c>itemListElement</c>, are flattened, each section's name first as a
-    /// heading line ("Glaze:"). Blank lines are dropped.
+    /// lists (<c>itemListElement</c>) are flattened, each schema.org HowToSection's name first as a heading line
+    /// ("Glaze:"). Blank lines are dropped.
     /// </summary>
     public static List<string> TextList(this JsonElement? value) => Lines(value).Select(line => line.Trim()).Where(line => line.Length > 0).ToList();
 
@@ -117,17 +120,51 @@ internal static partial class JsonElementExtensions
     private static IEnumerable<string> Lines(JsonElement? value) => value switch
     {
         { ValueKind: JsonValueKind.String } text => (text.GetString() ?? string.Empty).StepLines(),
-        { ValueKind: JsonValueKind.Array } list => list.EnumerateArray().SelectMany(item => Lines(item)),
-        { ValueKind: JsonValueKind.Object } item when item.Property("itemListElement") is { } inner => SectionHeading(item) is { } heading
-            ? Lines(inner).Prepend(heading)
-            : Lines(inner),
+        { ValueKind: JsonValueKind.Array } list => ListLines(list),
+        { ValueKind: JsonValueKind.Object } item when item.Property("itemListElement") is { } inner => Lines(inner),
         { ValueKind: JsonValueKind.Object } item => Lines(item.Property("text") ?? item.Property("name")),
         _ => [],
     };
 
-    /// <summary>A HowToSection's name as a heading line ("Glaze:"), or null when it has none that reads as one.</summary>
-    private static string? SectionHeading(JsonElement section) =>
-        section.Property("name").Text().Tidy()?.ToHeadingLine() is { } heading && heading.SectionHeading() is not null ? heading : null;
+    /// <summary>
+    /// A list's lines, each HowToSection's heading before its own. A section without a name that says anything, after
+    /// one that has, starts with <see cref="UnnamedSection"/>, so its lines don't join the section before it. A section
+    /// without lines gets no heading.
+    /// </summary>
+    private static List<string> ListLines(JsonElement list)
+    {
+        var lines = new List<string>();
+        var named = false;
+        foreach (var item in list.EnumerateArray())
+        {
+            var inner = Lines(item).Where(line => !string.IsNullOrWhiteSpace(line)).ToList();
+            if (inner.Count > 0 && IsSection(item))
+            {
+                var heading = item.Property("name").Text().NameToHeadingLine();
+                if (heading is not null || named)
+                {
+                    lines.Add(heading ?? UnnamedSection);
+                }
+
+                named = heading is not null;
+            }
+
+            lines.AddRange(inner);
+        }
+
+        return lines;
+    }
+
+    /// <summary>Whether this is a schema.org HowToSection. A HowToStep can hold a list too, but heads no section.</summary>
+    private static bool IsSection(JsonElement item) => item.Property("@type") switch
+    {
+        { ValueKind: JsonValueKind.String } type => IsSectionType(type),
+        { ValueKind: JsonValueKind.Array } types => types.EnumerateArray().Any(IsSectionType),
+        _ => false,
+    };
+
+    private static bool IsSectionType(JsonElement type) =>
+        type.Text()?.Split('/', ':')[^1].Equals("HowToSection", StringComparison.OrdinalIgnoreCase) == true;
 
     [GeneratedRegex(@"^\d+(\.\d+)?\s*(servings?|portions?|people|persons?|serves)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex OnlyServings();

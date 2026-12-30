@@ -135,12 +135,12 @@ internal sealed class MealieBackupFormat : IRecipeArchiveFormat
 
     /// <summary>
     /// One ingredient row as lines of text: the heading of the section it starts ("Glaze:"), when Mealie gives it a
-    /// title that reads as one, then its line. A row with only a title is only a heading; a title that wouldn't read
-    /// as a heading (long, or starting with a number) is left out, so it never becomes an ingredient.
+    /// title, then its line. A row with only a title is only a heading. A title that wouldn't read as a heading (long,
+    /// or starting with a number) is reworded, so it never becomes an ingredient and still ends the section before it.
     /// </summary>
     private static IEnumerable<string> Lines(JsonElement row, IReadOnlyDictionary<string, string> foods, IReadOnlyDictionary<string, string> units)
     {
-        if (row.Property("title").Text().Tidy()?.ToHeadingLine() is { } heading && heading.SectionHeading() is not null)
+        if (row.Property("title").Text().NameToHeadingLine() is { } heading)
         {
             yield return heading;
         }

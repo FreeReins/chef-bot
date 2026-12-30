@@ -18,7 +18,9 @@ missing, the ingredients' sections (a cake and its frosting) are only in the HTM
      HTML through `SchemaRecipe.PageText`. Return null when there is no recipe, so the person is told so.
    - Give sections as heading lines among the ingredients or steps, such as `"Frosting:"`, before each section's
      first line. `BonAppetitPage` does this for ingredients, and keeps the schema.org lines when the page's list
-     doesn't line up with them. Steps in a schema.org `HowToSection` already get its name as their heading.
+     doesn't line up with them. Steps in a schema.org `HowToSection` already get its name as their heading. Pass a
+     site's heading through `NameToHeadingLine`, which rewords one that wouldn't read as a heading, such as
+     `3-Ingredient Glaze`.
    - It is a reader, not an engine: take `SchemaRecipe` in the constructor and nothing else.
 3. Register it in `src/ChefBot.Recipes/RecipesRegistration.cs` before `SchemaOrgPage`.
 4. Add a test in `src/ChefBot.Core.Tests/Recipes/WebRecipeTests.cs` that reads the saved page and checks the fields the reader fixes.
