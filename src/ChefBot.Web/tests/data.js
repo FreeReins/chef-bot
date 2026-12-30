@@ -324,8 +324,9 @@ export const planning = () => ({
   nextStaging: '2026-11-21T15:00:00Z', isSaved: true,
 });
 
-/** FeaturesResponse */
-export const features = () => ({ foodWasteTips: true });
+/** FeaturesResponse: everything on, except the features named. */
+export const features = (off = []) => Object.fromEntries(['foodWasteTips', 'calendarFeed', 'recipeFeeds', 'reviewAfterCooking',
+  'cookbooks', 'recipeHealth', 'achievements', 'aiTools', 'toDoApps', 'notifications'].map((key) => [key, !off.includes(key)]));
 
 /** CalendarTimesResponse */
 export const calendarTimes = () => ({

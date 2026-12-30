@@ -1,7 +1,7 @@
 <!-- The last page of cooking mode (RecipeCook.svelte): asks how the recipe was, a review in one tap, shows its notes, and
      says what to do with the leftovers and scraps. -->
 <script>
-  import { app } from '../lib/app.svelte.js';
+  import { app, featureOn } from '../lib/app.svelte.js';
   import { clearUpTips } from '../lib/wasteTips.js';
   import QuickReview from '../components/QuickReview.svelte';
   import WasteTips from '../components/WasteTips.svelte';
@@ -15,7 +15,7 @@
   <Check size={48} />
   <h3>That's every step</h3>
   <p class="lead">Enjoy {recipe.name}.</p>
-  {#if !app.offline}<QuickReview {recipe} onsaved={onreviewed} />{/if}
+  {#if !app.offline && featureOn('reviewAfterCooking')}<QuickReview {recipe} onsaved={onreviewed} />{/if}
   {#if recipe.notes}<p class="muted notes">{recipe.notes}</p>{/if}
   <WasteTips tips={clearUpTips(recipe)} heading="Before you clear up" />
 </div>

@@ -14,6 +14,7 @@ internal sealed class AccountManager(
     IAccountAccess accounts,
     IInboxAccess inbox,
     ISecuritySettingsAccess securitySettings,
+    IFeatureSettingsAccess featureSettings,
     IFavouriteAccess favourites,
     IMessageAccess messages,
     AccountValidationEngine accountValidation,
@@ -329,6 +330,7 @@ internal sealed class AccountManager(
 
     public async Task<IssuedApiToken> CreateApiTokenAsync(Guid userId, CreateApiTokenRequest request, CancellationToken cancellationToken)
     {
+        (await featureSettings.GetFeaturesAsync(cancellationToken)).RequireAiTools();
         var name = accountValidation.ApiTokenName(request.Name);
         var days = accountValidation.ApiTokenDays(request.ExpiresInDays);
         var user = await accountValidation.UserAsync(userId, cancellationToken);
@@ -349,7 +351,7 @@ internal sealed class AccountManager(
 
     public async Task<ApiTokenSession?> FindApiTokenSessionAsync(string token, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(token))
+        if (string.IsNullOrWhiteSpace(token) || !(await featureSettings.GetFeaturesAsync(cancellationToken)).AiTools)
         {
             return null;
         }

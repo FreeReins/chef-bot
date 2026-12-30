@@ -6,7 +6,7 @@
      itself is on the Pantry tab. -->
 <script>
   import { untrack } from 'svelte';
-  import { app, isConfirmed, run, loadPantry, addToShoppingList, buyEverything, toast } from '../lib/app.svelte.js';
+  import { app, featureOn, isConfirmed, run, loadPantry, addToShoppingList, buyEverything, toast } from '../lib/app.svelte.js';
   import { STORE_AREAS, shortDate, weekName, freshness, plural, todayIso, addAmounts } from '../lib/format.js';
   import { pending, pendingClick } from '../lib/pending.js';
   import { celebrate } from '../lib/motion.js';
@@ -207,7 +207,7 @@
       {/if}
       <button class="small with-icon" onclick={() => window.print()}><Printer size={14} />Print</button>
       <button class="small with-icon" onclick={downloadCsv}><Download size={14} />Download CSV</button>
-      {#each app.shoppingTargets as target (target.id)}
+      {#each featureOn('toDoApps') ? app.shoppingTargets : [] as target (target.id)}
         <button class="small with-icon" onclick={() => sendTo(target)} disabled={sendingTo !== null || app.offline}
                 title={app.offline ? 'Needs ChefBot: you are offline' : undefined}>
           <ListTodo size={14} />{sendingTo === target.id ? `Sending to ${target.name}…` : `Send to ${target.name}`}

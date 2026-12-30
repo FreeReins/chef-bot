@@ -53,7 +53,7 @@
     "topic": "History and achievements",
     "img": ".github/kitchen-notes/images/history.png",
     "alt": "ChefBot's History tab on a laptop, titled The Noodle of Time: 128 dinners cooked since March 2026. A wavy timeline headed The Slaw Fish Tacos Era shows a 5 star review with the note \"Crispier than last time. Double the slaw.\" and the tacos reaching legendary status after 5 dinners.",
-    "text": "ChefBot keeps a history of what your kitchen cooks: debuts, comebacks, fan favorites, five-star reviews. This one is deep in its Slaw Fish Tacos era. No notes.\n\nThere are ranks and badges too, and a household of one can earn them all. Table for one, chef.\n\ngithub.com/FreeReins/chef-bot"
+    "text": "ChefBot keeps a history of what your kitchen cooks: debuts, comebacks, fan favorites, five-star reviews. This one is deep in its Slaw Fish Tacos era. No notes.\n\nThere are ranks and badges too, and a household of one can earn them all. Not your thing? Switch them off.\n\ngithub.com/FreeReins/chef-bot"
   },
   {
     "n": 8,
@@ -85,7 +85,7 @@
     "topic": "Claude and other assistants (MCP)",
     "img": ".github/kitchen-notes/images/mcp.png",
     "alt": "ChefBot's Connect your assistant settings on a laptop: assistants that support MCP, such as Claude, can read and change recipes, plans, the pantry and the shopping list. Below, the MCP address to copy and two tokens, one for Claude Code and a read-only one for Claude Desktop.",
-    "text": "ChefBot has an MCP server built in, so Claude and other assistants can work in your kitchen.\n\n\"Plan next week.\" \"What's in the pantry?\" \"Mark tonight's dinner cooked.\"\n\nEach gets its own token, read-only if you like. It still won't do the dishes.\n\ngithub.com/FreeReins/chef-bot\n#MCP #selfhosted"
+    "text": "ChefBot has an MCP server built in, so Claude and other assistants can work in your kitchen.\n\n\"Plan next week.\" \"What's in the pantry?\" \"Mark tonight's dinner cooked.\"\n\nEach gets its own token, read-only if you like. Rather not? One switch, no AI.\n\ngithub.com/FreeReins/chef-bot\n#MCP #selfhosted"
   },
   {
     "n": 12,

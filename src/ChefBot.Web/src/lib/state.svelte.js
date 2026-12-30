@@ -19,7 +19,7 @@ export const app = $state({
   styles: null,        // PlanStylesResponse: { styles, known, tags, ingredients }
   styleDraft: null,    // the plan styles chosen in setup but not saved yet
   planning: null,      // PlannerSettingsResponse: { people, scheduleEnabled, scheduleDay, scheduleTime, maxLeftoverDays, nextStaging, isSaved }
-  features: null,      // FeaturesResponse: { foodWasteTips }: which optional features the household has on
+  features: null,      // FeaturesResponse: which optional features the household has on, such as { foodWasteTips }; read it with featureOn()
   peopleDraft: null,   // the number of people chosen in setup but not saved yet
   fileFormats: [],     // RecipeFileFormatResponse[]: the kinds of recipe file that can be imported
   people: { users: [], links: [], newLink: null },
@@ -55,6 +55,8 @@ export const app = $state({
 });
 
 export const isConfirmed = () => app.plan?.status === 'Confirmed';
+/** Whether the household has an optional feature on, by its FeaturesResponse field. Until that is known it counts as on. */
+export const featureOn = (key) => app.features?.[key] ?? true;
 export const isAdmin = () => app.session?.user?.isAdmin === true;
 
 /** Runs an action, then shows either its result or a readable error. */

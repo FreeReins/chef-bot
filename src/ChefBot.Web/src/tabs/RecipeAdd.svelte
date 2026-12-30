@@ -4,7 +4,7 @@
      straight into one. -->
 <script>
   import { tick } from 'svelte';
-  import { app, run, toast, loadRecipes, loadCookbooks } from '../lib/app.svelte.js';
+  import { app, featureOn, run, toast, loadRecipes, loadCookbooks } from '../lib/app.svelte.js';
   import { api } from '../lib/api.js';
   import { go, closeDialog } from '../lib/addresses.js';
   import Modal from '../components/Modal.svelte';
@@ -25,6 +25,7 @@
     { key: 'files', label: 'Import files', icon: FileUp },
   ];
 
+  const tabs = $derived(TABS.filter((tab) => tab.key !== 'photo' || featureOn('aiTools')));
   const current = $derived(app.recipeDialog?.replace('new-', '') ?? 'link');
   let panel = $state();
 
@@ -43,7 +44,7 @@
   let cookbooks = $state([]); // CookbookResponse[]; the cookbook choice shows only when there are some
   let cookbookId = $state(''); // '' for none
 
-  run(async () => { cookbooks = await loadCookbooks(); });
+  if (featureOn('cookbooks')) run(async () => { cookbooks = await loadCookbooks(); });
 
   async function addFromLink(event) {
     event.preventDefault();
@@ -74,7 +75,7 @@
 <Modal wide title="Add a recipe" onclose={close}>
   {#snippet nav()}
     <nav class="sub-nav" aria-label="Ways to add a recipe">
-      {#each TABS as tab (tab.key)}
+      {#each tabs as tab (tab.key)}
         <a href="/recipes/new/{tab.key}" aria-current={tab.key === current ? 'page' : undefined} onclick={switchTo}>
           <tab.icon size={16} />{tab.label}
         </a>

@@ -30,12 +30,23 @@ covers (admin), and **Always use HTTPS** (admin). See [HTTPS and certificates](h
 
 ### Features
 
-Optional parts of ChefBot. Anyone signed in can turn them on and off, for everyone in the household. Nothing is deleted
-when one is off.
+Optional parts of ChefBot. Anyone signed in can turn them on and off, for everyone in the household. Everything is on to
+begin with. A feature that is off disappears from the page, with its section under **Settings**, and its background work
+stops. Nothing is deleted, so turning it back on brings back its settings and what you had. Someone else's open page
+follows when they reload it.
 
 | Setting | Default | Meaning |
 |---|---|---|
+| **Calendar feed** | On | The meal plan in your calendar app. While it's off, the feed's address answers "not found"; the same address works again once it's back on. See [The meal plan in your calendar](../using/calendar.md) |
 | **Food waste tips** | On | Short ideas for using up, storing and composting food, in the pantry, on recipe pages and at the end of cooking mode. See [Wasting less food](../using/wasting-less-food.md) |
+| **Recipe feeds** | On | New recipes from sites you follow. While it's off, feeds aren't checked and the recipes waiting are hidden. Turning it on checks any feed whose daily check was missed. See [Recipe feeds](../using/recipes.md#recipe-feeds) |
+| **Review after cooking** | On | Asks how a meal was at the end of cooking mode and when you mark it cooked. A recipe's own page always takes reviews |
+| **Cookbooks** | On | Named groups of recipes. Plan style rules that already name a cookbook stay and keep working while it's off. See [Cookbooks](../using/recipes.md#cookbooks) |
+| **Recipe health** | On | The report on what recipes are missing, and the "Missing…" line on a recipe's page. See [Recipe health](../using/recipes.md#recipe-health) |
+| **Achievements and chef ranks** | On | Badges, XP, the award in the header and the notification about new ones. What you earn while it's off still counts, but is never announced. See [Achievements](../using/history-and-achievements.md#achievements) |
+| **AI tools** | On | Recipes from photos, suggested details and AI assistants. While it's off, ChefBot asks no AI model and assistants can't connect; models and tokens are kept, so tokens work again once it's back on. To revoke them meanwhile, change your password under **Login** and tick **Also revoke my API tokens**. See [AI assistants](ai-assistants.md) |
+| **To-do apps** | On | Sending the shopping list to a to-do app. See [To-do apps](to-do-apps.md) |
+| **Notifications** | On | Reminders sent to the webhook. The bell in the header stays. See [Notifications](notifications.md) |
 
 ### Planning
 

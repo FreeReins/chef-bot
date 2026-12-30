@@ -14,8 +14,8 @@ public sealed class ApiTokenAuthentication(
     IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
-    /// <summary>What a request with an expired, revoked or unknown token is told.</summary>
-    public const string Refused = "That API token doesn't work: it may have expired or been revoked. Make a new one under Settings, AI assistants.";
+    /// <summary>What a request with an expired, revoked or unknown token, or any while the AI tools are off, is told.</summary>
+    public const string Refused = "That API token doesn't work: it may have expired or been revoked, or the AI tools may be turned off. Check Settings, Features, or make a new one under Settings, AI assistants.";
 
     /// <summary>The name of the authentication scheme.</summary>
     public const string SchemeName = "ApiToken";

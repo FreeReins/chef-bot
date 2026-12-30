@@ -77,7 +77,10 @@ export async function loadFeatures() {
 
 /** Turns features on or off for the household; any left out stay as they are. */
 export async function saveFeatures(changes) {
-  app.features = await api('PUT', '/api/features', changes);
+  const saved = await api('PUT', '/api/features', changes);
+  // Before the change shows: if this fails the save counts as failed, so trying again sends the change and loads this again.
+  if ('aiTools' in changes) await loadAiFeatures();
+  app.features = saved;
 }
 
 // ---------- settings ----------

@@ -2,7 +2,7 @@
      and once that button has scrolled out of view a round button in the corner brings it back. -->
 <script>
   import { tick } from 'svelte';
-  import { app, isAdmin } from '../lib/app.svelte.js';
+  import { app, featureOn, isAdmin } from '../lib/app.svelte.js';
   import { followLink } from '../lib/addresses.js';
   import LoginPanel from '../settings/LoginPanel.svelte';
   import HttpsPanel from '../settings/HttpsPanel.svelte';
@@ -56,12 +56,12 @@
     { group: 'Household', key: 'planning', label: 'Planning', icon: CalendarClock, visible: () => Boolean(app.planning), panel: PlanningPanel, help: ['admin/settings#planning', 'Planning settings'] },
     { group: 'Household', key: 'styles', label: 'Plan styles', icon: ListChecks, visible: () => Boolean(app.styles), panel: PlanStylesPanel, help: ['using/plan-styles', 'Plan styles'] },
     { group: 'Household', key: 'stores', label: 'Stores', icon: Store, visible: () => isAdmin() && app.stores, panel: StoresPanel, help: ['using/shopping-list#stores', 'Stores'] },
-    { group: 'Household', key: 'calendar', label: 'Calendar', icon: CalendarDays, visible: () => true, panel: CalendarPanel, help: ['using/calendar', 'The meal plan in your calendar'] },
-    { group: 'Recipes', key: 'recipe-health', label: 'Recipe health', icon: HeartPulse, visible: () => true, panel: RecipeHealthPanel, help: ['using/recipes#recipe-health', 'Recipe health'] },
-    { group: 'Recipes', key: 'recipe-feeds', label: 'Recipe feeds', icon: Rss, visible: () => isAdmin(), panel: RecipeFeedsPanel, help: ['using/recipes#recipe-feeds', 'Recipe feeds'] },
-    { group: 'Connections', key: 'assistants', label: 'AI assistants', icon: Bot, visible: () => true, panel: AssistantsPanel, help: ['admin/ai-assistants', 'AI models and assistants'] },
-    { group: 'Connections', key: 'todo-apps', label: 'To-do apps', icon: ListTodo, visible: () => isAdmin(), panel: ToDoAppsPanel, help: ['admin/to-do-apps', 'To-do apps'] },
-    { group: 'Connections', key: 'notifications', label: 'Notifications', icon: Bell, visible: () => isAdmin() && app.notifications, panel: NotificationsPanel, help: ['admin/notifications', 'Notifications and Home Assistant'] },
+    { group: 'Household', key: 'calendar', label: 'Calendar', icon: CalendarDays, visible: () => featureOn('calendarFeed'), panel: CalendarPanel, help: ['using/calendar', 'The meal plan in your calendar'] },
+    { group: 'Recipes', key: 'recipe-health', label: 'Recipe health', icon: HeartPulse, visible: () => featureOn('recipeHealth'), panel: RecipeHealthPanel, help: ['using/recipes#recipe-health', 'Recipe health'] },
+    { group: 'Recipes', key: 'recipe-feeds', label: 'Recipe feeds', icon: Rss, visible: () => isAdmin() && featureOn('recipeFeeds'), panel: RecipeFeedsPanel, help: ['using/recipes#recipe-feeds', 'Recipe feeds'] },
+    { group: 'Connections', key: 'assistants', label: 'AI assistants', icon: Bot, visible: () => featureOn('aiTools'), panel: AssistantsPanel, help: ['admin/ai-assistants', 'AI models and assistants'] },
+    { group: 'Connections', key: 'todo-apps', label: 'To-do apps', icon: ListTodo, visible: () => isAdmin() && featureOn('toDoApps'), panel: ToDoAppsPanel, help: ['admin/to-do-apps', 'To-do apps'] },
+    { group: 'Connections', key: 'notifications', label: 'Notifications', icon: Bell, visible: () => isAdmin() && app.notifications && featureOn('notifications'), panel: NotificationsPanel, help: ['admin/notifications', 'Notifications and Home Assistant'] },
     { group: 'System', key: 'https', label: 'HTTPS', icon: Lock, visible: () => true, panel: HttpsPanel, heading: 'Secure connection (HTTPS)', help: ['admin/https-and-certificates', 'HTTPS and certificates'] },
     { group: 'System', key: 'backups', label: 'Backups', icon: Archive, visible: () => isAdmin() && app.backups, panel: BackupsPanel, help: ['admin/backups-and-restore', 'Backups and restore'] },
     { group: 'System', key: 'logs', label: 'Logs', icon: ScrollText, visible: () => isAdmin(), panel: LogsPanel, wide: true, help: ['admin/monitoring-and-logs', 'Monitoring and logs'] },

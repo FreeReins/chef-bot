@@ -19,6 +19,7 @@ internal sealed class RecipeFeedManager(
     IWebPageAccess web,
     ICookbookAccess cookbooks,
     IAdvancedSettingsAccess advancedSettings,
+    IFeatureSettingsAccess featureSettings,
     IMessageAccess messages,
     TransformationEngine transformation,
     RecipeFeedEngine feedRules,
@@ -36,6 +37,7 @@ internal sealed class RecipeFeedManager(
 
     public async Task<RecipeFeedResponse> AddFeedAsync(RecipeFeedRequest request, CancellationToken cancellationToken)
     {
+        (await featureSettings.GetFeaturesAsync(cancellationToken)).RequireRecipeFeeds();
         var url = recipeValidation.FeedAddress(request.Url);
         recipeValidation.FeedNotAdded(url, await feeds.ListFeedsAsync(cancellationToken));
 
@@ -63,6 +65,7 @@ internal sealed class RecipeFeedManager(
 
     public async Task CheckFeedsNowAsync(CancellationToken cancellationToken)
     {
+        (await featureSettings.GetFeaturesAsync(cancellationToken)).RequireRecipeFeeds();
         foreach (var feed in await feeds.ListFeedsAsync(cancellationToken))
         {
             await messages.PublishAsync(new CheckRecipeFeed(feed.Id));
@@ -73,6 +76,11 @@ internal sealed class RecipeFeedManager(
 
     public async Task CheckDueFeedsAsync(CancellationToken cancellationToken)
     {
+        if (!(await featureSettings.GetFeaturesAsync(cancellationToken)).RecipeFeeds)
+        {
+            return; // turning the feeds on asks for this again
+        }
+
         var now = clock.GetUtcNow();
         foreach (var feed in await feeds.ListFeedsAsync(cancellationToken))
         {
@@ -93,6 +101,11 @@ internal sealed class RecipeFeedManager(
 
     public async Task<string?> CheckFeedAsync(CheckRecipeFeed command, CancellationToken cancellationToken)
     {
+        if (!(await featureSettings.GetFeaturesAsync(cancellationToken)).RecipeFeeds)
+        {
+            return null; // the feed keeps its due time, so it is checked once the feeds are back on
+        }
+
         var feed = await feeds.FindFeedAsync(command.FeedId, cancellationToken);
         if (feed is null || (command.DueAt is not null && command.DueAt != feed.DueAt))
         {

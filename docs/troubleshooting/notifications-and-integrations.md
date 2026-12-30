@@ -1,5 +1,14 @@
 # Notifications and integrations
 
+## The section is missing from Settings
+
+**Calendar**, **Recipe health**, **Recipe feeds**, **AI assistants**, **To-do apps** and **Notifications** each go when
+their feature is off. Turn it back on under [Settings → Features](../admin/settings.md#features). **Recipe feeds**,
+**To-do apps** and **Notifications** show only to admins.
+
+A script using the API gets the same answer in words, such as "To-do apps are turned off. Turn them on under Settings,
+Features."
+
 ## Reminders don't arrive
 
 1. Press **Send a test** under **Settings → Notifications**. ChefBot says whether the webhook answered.
@@ -29,7 +38,8 @@ See [When the calendar doesn't update](../using/calendar.md#when-the-calendar-do
 
 ## AI assistants
 
-- **401 Unauthorized:** the token is wrong, revoked, or its account was removed. Tokens aren't kept in backups, so
+- **401 Unauthorized:** the token is wrong, expired or revoked, its account was removed, or **AI tools** is off under
+  [Settings → Features](../admin/settings.md#features). Tokens aren't kept in backups, so
   make a new one after a restore.
 - **Can't connect:** the assistant must reach ChefBot at the MCP address. Cloud assistants can't reach a ChefBot only
   on your home network.

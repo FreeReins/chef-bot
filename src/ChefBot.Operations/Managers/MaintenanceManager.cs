@@ -34,8 +34,23 @@ internal sealed class MaintenanceManager(
     public async Task<FeaturesResponse> SaveFeaturesAsync(FeaturesRequest request, CancellationToken cancellationToken)
     {
         var current = await featureSettings.GetFeaturesAsync(cancellationToken);
+        var feedsWereOff = !current.RecipeFeeds;
         current.FoodWasteTips = request.FoodWasteTips ?? current.FoodWasteTips;
+        current.CalendarFeed = request.CalendarFeed ?? current.CalendarFeed;
+        current.RecipeFeeds = request.RecipeFeeds ?? current.RecipeFeeds;
+        current.ReviewAfterCooking = request.ReviewAfterCooking ?? current.ReviewAfterCooking;
+        current.Cookbooks = request.Cookbooks ?? current.Cookbooks;
+        current.RecipeHealth = request.RecipeHealth ?? current.RecipeHealth;
+        current.Achievements = request.Achievements ?? current.Achievements;
+        current.AiTools = request.AiTools ?? current.AiTools;
+        current.ToDoApps = request.ToDoApps ?? current.ToDoApps;
+        current.Notifications = request.Notifications ?? current.Notifications;
         await featureSettings.SaveFeaturesAsync(current, cancellationToken);
+        if (feedsWereOff && current.RecipeFeeds)
+        {
+            await messages.PublishAsync(new CheckRecipeFeeds()); // the daily checks stopped while the feeds were off
+        }
+
         await messages.CommitAsync(cancellationToken);
         return current.ToResponse();
     }
@@ -199,6 +214,11 @@ internal sealed class MaintenanceManager(
 
     public async Task<AiFeaturesResponse> GetAiFeaturesAsync(CancellationToken cancellationToken)
     {
+        if (!(await featureSettings.GetFeaturesAsync(cancellationToken)).AiTools)
+        {
+            return new AiFeaturesResponse(false, false);
+        }
+
         var current = await aiSettings.GetAiAsync(cancellationToken);
         return new AiFeaturesResponse(
             current.ModelOrNull(AiTask.RecipeFromPhoto) is not null,
@@ -207,6 +227,7 @@ internal sealed class MaintenanceManager(
 
     public async Task<AiModelTestResult> TestAiModelAsync(Guid id, CancellationToken cancellationToken)
     {
+        (await featureSettings.GetFeaturesAsync(cancellationToken)).RequireAiTools();
         var model = operationsValidation.AiModel(await aiSettings.GetAiAsync(cancellationToken), id);
         try
         {

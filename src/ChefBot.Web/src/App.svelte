@@ -1,7 +1,7 @@
 <!-- ChefBot's page: first-run setup, sign-in, then planning and reviewing a week, shopping, the pantry, the food history and (for
      admins) inviting people. State and actions live in lib/app.svelte.js. -->
 <script>
-  import { app, isAdmin, run, start, signOut, needsConnection } from './lib/app.svelte.js';
+  import { app, featureOn, isAdmin, run, start, signOut, needsConnection } from './lib/app.svelte.js';
   import { shortDate } from './lib/format.js';
   import SetupAccount from './screens/SetupAccount.svelte';
   import SetupHttps from './screens/SetupHttps.svelte';
@@ -109,7 +109,7 @@
     </p>
   </div>
   <div class="actions account">
-    {#if inApp}<RankBadge /><Inbox />{/if}
+    {#if inApp}{#if featureOn('achievements')}<RankBadge />{/if}<Inbox />{/if}
     <!-- Help is on every screen, sign-in and setup included: the documentation is built in and needs no sign-in. -->
     <a class="icon help" href="/help/" target="_blank" rel="noopener" aria-label="Help: open the ChefBot guide"
        title="Help"><CircleHelp size={20} /></a>

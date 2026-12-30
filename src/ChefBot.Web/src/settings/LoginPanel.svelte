@@ -1,9 +1,16 @@
 <script>
-  import { app, run, isAdmin, saveSecurity, toast, ask } from '../lib/app.svelte.js';
+  import { app, featureOn, run, isAdmin, saveSecurity, toast, ask } from '../lib/app.svelte.js';
   import { api } from '../lib/api.js';
   import { pending, pendingClick } from '../lib/pending.js';
   import { autosave } from '../lib/autosave.svelte.js';
   import SaveStatus from '../components/SaveStatus.svelte';
+
+  // With the AI tools off, tokens are only paused: they work again once someone turns the tools back on. So whoever has
+  // some can still revoke them here. Without any, or while that is unknown, nothing is said about them.
+  let pausedTokens = $state(false);
+  if (!featureOn('aiTools')) run(async () => { pausedTokens = (await api('GET', '/api/tokens')).length > 0; });
+  const tokenWarning = $derived(featureOn('aiTools') ? ', and API tokens keep working.'
+    : pausedTokens ? '. Your API tokens are paused while AI tools are off, and work again once they are turned on.' : '.');
 
   function changePassword(event) {
     event.preventDefault();
@@ -13,6 +20,7 @@
     pending(event, () => run(async () => {
       await api('POST', '/api/account/password', { currentPassword: data.get('current'), newPassword: data.get('next'), revokeApiTokens });
       form.reset();
+      if (revokeApiTokens) pausedTokens = false;
       toast(revokeApiTokens
         ? 'Your password has been changed. Other devices have been signed out and your API tokens revoked.'
         : 'Your password has been changed. Other devices have been signed out.');
@@ -20,7 +28,7 @@
   }
 
   async function signOutEverywhere() {
-    const confirmed = await ask({ title: 'Sign out everywhere?', message: 'Every other device you are signed in on, such as a lost phone, is signed out. This one stays signed in, and API tokens keep working.',
+    const confirmed = await ask({ title: 'Sign out everywhere?', message: 'Every other device you are signed in on, such as a lost phone, is signed out. This one stays signed in' + tokenWarning,
       confirmLabel: 'Sign out everywhere' });
     if (!confirmed) return;
     return run(async () => {
@@ -51,7 +59,9 @@
   <label>New password (at least 8 characters)
     <input id="password-next" name="next" type="password" required minlength="8" autocomplete="new-password">
   </label>
-  <label class="check"><input id="password-revoke-tokens" name="revokeTokens" type="checkbox"> Also revoke my API tokens, so AI assistants need new ones</label>
+  {#if featureOn('aiTools') || pausedTokens}
+    <label class="check"><input id="password-revoke-tokens" name="revokeTokens" type="checkbox"> Also revoke my API tokens, so AI assistants need new ones</label>
+  {/if}
   <div class="row-actions"><button type="submit">Change password</button></div>
 </form>
 

@@ -19,6 +19,7 @@ internal sealed class ShoppingManager(
     IShoppingListAccess shoppingList,
     IShoppingSettingsAccess shoppingSettings,
     IAdvancedSettingsAccess advancedSettings,
+    IFeatureSettingsAccess featureSettings,
     IKnownStoreAccess knownStores,
     IToDoListAccess toDoLists,
     IMessageAccess messages,
@@ -116,6 +117,7 @@ internal sealed class ShoppingManager(
 
     public async Task<SendShoppingListResult> SendShoppingListAsync(SendShoppingListRequest request, CancellationToken cancellationToken)
     {
+        (await featureSettings.GetFeaturesAsync(cancellationToken)).RequireToDoApps();
         var target = shoppingValidation.ShoppingTarget(await shoppingSettings.ListShoppingTargetsAsync(cancellationToken), request.TargetId);
         var today = clock.Today();
         var toBuy = new List<OverviewLine>();
@@ -141,6 +143,7 @@ internal sealed class ShoppingManager(
 
     public async Task<SendShoppingListResult> SendTestShoppingItemAsync(Guid targetId, CancellationToken cancellationToken)
     {
+        (await featureSettings.GetFeaturesAsync(cancellationToken)).RequireToDoApps();
         var target = shoppingValidation.ShoppingTarget(await shoppingSettings.ListShoppingTargetsAsync(cancellationToken), targetId);
         var delivery = await toDoLists.SendAsync(
             target, [new ToDoItem("Test item from ChefBot", "Sent to check the connection. You can delete it.")], cancellationToken);

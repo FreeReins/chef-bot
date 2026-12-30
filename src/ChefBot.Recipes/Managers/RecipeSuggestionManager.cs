@@ -19,6 +19,7 @@ internal sealed class RecipeSuggestionManager(
     IRecipeSuggestionAccess suggestions,
     ICookbookAccess cookbooks,
     IAiSettingsAccess aiSettings,
+    IFeatureSettingsAccess featureSettings,
     IMessageAccess messages,
     TransformationEngine transformation,
     RecipeValidationEngine recipeValidation,
@@ -27,6 +28,7 @@ internal sealed class RecipeSuggestionManager(
 {
     public async Task<RecipeSuggestionResponse> SuggestDetailsAsync(Guid id, CancellationToken cancellationToken)
     {
+        (await featureSettings.GetFeaturesAsync(cancellationToken)).RequireAiTools();
         var recipe = await ActiveAsync(id, cancellationToken);
         var model = (await aiSettings.GetAiAsync(cancellationToken)).ModelFor(AiTask.RecipeDetails);
 
@@ -85,6 +87,7 @@ internal sealed class RecipeSuggestionManager(
 
     public async Task<DetailsSweepResponse> StartDetailsSweepAsync(CancellationToken cancellationToken)
     {
+        (await featureSettings.GetFeaturesAsync(cancellationToken)).RequireAiTools();
         var model = (await aiSettings.GetAiAsync(cancellationToken)).ModelFor(AiTask.RecipeDetails);
         var library = await recipes.ListActiveAsync(cancellationToken);
         var saved = (await suggestions.ListAllAsync(cancellationToken)).ToDictionary(suggestion => suggestion.RecipeId);
@@ -101,6 +104,11 @@ internal sealed class RecipeSuggestionManager(
 
     public async Task<bool> SuggestDetailsForSweepAsync(SuggestRecipeDetails command, CancellationToken cancellationToken)
     {
+        if (!(await featureSettings.GetFeaturesAsync(cancellationToken)).AiTools)
+        {
+            return false; // turned off since the sweep started
+        }
+
         var recipe = await recipes.FindAsync(command.RecipeId, cancellationToken);
         if (recipe is not { IsArchived: false } || recipeHealth.Gaps(recipe).Count == 0)
         {

@@ -6,7 +6,7 @@
      its cookbooks (/cookbooks, RecipeCookbooks.svelte) in dialogs. The ⋯ menu (RecipeMenu.svelte) has the rest. -->
 <script>
   import { onMount, tick } from 'svelte';
-  import { app, run, loadRecipes, toast, loadRecipePage, watchRecipe } from '../lib/app.svelte.js';
+  import { app, featureOn, run, loadRecipes, toast, loadRecipePage, watchRecipe } from '../lib/app.svelte.js';
   import { closeDialog } from '../lib/addresses.js';
   import { api } from '../lib/api.js';
   import { duration, RECIPE_ISSUES, listWords } from '../lib/format.js';
@@ -202,16 +202,16 @@
 
         {#if app.offline}
           <p class="offline-note muted">Saved on this device for offline use. Photos, editing, favourites and reviews need ChefBot.</p>
-        {:else if recipe.hasSuggestion}
+        {:else if recipe.hasSuggestion && featureOn('aiTools')}
           <p class="suggested"><a class="with-icon" href={link('improve')}><Sparkles size={16} />Suggestions are ready to review</a></p>
-        {:else if missing.length}
-          <p class="missing muted">Missing {listWords(missing)} · <a href={link('edit')}>Edit</a>{#if app.aiFeatures?.recipeDetails} · <a href={link('improve')}>Improve with AI</a>{/if}</p>
+        {:else if missing.length && featureOn('recipeHealth')}
+          <p class="missing muted">Missing {listWords(missing)} · <a href={link('edit')}>Edit</a>{#if featureOn('aiTools') && app.aiFeatures?.recipeDetails} · <a href={link('improve')}>Improve with AI</a>{/if}</p>
         {/if}
 
         {#if recipe.tags.length}
           <ul class="chips tags" aria-label="Tags">{#each recipe.tags as tag (tag)}<li class="chip">#{tag}</li>{/each}</ul>
         {/if}
-        {#if recipe.cookbooks?.length}
+        {#if recipe.cookbooks?.length && featureOn('cookbooks')}
           <ul class="chips tags" aria-label="Cookbooks">
             {#each recipe.cookbooks as cookbook (cookbook.id)}<li><a class="chip book" href="/recipes?cookbook={cookbook.id}"><BookMarked size={13} aria-hidden="true" />{cookbook.name}</a></li>{/each}
           </ul>

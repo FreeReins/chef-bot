@@ -4,7 +4,7 @@
 // The library opens on one cookbook's recipes from /recipes?cookbook={id}.
 // The address is the source of truth: links and buttons call go(path), and showAddress() shows what it names.
 import { api } from './api.js';
-import { app, run, isAdmin, clearErrors } from './state.svelte.js';
+import { app, run, isAdmin, featureOn, clearErrors } from './state.svelte.js';
 
 const TAB_KEYS = ['plan', 'shopping', 'pantry', 'recipes', 'history', 'achievements', 'people', 'settings'];
 /** Tabs that were renamed, so old bookmarks still land somewhere sensible. */
@@ -13,6 +13,11 @@ const ADMIN_TABS = ['people'];
 /** The tabs of the Add a recipe dialog, and the dialogs a recipe's page opens. */
 const ADD_TABS = ['link', 'write', 'photo', 'files'];
 const RECIPE_DIALOGS = ['edit', 'photos', 'cook', 'plan', 'improve', 'cookbooks'];
+
+/** What belongs to an optional feature, by the feature's key: with it off, these addresses open the view behind them. */
+const FEATURE_TABS = { achievements: 'achievements' };
+const FEATURE_DIALOGS = { photo: 'aiTools', improve: 'aiTools', cookbooks: 'cookbooks' };
+const available = (features, key) => !features[key] || featureOn(features[key]);
 
 /** Moves to an address inside the page and shows it. */
 export async function go(path, { replace = false } = {}) {
@@ -42,12 +47,12 @@ export async function showAddress() {
     history.replaceState(null, '', `/${RENAMED_TABS[first]}`);
     return showAddress();
   }
-  if (!TAB_KEYS.includes(first) || (ADMIN_TABS.includes(first) && !isAdmin())) {
+  if (!TAB_KEYS.includes(first) || (ADMIN_TABS.includes(first) && !isAdmin()) || !available(FEATURE_TABS, first)) {
     history.replaceState(null, '', '/plan');
     return showAddress();
   }
 
-  if (first === 'recipes' && second === 'new' && !ADD_TABS.includes(third)) {
+  if (first === 'recipes' && second === 'new' && !(ADD_TABS.includes(third) && available(FEATURE_DIALOGS, third))) {
     history.replaceState(null, '', '/recipes/new/link');
     return showAddress();
   }
@@ -56,8 +61,8 @@ export async function showAddress() {
   app.recipeId = first === 'recipes' && second !== 'samples' && second !== 'new' ? second : null;
   app.recipeDialog = first !== 'recipes' ? null
     : second === 'new' ? `new-${third}`
-      : app.recipeId && RECIPE_DIALOGS.includes(third) ? third : null;
-  if (first === 'recipes' && !second) app.recipeCookbook = new URLSearchParams(location.search).get('cookbook');
+      : app.recipeId && RECIPE_DIALOGS.includes(third) && available(FEATURE_DIALOGS, third) ? third : null;
+  if (first === 'recipes' && !second && featureOn('cookbooks')) app.recipeCookbook = new URLSearchParams(location.search).get('cookbook');
   if (first === 'settings' && second) app.settingsSection = second;
   app.swap = null;
 

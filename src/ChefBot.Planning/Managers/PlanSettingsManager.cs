@@ -14,6 +14,7 @@ internal sealed class PlanSettingsManager(
     IRecipeAccess recipes,
     ICookbookAccess cookbooks,
     IPlannerSettingsAccess plannerSettings,
+    IFeatureSettingsAccess featureSettings,
     IPlanStyleAccess planStyleSettings,
     IKnownPlanStyleAccess knownStyles,
     IMessageAccess messages,
@@ -45,7 +46,8 @@ internal sealed class PlanSettingsManager(
     public async Task<string> GetCalendarAsync(string token, Uri site, CancellationToken cancellationToken)
     {
         Rule.Found(
-            calendar.Matches(await plannerSettings.GetCalendarFeedAsync(cancellationToken), token),
+            (await featureSettings.GetFeaturesAsync(cancellationToken)).CalendarFeed
+            && calendar.Matches(await plannerSettings.GetCalendarFeedAsync(cancellationToken), token),
             "There is no calendar at that address. Copy the address again from ChefBot's settings.");
 
         var weeks = await plans.ListOpenAsync(clock.Today().AddDays(-7), cancellationToken);

@@ -26,7 +26,17 @@ internal static class OperationsMapping
             [.. settings.Words.NotAMealWords],
             [.. settings.Words.MainWords]));
 
-    public static FeaturesResponse ToResponse(this FeatureSettings settings) => new(settings.FoodWasteTips);
+    public static FeaturesResponse ToResponse(this FeatureSettings settings) => new(
+        settings.FoodWasteTips,
+        settings.CalendarFeed,
+        settings.RecipeFeeds,
+        settings.ReviewAfterCooking,
+        settings.Cookbooks,
+        settings.RecipeHealth,
+        settings.Achievements,
+        settings.AiTools,
+        settings.ToDoApps,
+        settings.Notifications);
 
     public static NotificationSettingsResponse ToResponse(this NotificationSettings settings) => new(
         settings.WebhookUrl,

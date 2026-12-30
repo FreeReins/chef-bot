@@ -21,6 +21,7 @@ the feed for changes about once an hour, though some check less often (see each 
 
 1. **Turn the feed on.** An admin opens **Settings → Calendar** in ChefBot and presses **Turn on the calendar
    feed**. This only needs doing once for the household.
+   No **Calendar** section? **Calendar feed** is off under [Settings → Features](../admin/settings.md#features).
 2. **Get the address.** Anyone signed in can open **Settings → Calendar** and press **Copy address**. On the
    device you want the calendar on, **Subscribe on this device** opens your calendar app directly instead.
 3. **Make sure your calendar app can reach ChefBot.** The calendar app fetches the feed itself. Apps that fetch
@@ -171,8 +172,9 @@ Subscribed calendars show the new times the next time they check the feed.
 - **Nothing shows at all:** check that the week is confirmed. Draft weeks aren't in the calendar. Then open the
   address in a browser on the same device. It should download a small `meals.ics` file. If it can't be reached,
   the calendar app can't reach it either.
-- **"Not found" or an error 404:** the feed was turned off, or an admin made a new address. Copy the address
-  again from **Settings → Calendar** and subscribe again.
+- **"Not found" or an error 404:** the feed was turned off, or an admin made a new address. If **Settings → Calendar**
+  is missing, turn **Calendar feed** back on under [Settings → Features](../admin/settings.md#features): the same address then
+  works again. Otherwise copy the address again from **Settings → Calendar** and subscribe again.
 - **A certificate or security error:** the device doesn't trust ChefBot's certificate yet. See
   [Before you start](#before-you-start).
 - **Changes are slow to appear:** each app checks on its own schedule. Apple Calendar and ICSx⁵ let you change it.
