@@ -1,15 +1,15 @@
 # Builds the documentation in docs/ with Zensical and publishes it to GitHub Pages.
 # Pull requests only build it, with --strict, so a broken link between pages fails the check, as does a
-# page missing from the menu.
+# page missing from the menu or a build that has to download something (scripts/build-docs.sh).
 # One-time setup: Settings > Pages > Source: GitHub Actions.
 name: Docs
 
 on:
   push:
     branches: [main]
-    paths: ["docs/**", "mkdocs.yml", "scripts/check-docs-nav.py", ".github/workflows/docs.yml"]
+    paths: ["docs/**", "mkdocs.yml", "scripts/*docs*", "scripts/docs-assets/**", ".github/workflows/docs.yml"]
   pull_request:
-    paths: ["docs/**", "mkdocs.yml", "scripts/check-docs-nav.py", ".github/workflows/docs.yml"]
+    paths: ["docs/**", "mkdocs.yml", "scripts/*docs*", "scripts/docs-assets/**", ".github/workflows/docs.yml"]
   workflow_dispatch:
 
 permissions:
@@ -31,7 +31,10 @@ jobs:
           cache-dependency-path: docs/requirements.txt
       - run: pip install -r docs/requirements.txt
       - run: python scripts/check-docs-nav.py
-      - run: zensical build --strict
+      - name: Build the copy to read offline, as a release does
+        if: github.event_name == 'pull_request'
+        run: SITE_URL='' OFFLINE=true scripts/build-docs.sh
+      - run: scripts/build-docs.sh
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
