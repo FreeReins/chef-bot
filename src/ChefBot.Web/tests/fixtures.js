@@ -137,6 +137,8 @@ function defaults() {
     'PUT /api/system/notifications': (request) => ({ ...data.notifications(), ...request.postDataJSON() }),
     'GET /api/planning': data.planning(),
     'PUT /api/planning': (request) => ({ ...data.planning(), ...request.postDataJSON(), isSaved: true }),
+    'GET /api/features': data.features(),
+    'PUT /api/features': (request) => ({ ...data.features(), ...request.postDataJSON() }),
     'GET /api/calendar/times': data.calendarTimes(),
     'PUT /api/calendar/times': (request) => ({ ...data.calendarTimes(), ...request.postDataJSON(), isSaved: true }),
     'GET /api/system/advanced': data.advanced(),

@@ -12,7 +12,7 @@ is made, and how backups relate to it.
 | Shopping and pantry | `PantryItem`, `ManualShoppingItem`, `GroceryStore`, `ShoppingTarget` |
 | People | `User`, `AccessLink` (invites and resets), `ApiToken`, `InboxEntry` (each person's messages behind the bell, the newest 50; `SourceId` is the event that added one, so handling it twice adds nothing) |
 | History and fun | `FoodMoment`, `AchievementUnlock` |
-| Settings | `PlannerSettings`, `CalendarSettings`, `AdvancedSettings`, `NotificationSettings`, `BackupSettings`, `SecuritySettings`, `CalendarFeed`, `ScheduleState`, `AiModel` and `AiRoute` (the AI models and which does each task) |
+| Settings | `FeatureSettings` (which optional features are on), `PlannerSettings`, `CalendarSettings`, `AdvancedSettings`, `NotificationSettings`, `BackupSettings`, `SecuritySettings`, `CalendarFeed`, `ScheduleState`, `AiModel` and `AiRoute` (the AI models and which does each task) |
 | Messages | Wolverine's own tables, in the `wolverine` schema |
 
 Settings rows start empty. Until one is saved, the defaults in its contract are used (`IsSaved` is false).

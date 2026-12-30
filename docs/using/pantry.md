@@ -31,6 +31,9 @@ They're listed first, under **Use soon**: the three that expire soonest, then **
 **Show fewer** to fold them away again). Each row there has the same buttons as the rest of the pantry: correct its
 amount or date, put it on the shopping list to buy more (**+**), or remove it.
 
+Where ChefBot knows a good way to keep, freeze or use an item, its row has **Ways to use up**, folded away until you open
+it. See [Wasting less food](wasting-less-food.md).
+
 ## Swap a meal to use food up
 
 On the Plan tab, press **Swap** on any meal. ChefBot shows:

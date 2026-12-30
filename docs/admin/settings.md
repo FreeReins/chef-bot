@@ -28,6 +28,15 @@ Light, dark, or follow the device. Kept in this browser only. The sun and moon b
 Whether you're on HTTPS, the certificate's expiry date, **Download the certificate**, the names the certificate
 covers (admin), and **Always use HTTPS** (admin). See [HTTPS and certificates](https-and-certificates.md).
 
+### Features
+
+Optional parts of ChefBot. Anyone signed in can turn them on and off, for everyone in the household. Nothing is deleted
+when one is off.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| **Food waste tips** | On | Short ideas for using up, storing and composting food, in the pantry, on recipe pages and at the end of cooking mode. See [Wasting less food](../using/wasting-less-food.md) |
+
 ### Planning
 
 Anyone signed in can change these.
@@ -37,7 +46,7 @@ Anyone signed in can change these.
 | **People you usually cook for** | 2 | Each breakfast, lunch and dinner is planned for this many, from 1 to 20. Weeks not yet confirmed are resized, with their shopping lists. Confirmed weeks keep their number |
 | **Plan next week automatically** | On | Stages next week as a draft in your default plan style |
 | **On**, **At** | Saturday, 09:00 | When the weekly plan is made, in local time. The panel shows when the next one is due |
-| **Leftovers keep for (days)** | 3 | A weekday lunch uses the leftovers of a dinner cooked this recently, from 0 to 7. 0 plans no leftover lunches |
+| **Leftovers keep for (days)** | 3 | A weekday lunch uses the leftovers of a dinner cooked this recently, from 0 to 4, since cooked food keeps for 3 to 4 days in the fridge. 0 plans no leftover lunches |
 
 ### Plan styles
 

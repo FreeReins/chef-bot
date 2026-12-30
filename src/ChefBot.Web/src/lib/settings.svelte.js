@@ -68,6 +68,18 @@ export async function savePlanning(changes) {
   if (app.planning.people !== before.people || app.planning.maxLeftoverDays !== before.maxLeftoverDays) await loadPlan();
 }
 
+// ---------- features ----------
+
+/** Loads which optional features the household has on. */
+export async function loadFeatures() {
+  app.features = await api('GET', '/api/features');
+}
+
+/** Turns features on or off for the household; any left out stay as they are. */
+export async function saveFeatures(changes) {
+  app.features = await api('PUT', '/api/features', changes);
+}
+
 // ---------- settings ----------
 
 export const httpsUrl = () => `https://${location.hostname}${app.https.port === 443 ? '' : `:${app.https.port}`}/`;

@@ -54,6 +54,9 @@ namespace ChefBot.Contracts;
 [JsonSerializable(typeof(PlannerSettingsResponse))]
 [JsonSerializable(typeof(AdvancedSettingsRequest))]
 [JsonSerializable(typeof(AdvancedSettingsResponse))]
+// Optional features
+[JsonSerializable(typeof(FeaturesRequest))]
+[JsonSerializable(typeof(FeaturesResponse))]
 // AI models
 [JsonSerializable(typeof(AiSettingsRequest))]
 [JsonSerializable(typeof(AiSettingsResponse))]

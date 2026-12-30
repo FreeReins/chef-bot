@@ -15,6 +15,7 @@ internal sealed class MaintenanceManager(
     IBackupSettingsAccess backupSettings,
     IAiSettingsAccess aiSettings,
     IAdvancedSettingsAccess advancedSettings,
+    IFeatureSettingsAccess featureSettings,
     IAiAccess ai,
     IBackupAccess backups,
     IReleaseAccess releases,
@@ -25,6 +26,20 @@ internal sealed class MaintenanceManager(
     ReleaseEngine releaseEngine,
     TimeProvider clock) : IMaintenanceManager
 {
+    // ---------- features ----------
+
+    public async Task<FeaturesResponse> GetFeaturesAsync(CancellationToken cancellationToken) =>
+        (await featureSettings.GetFeaturesAsync(cancellationToken)).ToResponse();
+
+    public async Task<FeaturesResponse> SaveFeaturesAsync(FeaturesRequest request, CancellationToken cancellationToken)
+    {
+        var current = await featureSettings.GetFeaturesAsync(cancellationToken);
+        current.FoodWasteTips = request.FoodWasteTips ?? current.FoodWasteTips;
+        await featureSettings.SaveFeaturesAsync(current, cancellationToken);
+        await messages.CommitAsync(cancellationToken);
+        return current.ToResponse();
+    }
+
     // ---------- advanced settings ----------
 
     public async Task<AdvancedSettingsResponse> GetAdvancedSettingsAsync(CancellationToken cancellationToken) =>

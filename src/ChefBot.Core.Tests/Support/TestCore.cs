@@ -171,6 +171,7 @@ internal sealed class TestCore
         services.AddSingleton<IAiSettingsAccess>(Settings);
         services.AddSingleton<IAdvancedSettingsAccess>(Settings);
         services.AddSingleton<IPlannerSettingsAccess>(Settings);
+        services.AddSingleton<IFeatureSettingsAccess>(Settings);
         services.AddSingleton<IPlanStyleAccess>(Settings);
         services.AddSingleton<IShoppingSettingsAccess>(Settings);
         services.AddSingleton<IImageSourceAccess>(Images);

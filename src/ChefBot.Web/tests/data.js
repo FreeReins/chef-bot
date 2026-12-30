@@ -228,7 +228,9 @@ export const recipes = () => [
     ],
   }),
   recipe(ids.stew, 'Beef and Barley Stew', 'Main', {
-    isSlowCooker: true, ingredients: ['beef chuck', 'barley', 'carrots'], favouredBy: [{ userId: '00000000-0000-4000-8000-000000000a01', name: 'James' }],
+    isSlowCooker: true, ingredients: ['beef chuck', 'barley', 'carrots'],
+    ingredientDetails: ['beef', 'barley', 'carrot'].map((name, index) => ({ text: ['beef chuck', 'barley', 'carrots'][index], quantity: null, unit: '', name, note: null })),
+    favouredBy: [{ userId: '00000000-0000-4000-8000-000000000a01', name: 'James' }],
   }),
   recipe(ids.curry, 'Chickpea Curry', 'Main', {
     ingredients: ['chickpeas', 'spinach', 'coconut milk'], tags: ['quick', 'vegetarian'], totalMinutes: 35,
@@ -321,6 +323,9 @@ export const planning = () => ({
   people: 2, scheduleEnabled: true, scheduleDay: 'Saturday', scheduleTime: '09:00', maxLeftoverDays: 3,
   nextStaging: '2026-11-21T15:00:00Z', isSaved: true,
 });
+
+/** FeaturesResponse */
+export const features = () => ({ foodWasteTips: true });
 
 /** CalendarTimesResponse */
 export const calendarTimes = () => ({

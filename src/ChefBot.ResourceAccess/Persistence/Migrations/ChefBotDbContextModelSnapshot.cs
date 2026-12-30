@@ -320,6 +320,19 @@ namespace ChefBot.ResourceAccess.Persistence.Migrations
                     b.ToTable("Cookbooks", (string)null);
                 });
 
+            modelBuilder.Entity("ChefBot.ResourceAccess.Persistence.FeatureSettingsEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("FoodWasteTips")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("FeatureSettings", (string)null);
+                });
+
             modelBuilder.Entity("ChefBot.ResourceAccess.Persistence.FoodMomentEntity", b =>
                 {
                     b.Property<Guid>("Id")

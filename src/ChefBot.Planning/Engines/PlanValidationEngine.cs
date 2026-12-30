@@ -257,8 +257,8 @@ internal sealed class PlanValidationEngine(IPlanAccess plans, IRecipeAccess reci
         Rule.Require(Enum.IsDefined(request.ScheduleDay), "Choose a day of the week for the weekly plan.");
 
         Rule.Require(
-            request.MaxLeftoverDays is not (< 0 or > 7),
-            "Leftovers can keep for between 0 and 7 days. Zero plans no leftover lunches.");
+            request.MaxLeftoverDays is not (< 0 or > PlannerSettings.LongestLeftoverDays),
+            "Leftovers can keep for between 0 and 4 days. Zero plans no leftover lunches.");
 
         return new PlannerSettings
         {

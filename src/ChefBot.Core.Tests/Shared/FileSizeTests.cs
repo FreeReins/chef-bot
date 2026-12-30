@@ -19,7 +19,7 @@ public class FileSizeTests
         ["src/ChefBot.Recipes/Engines/Transformation/RecipePdfExtensions.cs"] = 426,
 
         // A screen with its markup and styles; its logic could move to src/lib/.
-        ["src/ChefBot.Web/src/tabs/RecipeCook.svelte"] = 454,
+        ["src/ChefBot.Web/src/tabs/RecipeCook.svelte"] = 443,
     };
 
     private static readonly string Root = FindRoot();

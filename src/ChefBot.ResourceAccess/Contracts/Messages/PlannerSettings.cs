@@ -13,6 +13,9 @@ public sealed class PlannerSettings
 
     public const int DefaultMaxLeftoverDays = 3;
 
+    /// <summary>The longest leftovers can be planned for: cooked food keeps 3 to 4 days in the fridge (docs/using/wasting-less-food.md).</summary>
+    public const int LongestLeftoverDays = 4;
+
     /// <summary>People eating each breakfast, lunch and dinner.</summary>
     public int People { get; set; } = DefaultPeople;
 

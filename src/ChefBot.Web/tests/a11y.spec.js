@@ -152,6 +152,11 @@ const VIEWS = [
       .then(() => page.getByRole('button', { name: 'Show fewer' }).waitFor()),
   },
   {
+    name: 'pantry, food waste tips open', path: '/pantry', answers: { ...noPlan, 'GET /api/pantry': data.pantryToUseSoon() },
+    act: (page) => page.getByText('Ways to use up spinach').click()
+      .then(() => page.getByText('Blanch for 2 minutes').waitFor()),
+  },
+  {
     name: 'pantry, correcting an item', path: '/pantry',
     act: (page) => page.getByRole('button', { name: 'Change the amount or date of eggs' }).click()
       .then(() => page.getByRole('button', { name: 'Save' }).waitFor()),
@@ -437,6 +442,11 @@ const VIEWS = [
       await cooking.getByRole('button', { name: 'Add a note' }).click();
     },
   },
+  {
+    name: 'a recipe with its food waste tips open', path: `/recipes/${data.ids.stew}`,
+    act: (page) => page.getByText(/^Use the trimmings/).click()
+      .then(() => page.getByText('Carrot tops:').waitFor()),
+  },
   { name: 'cooking mode, a recipe with no steps', path: `/recipes/${data.ids.stew}/cook` },
   { name: 'a recipe that is not in the library', path: '/recipes/00000000-0000-4000-8000-00000000ffff' },
   { name: 'sample recipes', path: '/recipes/samples' },
@@ -669,6 +679,14 @@ const VIEWS = [
     act: async (page) => {
       await page.getByLabel('Each meal lasts (minutes)').fill('60');
       await page.getByLabel('Each meal lasts (minutes)').blur();
+      await page.getByRole('status').filter({ hasText: 'Saved' }).waitFor();
+    },
+  },
+  { name: 'settings: features', path: '/settings/features' },
+  {
+    name: 'settings: features, one turned off', path: '/settings/features',
+    act: async (page) => {
+      await page.getByRole('checkbox', { name: /^Food waste tips/ }).click();
       await page.getByRole('status').filter({ hasText: 'Saved' }).waitFor();
     },
   },

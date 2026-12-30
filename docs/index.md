@@ -45,6 +45,7 @@ list, tracks your pantry and helps you use food up before it goes off.
 - [Add and import recipes](using/recipes.md)
 - [Use the shopping list](using/shopping-list.md)
 - [Keep track of the pantry](using/pantry.md)
+- [Use food up and waste less](using/wasting-less-food.md)
 - [Cook with large text and timers](using/cooking-mode.md)
 
 </div>

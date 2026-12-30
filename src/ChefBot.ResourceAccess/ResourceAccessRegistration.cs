@@ -41,6 +41,7 @@ public static class ResourceAccessRegistration
         services.AddScoped<IAiSettingsAccess, AiSettingsAccess>();
         services.AddScoped<IAdvancedSettingsAccess, AdvancedSettingsAccess>();
         services.AddScoped<IPlannerSettingsAccess, PlannerSettingsAccess>();
+        services.AddScoped<IFeatureSettingsAccess, FeatureSettingsAccess>();
         services.AddScoped<IPlanStyleAccess, PlanStyleAccess>();
         services.AddScoped<IShoppingSettingsAccess, ShoppingSettingsAccess>();
         services.AddScoped<IMessageAccess, MessageAccess>();

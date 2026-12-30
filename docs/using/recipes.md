@@ -139,6 +139,8 @@ Cookbooks also work elsewhere:
   [Cooking mode](cooking-mode.md).
 - **Add to plan:** put it on a day of this week or a later one. See [Add a recipe to your plan](#add-a-recipe-to-your-plan).
 - **Favourite** (the heart): plan styles can prefer favourites. See [Plan styles](plan-styles.md#favourites).
+- **Use the trimmings:** under the ingredients, when the recipe has tops, stems or peels worth keeping. See
+  [Wasting less food](wasting-less-food.md).
 - **Reviews:** give it 1 to 5 stars and a note each time it's cooked. The average shows next to its name.
 - The **⋯** menu has **Edit recipe**, **Photos**, **Add to cookbook** (see [Cookbooks](#cookbooks)), **Improve with
   AI** (when an AI model is set up), **Import again** (for a recipe from a web page), **Share recipe** (or **Copy as

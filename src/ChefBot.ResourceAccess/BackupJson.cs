@@ -33,5 +33,6 @@ namespace ChefBot.ResourceAccess;
 [JsonSerializable(typeof(List<CookbookEntity>))]
 [JsonSerializable(typeof(List<InboxEntryEntity>))]
 [JsonSerializable(typeof(List<RecipeFeedEntity>))]
+[JsonSerializable(typeof(List<FeatureSettingsEntity>))]
 [JsonSerializable(typeof(BackupOutline))]
 internal sealed partial class BackupJson : JsonSerializerContext;

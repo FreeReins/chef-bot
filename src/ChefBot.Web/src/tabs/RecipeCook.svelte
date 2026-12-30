@@ -3,13 +3,13 @@
      long waits) when the steps ask for any, then each step on its own page with the ingredients it names, then done.
      Times in a step are buttons that start a timer; timers ring and vibrate when they end. The screen is kept awake
      where the browser allows it. Back and Next, the arrow and Page keys (and page-turner pedals that send them) and a
-     swipe move between pages. The last page asks how it was, a review in one tap (QuickReview.svelte). This browser
+     swipe move between pages. The last page is RecipeCookDone.svelte. This browser
      remembers the page, the ticked ingredients and the timers for half a day, so a reload or a closed tab picks up where it was. -->
 <script>
   import { onDestroy, untrack } from 'svelte';
-  import { app, ask } from '../lib/app.svelte.js';
+  import { ask } from '../lib/app.svelte.js';
   import { toggle, partsOf, clock, chime } from '../lib/cooking.js';
-  import QuickReview from '../components/QuickReview.svelte';
+  import RecipeCookDone from './RecipeCookDone.svelte';
   import X from '@lucide/svelte/icons/x';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
@@ -21,7 +21,6 @@
   import Type from '@lucide/svelte/icons/type';
   import Flame from '@lucide/svelte/icons/flame';
   import Hourglass from '@lucide/svelte/icons/hourglass';
-  import Check from '@lucide/svelte/icons/check';
 
   /**
    * recipe: the RecipeResponse to cook. serves, lines: its servings and ingredient lines, scaled. gather: what to set out,
@@ -344,13 +343,7 @@
             </aside>
           {/if}
         {:else}
-          <div class="done">
-            <Check size={48} />
-            <h3 class="page-title">That's every step</h3>
-            <p class="lead">Enjoy {recipe.name}.</p>
-            {#if !app.offline}<QuickReview {recipe} onsaved={onreviewed} />{/if}
-            {#if recipe.notes}<p class="muted notes">{recipe.notes}</p>{/if}
-          </div>
+          <RecipeCookDone {recipe} {onreviewed} />
         {/if}
       </div>
     </div>
@@ -431,10 +424,6 @@
     font-size: var(--list-size); }
   .uses h4 { margin: 0 0 .25rem; font-size: 1rem; color: var(--muted); }
   @media (min-width: 56rem) { .uses { margin-top: 2.2rem; position: sticky; top: 0; } }
-
-  .done { display: grid; justify-items: center; text-align: center; gap: .5rem; padding-top: 2rem; color: var(--good); }
-  .done .page-title, .done .lead { color: var(--ink); }
-  .notes { max-width: 36rem; white-space: pre-line; }
 
   /* Big targets along the bottom, where a thumb reaches them. */
   .turn { display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; gap: .5rem; align-items: center; padding: .6rem 1rem;

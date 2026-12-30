@@ -2,7 +2,10 @@ using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
 using ChefBot.Planning.Engines;
 using ChefBot.Operations.Engines;
+using ChefBot.ResourceAccess;
 using ChefBot.ResourceAccess.Contracts.Messages;
+using ChefBot.ResourceAccess.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace ChefBot.Core.Tests.Planning;
 
@@ -114,7 +117,28 @@ public class PlanningSettingsTests
 
         await Assert.That(await TestData.Caught<RuleViolationException>(() => planSettings.SavePlannerSettingsAsync(Planning(people: 0), default))).IsNotNull();
         await Assert.That(await TestData.Caught<RuleViolationException>(() => planSettings.SavePlannerSettingsAsync(Planning(people: 2, time: "9am"), default))).IsNotNull();
-        await Assert.That(await TestData.Caught<RuleViolationException>(() => planSettings.SavePlannerSettingsAsync(Planning(people: 2, maxLeftoverDays: 8), default))).IsNotNull();
+        await Assert.That(await TestData.Caught<RuleViolationException>(() => planSettings.SavePlannerSettingsAsync(Planning(people: 2, maxLeftoverDays: 5), default))).IsNotNull();
+    }
+
+    [Test]
+    public async Task Leftovers_can_keep_for_four_days()
+    {
+        var saved = await new TestCore().PlanSettingsManager().SavePlannerSettingsAsync(Planning(people: 2, maxLeftoverDays: 4), default);
+
+        await Assert.That(saved.MaxLeftoverDays).IsEqualTo(4);
+    }
+
+    [Test]
+    public async Task Leftover_days_saved_under_the_old_limit_are_read_as_the_most_allowed()
+    {
+        // The row is already tracked, so it is found without a database.
+        await using var db = new ChefBotDbContext(new DbContextOptionsBuilder<ChefBotDbContext>().UseNpgsql("Host=unused").Options);
+        db.Add(new PlannerSettingsEntity { People = 3, MaxLeftoverDays = 7 });
+
+        var settings = await new PlannerSettingsAccess(db).GetPlannerAsync(default);
+
+        await Assert.That(settings.MaxLeftoverDays).IsEqualTo(PlannerSettings.LongestLeftoverDays);
+        await Assert.That(settings.People).IsEqualTo(3);
     }
 
     [Test]

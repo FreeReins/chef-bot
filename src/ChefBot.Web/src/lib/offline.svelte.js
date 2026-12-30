@@ -75,6 +75,7 @@ $effect.root(() => {
       ingredients: app.ingredients,
       manualItems: app.manualItems,
       pantry: app.pantry,
+      features: app.features,
       stores: { stores: app.stores?.stores ?? [], known: [], ingredients: [] },
     };
     try { localStorage.setItem(KEY, JSON.stringify(snapshot)); } catch { /* storage refused: no offline list */ }
@@ -116,6 +117,7 @@ export function restoreSnapshot() {
     ingredients: snapshot.ingredients ?? null,
     manualItems: snapshot.manualItems ?? [],
     pantry: snapshot.pantry ?? [],
+    features: snapshot.features ?? null,
     stores: snapshot.stores ?? null,
     offlineSince: snapshot.savedAt,
     offline: true,
