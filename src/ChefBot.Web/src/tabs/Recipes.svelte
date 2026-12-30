@@ -2,7 +2,7 @@
      words, and under "Filters" by course, cookbook (once there are any), favourites, tags, slow cooker, time and waiting AI suggestions. Each recipe has a heart to make it a favourite, and shows its rating and whose favourite it is (RecipeBadges.svelte). Adding a recipe opens a dialog (RecipeAdd.svelte); one recipe opens on its own page. The heading and its buttons are RecipesHead.svelte. -->
 <script>
   import { untrack } from 'svelte';
-  import { app, run, isAdmin, searchParams, rememberedLayout, rememberLayout } from '../lib/app.svelte.js';
+  import { app, featureOn, run, isAdmin, searchParams, rememberedLayout, rememberLayout } from '../lib/app.svelte.js';
   import { api } from '../lib/api.js';
   import Chip from '../components/Chip.svelte';
   import RecipeDetail from './RecipeDetail.svelte';
@@ -188,7 +188,7 @@
                 {#each COURSES as name (name)}<option value={name}>{name}</option>{/each}
               </select>
             </label>
-            <CookbookFilter bind:value={cookbook} cookbooks={filterChoices.cookbooks ?? []} onchange={refilter} />
+            {#if featureOn('cookbooks')}<CookbookFilter bind:value={cookbook} cookbooks={filterChoices.cookbooks ?? []} onchange={refilter} />{/if}
             <label>Favourites
               <select id="recipe-favourites" bind:value={favourites} onchange={refilter}>
                 <option value="">All recipes</option>
@@ -204,7 +204,7 @@
               </select>
             </label>
             <label class="slow"><input type="checkbox" bind:checked={slowCooker} onchange={refilter}>Slow cooker only</label>
-            {#if app.aiFeatures.recipeDetails || withSuggestions}
+            {#if featureOn('aiTools') && (app.aiFeatures.recipeDetails || withSuggestions)}
               <label class="slow"><input type="checkbox" bind:checked={withSuggestions} onchange={refilter}>Has suggestions</label>
             {/if}
           </div>

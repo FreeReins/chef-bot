@@ -11,4 +11,22 @@ internal sealed class FeatureSettingsEntity
     public int Id { get; set; } = 1;
 
     public bool FoodWasteTips { get; set; } = true;
+
+    public bool CalendarFeed { get; set; } = true;
+
+    public bool RecipeFeeds { get; set; } = true;
+
+    public bool ReviewAfterCooking { get; set; } = true;
+
+    public bool Cookbooks { get; set; } = true;
+
+    public bool RecipeHealth { get; set; } = true;
+
+    public bool Achievements { get; set; } = true;
+
+    public bool AiTools { get; set; } = true;
+
+    public bool ToDoApps { get; set; } = true;
+
+    public bool Notifications { get; set; } = true;
 }

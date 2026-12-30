@@ -23,6 +23,7 @@ internal sealed class RecipeImportManager(
     ISampleRecipeAccess samples,
     ICookbookAccess cookbooks,
     IAiSettingsAccess aiSettings,
+    IFeatureSettingsAccess featureSettings,
     IAdvancedSettingsAccess advancedSettings,
     IMessageAccess messages,
     TransformationEngine transformation,
@@ -180,6 +181,7 @@ internal sealed class RecipeImportManager(
 
     public async Task<RecipePhotoResponse> ReadRecipePhotoAsync(RecipePhotoRequest request, CancellationToken cancellationToken)
     {
+        (await featureSettings.GetFeaturesAsync(cancellationToken)).RequireAiTools();
         var photos = recipeValidation.RecipePhotos(request.Photos);
         var model = (await aiSettings.GetAiAsync(cancellationToken)).ModelFor(AiTask.RecipeFromPhoto);
 

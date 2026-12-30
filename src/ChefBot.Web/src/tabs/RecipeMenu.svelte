@@ -2,7 +2,7 @@
      again from its web page, sharing it as text, printing it, downloading it (RecipeDownloads.svelte) and archiving it. It closes on Escape, on a click elsewhere,
      and once focus leaves it. -->
 <script>
-  import { app, run, loadRecipes, toast, ask } from '../lib/app.svelte.js';
+  import { app, featureOn, run, loadRecipes, toast, ask } from '../lib/app.svelte.js';
   import { go } from '../lib/addresses.js';
   import { api } from '../lib/api.js';
   import { pendingClick } from '../lib/pending.js';
@@ -94,8 +94,10 @@
   <div id="recipe-menu" class="menu-panel" hidden={!open}>
     <a class="with-icon" href={link('edit')} onclick={() => (open = false)}><Pencil size={16} />Edit recipe</a>
     <a class="with-icon" href={link('photos')} onclick={() => (open = false)}><Images size={16} />Photos ({recipe.images.length})</a>
-    <a class="with-icon" href={link('cookbooks')} onclick={() => (open = false)}><BookMarked size={16} />{recipe.cookbooks?.length ? `Cookbooks (${recipe.cookbooks.length})` : 'Add to cookbook'}</a>
-    {#if app.aiFeatures.recipeDetails || recipe.hasSuggestion}
+    {#if featureOn('cookbooks')}
+      <a class="with-icon" href={link('cookbooks')} onclick={() => (open = false)}><BookMarked size={16} />{recipe.cookbooks?.length ? `Cookbooks (${recipe.cookbooks.length})` : 'Add to cookbook'}</a>
+    {/if}
+    {#if featureOn('aiTools') && (app.aiFeatures.recipeDetails || recipe.hasSuggestion)}
       <a class="with-icon" href={link('improve')} onclick={() => (open = false)}><Sparkles size={16} />Improve with AI</a>
     {/if}
     {#if /^https?:\/\/\S+$/i.test(recipe.sourceUrl ?? '')}

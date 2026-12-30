@@ -2,7 +2,7 @@
      Once the household has cookbooks, the report can look at one cookbook's recipes instead of the whole library. -->
 <script>
   import { onMount } from 'svelte';
-  import { app, run, live, isAdmin, onLive, loadRecipeHealth, loadCookbooks, removeRecipeTag, fetchMissingPhotos } from '../lib/app.svelte.js';
+  import { app, featureOn, run, live, isAdmin, onLive, loadRecipeHealth, loadCookbooks, removeRecipeTag, fetchMissingPhotos } from '../lib/app.svelte.js';
   import { pendingClick } from '../lib/pending.js';
   import { RECIPE_ISSUES, listWords, plural } from '../lib/format.js';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -21,7 +21,7 @@
   let cookbooks = $state([]);  // CookbookResponse[]; the cookbook choice shows only when there are some
   let cookbookId = $state(''); // '' for the whole library
 
-  const fetchAll = async () => { [health, cookbooks] = await Promise.all([loadRecipeHealth(cookbookId || null), loadCookbooks()]); };
+  const fetchAll = async () => { [health, cookbooks] = await Promise.all([loadRecipeHealth(cookbookId || null), featureOn('cookbooks') ? loadCookbooks() : []]); };
   const load = () => run(fetchAll);
   onMount(() => {
     load();

@@ -1,6 +1,6 @@
 <script>
   import { pendingClick } from '../lib/pending.js';
-  import { app, run, toast } from '../lib/app.svelte.js';
+  import { app, featureOn, run, toast } from '../lib/app.svelte.js';
   import { api } from '../lib/api.js';
   import { autosave } from '../lib/autosave.svelte.js';
   import SaveStatus from '../components/SaveStatus.svelte';
@@ -14,6 +14,8 @@
     ['achievements', 'New achievements', 'When the household earns a badge tier or a new chef rank.'],
   ];
 
+  // One left out here keeps its setting: only what the form shows is changed.
+  const reminders = $derived(REMINDERS.filter(([key]) => key !== 'achievements' || featureOn('achievements')));
   const settings = $derived(app.notifications);
 
   let form;
@@ -22,7 +24,7 @@
   const saver = autosave(async () => {
     const data = new FormData(form);
     const changes = { webhookUrl: data.get('webhookUrl'), dailyTime: data.get('dailyTime') };
-    for (const [key] of REMINDERS) changes[key] = data.get(key) === 'on';
+    for (const [key] of reminders) changes[key] = data.get(key) === 'on';
     app.notifications = await api('PUT', '/api/system/notifications', { ...settings, ...changes });
   }, { validate: () => form.checkValidity() });
 
@@ -53,7 +55,7 @@
   <label>Send daily reminders at
     <input id="notify-time" name="dailyTime" type="time" required value={settings.dailyTime}>
   </label>
-  {#each REMINDERS as [key, title, detail] (key)}
+  {#each reminders as [key, title, detail] (key)}
     <label class="check">
       <input id="notify-{key}" name={key} type="checkbox" class="switch" checked={settings[key]}>
       <span>{title}<span class="muted" style="display:block">{detail}</span></span>

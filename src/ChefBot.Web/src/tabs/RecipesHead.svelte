@@ -1,7 +1,7 @@
 <!-- The top of the Recipes tab: how many recipes there are, "Add recipe", a button for what the recipe feeds found while
      any wait (StagedRecipes.svelte), and a ⋯ menu for the rest: the samples, and every recipe in one file. -->
 <script>
-  import { isAdmin } from '../lib/app.svelte.js';
+  import { featureOn, isAdmin } from '../lib/app.svelte.js';
   import OverflowMenu from '../components/OverflowMenu.svelte';
   import RecipeDownloads from '../components/RecipeDownloads.svelte';
   import StagedRecipes from '../components/StagedRecipes.svelte';
@@ -17,7 +17,7 @@
 <div class="head">
   <h2>Recipes <span class="total"><span class="sr-only">(</span>{librarySize}<span class="sr-only">)</span></span></h2>
   <div class="head-actions">
-    <StagedRecipes onemptied={() => addLink?.focus()} />
+    {#if featureOn('recipeFeeds')}<StagedRecipes onemptied={() => addLink?.focus()} />{/if}
     <a class="button primary with-icon" href="/recipes/new/link" bind:this={addLink}><Plus size={18} />Add recipe</a>
     {#if isAdmin() || librarySize > 0}
       <OverflowMenu id="recipes-more" label="More for recipes" boxed>

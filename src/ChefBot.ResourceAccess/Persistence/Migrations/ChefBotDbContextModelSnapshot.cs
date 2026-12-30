@@ -325,7 +325,34 @@ namespace ChefBot.ResourceAccess.Persistence.Migrations
                     b.Property<int>("Id")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("Achievements")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AiTools")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("CalendarFeed")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("Cookbooks")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("FoodWasteTips")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("Notifications")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("RecipeFeeds")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("RecipeHealth")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ReviewAfterCooking")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ToDoApps")
                         .HasColumnType("boolean");
 
                     b.HasKey("Id");

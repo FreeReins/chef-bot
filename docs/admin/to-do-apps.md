@@ -2,6 +2,7 @@
 
 The Shopping tab can send what's left to buy to a to-do app, one item per thing, such as "fish fillets, 600 g", with
 its store and meals where the app keeps a description. An admin sets the apps up under **Settings → To-do apps**.
+If that section is missing, turn on **To-do apps** under [Settings → Features](settings.md#features).
 
 ## Add one
 

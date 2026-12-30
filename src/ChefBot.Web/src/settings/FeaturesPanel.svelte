@@ -2,19 +2,35 @@
      change them, and changes save by themselves. Only whole features belong here: how a feature works is set in its own
      section, which its row can link to.
 
-     To add one: a field on FeatureSettings, FeaturesRequest and FeaturesResponse, a migration, and a row in GROUPS. -->
+     To add one: a field on FeatureSettings, FeaturesRequest and FeaturesResponse, a migration whose column starts as true, and a row in
+     GROUPS. Then hide everything it shows with featureOn(key), and stop its background work in the managers. -->
 <script>
-  import { app, saveFeatures } from '../lib/app.svelte.js';
+  import { featureOn, isAdmin, saveFeatures } from '../lib/app.svelte.js';
   import { autosave } from '../lib/autosave.svelte.js';
   import SaveStatus from '../components/SaveStatus.svelte';
   import HelpLink from '../components/HelpLink.svelte';
   import Refrigerator from '@lucide/svelte/icons/refrigerator';
+  import CalendarDays from '@lucide/svelte/icons/calendar-days';
+  import BookOpenText from '@lucide/svelte/icons/book-open-text';
+  import Award from '@lucide/svelte/icons/award';
+  import Plug from '@lucide/svelte/icons/plug';
 
   /**
    * The features by the part of ChefBot they belong to. key is the field in FeaturesResponse; guide is a page of the
-   * documentation and what its link says; settings, if any, is the section where the feature is set up and its link's words.
+   * documentation and what its link says; settings, if any, is the section where the feature is set up and its link's
+   * words, shown while the feature is on, and only to admins when adminOnly is true.
    */
   const GROUPS = [
+    {
+      name: 'Planning', icon: CalendarDays, area: 'plan',
+      features: [
+        {
+          key: 'calendarFeed', title: 'Calendar feed',
+          detail: 'The meal plan in your calendar app. While this is off, subscribed calendars stop updating.',
+          settings: ['calendar', 'Calendar settings'],
+        },
+      ],
+    },
     {
       name: 'Kitchen', icon: Refrigerator, area: 'pantry',
       features: [
@@ -25,14 +41,70 @@
         },
       ],
     },
+    {
+      name: 'Recipes', icon: BookOpenText, area: 'recipes',
+      features: [
+        {
+          key: 'recipeFeeds', title: 'Recipe feeds',
+          detail: 'New recipes from sites you follow. While this is off, ChefBot doesn\'t check them.',
+          settings: ['recipe-feeds', 'Recipe feed settings'], adminOnly: true,
+        },
+        {
+          key: 'reviewAfterCooking', title: 'Review after cooking',
+          detail: 'Asks how a meal was when you finish cooking mode or mark it cooked. You can always review a recipe on its own page.',
+        },
+        {
+          key: 'cookbooks', title: 'Cookbooks',
+          detail: 'Named groups of recipes, such as weeknight dinners. Plan style rules that name a cookbook keep working.',
+          guide: ['using/recipes#cookbooks', 'About cookbooks'],
+        },
+        {
+          key: 'recipeHealth', title: 'Recipe health',
+          detail: 'Shows what recipes are missing, such as photos or times, and helps tidy names and tags.',
+          settings: ['recipe-health', 'Open Recipe health'],
+        },
+      ],
+    },
+    {
+      name: 'Motivation', icon: Award, area: 'achievements',
+      features: [
+        {
+          key: 'achievements', title: 'Achievements and chef ranks',
+          detail: 'Badges, XP and the award at the top of the page. What you earn while this is off still counts, without being announced.',
+        },
+      ],
+    },
+    {
+      name: 'Connections', icon: Plug, area: 'settings',
+      features: [
+        {
+          key: 'aiTools', title: 'AI tools',
+          detail: 'Recipes from photos, suggested details, and assistants such as Claude. While this is off, ChefBot asks no AI model and assistants can\'t connect.',
+          settings: ['assistants', 'AI assistant settings'],
+        },
+        {
+          key: 'toDoApps', title: 'To-do apps',
+          detail: 'Sends the shopping list to a to-do app.',
+          settings: ['todo-apps', 'To-do app settings'], adminOnly: true,
+        },
+        {
+          key: 'notifications', title: 'Notifications',
+          detail: 'Reminders sent to a webhook, such as Home Assistant. The bell at the top of the page stays.',
+          settings: ['notifications', 'Notification settings'], adminOnly: true,
+        },
+      ],
+    },
   ];
+  const FEATURES = GROUPS.flatMap((group) => group.features);
+  const showsSettings = (feature) => feature.settings && featureOn(feature.key) && (!feature.adminOnly || isAdmin());
 
   let form;
 
   const saver = autosave(async () => {
     const data = new FormData(form);
-    const keys = GROUPS.flatMap((group) => group.features.map((feature) => feature.key));
-    await saveFeatures(Object.fromEntries(keys.map((key) => [key, data.get(key) === 'on'])));
+    // Only what was switched here is sent, so a page left open can't undo what someone else changed meanwhile.
+    const changed = FEATURES.map(({ key }) => [key, data.get(key) === 'on']).filter(([key, on]) => on !== featureOn(key));
+    if (changed.length) await saveFeatures(Object.fromEntries(changed));
   });
 
   function submit(event) {
@@ -53,12 +125,12 @@
       {#each group.features as feature (feature.key)}
         <div class="feature">
           <label class="check">
-            <input id="feature-{feature.key}" name={feature.key} type="checkbox" class="switch" checked={app.features[feature.key]}>
+            <input id="feature-{feature.key}" name={feature.key} type="checkbox" class="switch" checked={featureOn(feature.key)}>
             <span>{feature.title}<span class="muted detail">{feature.detail}</span></span>
           </label>
-          {#if feature.guide || feature.settings}
+          {#if feature.guide || showsSettings(feature)}
             <p class="links">
-              {#if feature.settings}<a href="/settings/{feature.settings[0]}">{feature.settings[1]}</a>{/if}
+              {#if showsSettings(feature)}<a href="/settings/{feature.settings[0]}">{feature.settings[1]}</a>{/if}
               {#if feature.guide}<HelpLink page={feature.guide[0]}>{feature.guide[1]}</HelpLink>{/if}
             </p>
           {/if}

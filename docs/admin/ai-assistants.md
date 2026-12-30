@@ -9,6 +9,10 @@ AI works with ChefBot in two ways, both under **Settings → AI assistants**:
   assistants such as Claude can work with your kitchen. You can ask one to plan next week, swap Tuesday's dinner for
   something with chicken, mark tonight's meal cooked, or add milk to the shopping list.
 
+To do without AI, switch off **AI tools** under [Settings → Features](settings.md#features). Everything on this page then goes from
+ChefBot, a library sweep under way stops, no model is asked and no assistant can connect. Models and tokens are kept for
+when you turn it back on.
+
 ## AI models ChefBot uses
 
 This part is for admins. Nothing is sent to a model until someone in the household asks: by reading a photo, by

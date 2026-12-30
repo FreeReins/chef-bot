@@ -31,3 +31,6 @@ Open **Achievements** from the award in the header. It shows:
 
 Nothing here ever goes down. An admin can have new achievements sent as a notification. See
 [Notifications](../admin/notifications.md).
+
+Not for you? Switch off **Achievements and chef ranks** under [Settings → Features](../admin/settings.md#features). The award,
+this page and the messages about new badges go; the **History** tab stays.

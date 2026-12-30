@@ -42,6 +42,7 @@ Reading photos uses the AI model set up under
 
 | Message | What to do |
 |---|---|
+| "The AI tools are turned off" | Turn on **AI tools** under [Settings → Features](../admin/settings.md#features) |
 | "This needs an AI model" | An admin sets one up under **Settings → AI assistants** |
 | "ChefBot couldn't find a recipe in that photo" | Take a sharper photo with the whole recipe in view and good light, or type it in |
 | "Choose up to 4 photos" | Read one recipe at a time, at most four pages |

@@ -21,6 +21,7 @@ need only the web page or one command.
 | Something I have is still on the shopping list | [Planning](planning.md#something-you-have-is-still-on-the-shopping-list) |
 | A recipe link won't import | [Recipe imports](recipe-imports.md) |
 | Reminders, to-do apps, the calendar or an AI assistant don't work | [Notifications and integrations](notifications-and-integrations.md) |
+| A section is missing from **Settings**, or a feature is gone from the page | [Notifications and integrations](notifications-and-integrations.md#the-section-is-missing-from-settings) |
 | A backup failed or won't restore | [Backups](backups.md) |
 
 ## First checks

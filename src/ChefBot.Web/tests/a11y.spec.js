@@ -684,6 +684,10 @@ const VIEWS = [
   },
   { name: 'settings: features', path: '/settings/features' },
   {
+    name: 'settings: features, all turned off', path: '/settings/features',
+    answers: { 'GET /api/features': Object.fromEntries(Object.keys(data.features()).map((key) => [key, false])) },
+  },
+  {
     name: 'settings: features, one turned off', path: '/settings/features',
     act: async (page) => {
       await page.getByRole('checkbox', { name: /^Food waste tips/ }).click();

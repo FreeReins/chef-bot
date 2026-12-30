@@ -2,7 +2,7 @@
      other meals and rules. It edits a list the parent owns (bind:styles) and saves nothing itself. Used by the plan
      style setup step and by Settings, Plan styles. -->
 <script>
-  import { app } from '../lib/app.svelte.js';
+  import { app, featureOn } from '../lib/app.svelte.js';
   import { DAYS } from '../lib/format.js';
   import { LIMITS, RULE_SLOTS, matchesFor, FAVOURITE_LEANS, newRule, newStyle, copyStyle, ruleText, styleSummary } from '../lib/styles.js';
   import Chip from './Chip.svelte';
@@ -165,7 +165,7 @@
                     {#each RULE_SLOTS as [key, label] (key)}<option value={key}>{label}</option>{/each}
                   </select>
                   <select aria-label="Rule {ruleIndex + 1}: what it looks for" value={rule.match} onchange={(event) => setMatch(rule, event.currentTarget.value)}>
-                    {#each matchesFor(rule, cookbooks) as [key, label] (key)}<option value={key}>{label}</option>{/each}
+                    {#each matchesFor(rule, featureOn('cookbooks') ? cookbooks : []) as [key, label] (key)}<option value={key}>{label}</option>{/each}
                   </select>
                   {#if rule.match === 'Tag' || rule.match === 'Ingredient'}
                     <input class="values" list={rule.match === 'Tag' ? 'style-tags' : 'style-ingredients'}

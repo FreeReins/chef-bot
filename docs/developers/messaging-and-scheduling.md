@@ -37,7 +37,7 @@ gets a `.v2` identity.
 | `SuggestRecipeDetailsHandler` | `SuggestRecipeDetails` | Asks the AI model what one recipe is missing, for the library sweep (`IRecipeSuggestionManager.SuggestDetailsForSweepAsync`). Skips a recipe that already has suggestions for how it is now |
 | `LiveTopicsHandler` | most events | Tells open pages what changed, through `/api/live` |
 | `CheckWeeklyScheduleHandler`, `SendDueRemindersHandler`, `RunDueBackupHandler` | scheduled commands | The timed jobs. The weekly check (`IPlanSettingsManager.CheckWeeklyScheduleAsync`) only publishes `ScheduledWeekDue`; PlanManager stages the week |
-| `CheckRecipeFeedHandler`, `CheckRecipeFeedsHandler` | `CheckRecipeFeed`, and `CheckRecipeFeeds` at startup | Read a recipe feed, stage the recipes on the pages it links to, and schedule its next check a day later (`IRecipeFeedManager`). Each feed keeps its own due time |
+| `CheckRecipeFeedHandler`, `CheckRecipeFeedsHandler` | `CheckRecipeFeed`, and `CheckRecipeFeeds` at startup and when recipe feeds are turned back on | Read a recipe feed, stage the recipes on the pages it links to, and schedule its next check a day later (`IRecipeFeedManager`). Each feed keeps its own due time |
 | `SendReminderHandler` | one reminder, on the `notifications` queue | Planning works out what the plan still needs and publishes `PlanNeedsWorkedOut` (`IPlanViewManager.PublishNeedsForReminderAsync`) |
 | `PlanNeedsWorkedOutHandler` | `PlanNeedsWorkedOut` | Words the reminder and delivers it to the webhook, retried by the bus while the webhook is down |
 

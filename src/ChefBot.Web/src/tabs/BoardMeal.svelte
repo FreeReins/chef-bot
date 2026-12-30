@@ -8,7 +8,7 @@
      title, so the week shows which meals are creative ideas. -->
 <script>
   import { tick } from 'svelte';
-  import { app, openSwap, toggleKeep, moveMeal, planAction } from '../lib/app.svelte.js';
+  import { app, featureOn, openSwap, toggleKeep, moveMeal, planAction } from '../lib/app.svelte.js';
   import { pendingClick } from '../lib/pending.js';
   import { celebrate } from '../lib/motion.js';
   import OverflowMenu from '../components/OverflowMenu.svelte';
@@ -41,7 +41,7 @@
   /** Marks the meal, and celebrates once the week's last meal is done. */
   async function mark(status) {
     await planAction(`meals/${meal.id}/status`, { status });
-    asking = status === 'Cooked' && meal.status === 'Cooked' && Boolean(meal.recipeId) && !meal.isLeftover;
+    asking = featureOn('reviewAfterCooking') && status === 'Cooked' && meal.status === 'Cooked' && Boolean(meal.recipeId) && !meal.isLeftover;
     const meals = app.plan?.meals.filter((other) => !other.isOptional) ?? [];
     if (status === 'Cooked' && meals.length && meals.every((other) => other.status !== 'Planned')) celebrate(card, { count: 18 });
   }

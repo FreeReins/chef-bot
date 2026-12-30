@@ -37,7 +37,8 @@ peppermint extract in both the cookies and the glaze is bought and set out once.
 ### From a photo
 
 Read a recipe from a cookbook page, a recipe card or a screenshot. This needs an AI model, which an admin sets up
-under [Settings → AI assistants](../admin/ai-assistants.md#ai-models-chefbot-uses). Without one, the tab says so.
+under [Settings → AI assistants](../admin/ai-assistants.md#ai-models-chefbot-uses). Without one, the tab says so; with **AI tools** off under
+[Settings → Features](../admin/settings.md#features), there is no **From a photo** tab.
 
 1. Choose **From a photo**.
 2. Under **Photos of one recipe**, take or choose up to four photos: the pages of one recipe, in order.
@@ -99,7 +100,8 @@ up). Show them as **Cards** or a **List**.
 
 A cookbook is a named group of recipes, such as weeknight dinners or a family's recipes. A recipe can be in several
 cookbooks, or in none: recipes don't need a cookbook, and nothing about cookbooks shows on the **Recipes** tab until
-someone makes one.
+someone makes one. To hide them altogether, switch off **Cookbooks** under
+[Settings → Features](../admin/settings.md#features).
 
 ### Make a cookbook and add recipes to it
 
@@ -158,7 +160,8 @@ Cookbooks also work elsewhere:
 ## Make a recipe more complete
 
 An AI model can suggest what a recipe is missing. An admin sets one up under
-[Settings → AI assistants](../admin/ai-assistants.md#ai-models-chefbot-uses).
+[Settings → AI assistants](../admin/ai-assistants.md#ai-models-chefbot-uses). With **AI tools** off under
+[Settings → Features](../admin/settings.md#features), none of this shows.
 
 1. On the recipe, open the **⋯** menu and choose **Improve with AI**.
 2. Press **Ask for suggestions**. It can take up to a minute.
@@ -211,7 +214,8 @@ or in none, is never counted against a recipe.
 A recipe's own page says what it is missing under its buttons, such as "Missing a description and times", with a
 link to **Edit** it and, when an AI model is set up, to **Improve with AI** (see
 [Make a recipe more complete](#make-a-recipe-more-complete)). A missing photo isn't repeated there, since the photo
-space already offers **Add a photo**.
+space already offers **Add a photo**. Switching off **Recipe health** under
+[Settings → Features](../admin/settings.md#features) hides both the report and this line.
 
 ## Recipe feeds
 
@@ -228,6 +232,9 @@ have the same name as one you already have, and how many pages ChefBot couldn't 
 wrong. **Check now** checks every feed straight away instead of waiting for the next daily check. **Remove** takes a
 feed away with any of its recipes still waiting; recipes already added stay. One check reads at most 20 new pages; the
 rest wait for the next check.
+
+To stop checking every feed without removing any, switch off **Recipe feeds** under
+[Settings → Features](../admin/settings.md#features).
 
 Backups keep the list of feeds but not the recipes waiting: after a restore, the next check finds them again.
 

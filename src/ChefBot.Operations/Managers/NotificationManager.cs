@@ -15,6 +15,7 @@ internal sealed class NotificationManager(
     IInboxAccess inbox,
     INotificationSettingsAccess notificationSettings,
     IAdvancedSettingsAccess advancedSettings,
+    IFeatureSettingsAccess featureSettings,
     IPlanAccess plans,
     IPantryAccess pantry,
     INotificationAccess webhook,
@@ -110,6 +111,11 @@ internal sealed class NotificationManager(
 
     public async Task<DeliveryResult> SendTestNotificationAsync(CancellationToken cancellationToken)
     {
+        if (!(await featureSettings.GetFeaturesAsync(cancellationToken)).Notifications)
+        {
+            return new DeliveryResult(false, "Notifications are turned off. Turn them on under Settings, Features.");
+        }
+
         var current = await notificationSettings.GetNotificationsAsync(cancellationToken);
         if (current.WebhookUrl.Length == 0)
         {
@@ -156,7 +162,8 @@ internal sealed class NotificationManager(
 
     public async Task<ReminderRun> SendAchievementsAsync(AchievementsUnlocked unlocked, CancellationToken cancellationToken)
     {
-        if (unlocked.Unlocks.Count == 0)
+        // Checked again here, since this may have waited for the webhook while someone turned achievements off.
+        if (unlocked.Unlocks.Count == 0 || !(await featureSettings.GetFeaturesAsync(cancellationToken)).Achievements)
         {
             return new ReminderRun([], []);
         }
@@ -206,7 +213,7 @@ internal sealed class NotificationManager(
     {
         var today = clock.Today();
         List<Notification> queued = [];
-        if (current.WebhookUrl.Length > 0)
+        if (current.WebhookUrl.Length > 0 && (await featureSettings.GetFeaturesAsync(cancellationToken)).Notifications)
         {
             // Only which reminders apply is needed here, and that doesn't depend on what the plan needs: each is
             // worded when delivered, after Planning has said (PlanNeedsWorkedOut).
@@ -253,6 +260,11 @@ internal sealed class NotificationManager(
     /// </exception>
     private async Task<ReminderRun> DeliverAsync(Notification notification, CancellationToken cancellationToken)
     {
+        if (!(await featureSettings.GetFeaturesAsync(cancellationToken)).Notifications)
+        {
+            return new ReminderRun([], []); // turned off since this was queued
+        }
+
         var current = await notificationSettings.GetNotificationsAsync(cancellationToken);
         if (current.WebhookUrl.Length == 0 || !notifications.IsWanted(current, notification.Type))
         {

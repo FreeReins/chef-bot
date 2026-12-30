@@ -26,6 +26,7 @@ internal sealed class JournalManager(
     IAchievementAccess unlocks,
     IAccountAccess accounts,
     IPlanAccess plans,
+    IFeatureSettingsAccess featureSettings,
     IMessageAccess messages,
     HistoryEngine storyteller,
     AchievementEngine achievements,
@@ -187,7 +188,8 @@ internal sealed class JournalManager(
     public async Task<IReadOnlyList<AchievementUnlockResponse>> CheckAchievementsAsync(Guid? causedBy, CancellationToken cancellationToken)
     {
         var kept = await unlocks.ListAsync(cancellationToken);
-        var quiet = kept.Count == 0;
+        // Earned while achievements are off, a tier is kept but never announced, not even once they are back on.
+        var quiet = kept.Count == 0 || !(await featureSettings.GetFeaturesAsync(cancellationToken)).Achievements;
         var fresh = achievements.Unlocks(await ScoreAsync(cancellationToken), kept, clock.GetUtcNow(), causedBy, quiet);
         if (fresh.Count == 0)
         {

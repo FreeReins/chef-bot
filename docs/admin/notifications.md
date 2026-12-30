@@ -11,6 +11,9 @@ Assistant, turns into phone notifications or announcements.
 3. Choose **Send daily reminders at** and which reminders to send.
 4. Press **Send a test**, and check that it arrives.
 
+If the **Notifications** section is missing, turn on **Notifications** under
+[Settings → Features](settings.md#features). Switching that off stops every reminder and keeps your choices.
+
 **Send today's reminders now** sends the daily reminders straight away, to check the other end.
 
 ## The reminders

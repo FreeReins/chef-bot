@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { app, toast } from './state.svelte.js';
+import { app, featureOn, toast } from './state.svelte.js';
 import { unlockMessages } from './achievements.js';
 import { onLive } from './live.svelte.js';
 
@@ -29,6 +29,7 @@ export const putAway = (name) => write(name, '1');
  * keeps track of that, so a second tab or a new phone doesn't show it again.
  */
 export async function loadAchievements() {
+  if (!featureOn('achievements')) return;
   let next;
   try {
     next = await api('GET', '/api/achievements');
