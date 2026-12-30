@@ -63,14 +63,15 @@
   {/if}
 
   <label>Leftovers keep for (days)
-    <input id="planning-leftovers" name="maxLeftoverDays" type="number" min="0" max="7" step="1" required
+    <input id="planning-leftovers" name="maxLeftoverDays" type="number" min="0" max="4" step="1" required
            value={settings.maxLeftoverDays} aria-describedby="planning-leftovers-about">
   </label>
   <p id="planning-leftovers-about" class="muted note">
-    A weekday lunch uses the leftovers of a dinner cooked this recently. 0 plans no leftover lunches.
+    A weekday lunch uses the leftovers of a dinner cooked this recently. Cooked food keeps for
+    3 to 4 days in the fridge, so 4 is the most. 0 plans no leftover lunches.
   </p>
 
-  <SaveStatus {saver} invalid="Not saved yet: plan for 1 to 20 people, and keep leftovers for 0 to 7 days." />
+  <SaveStatus {saver} invalid="Not saved yet: plan for 1 to 20 people, and keep leftovers for 0 to 4 days." />
 </form>
 
 <style>

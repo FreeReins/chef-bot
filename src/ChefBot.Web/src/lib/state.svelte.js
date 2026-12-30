@@ -19,6 +19,7 @@ export const app = $state({
   styles: null,        // PlanStylesResponse: { styles, known, tags, ingredients }
   styleDraft: null,    // the plan styles chosen in setup but not saved yet
   planning: null,      // PlannerSettingsResponse: { people, scheduleEnabled, scheduleDay, scheduleTime, maxLeftoverDays, nextStaging, isSaved }
+  features: null,      // FeaturesResponse: { foodWasteTips }: which optional features the household has on
   peopleDraft: null,   // the number of people chosen in setup but not saved yet
   fileFormats: [],     // RecipeFileFormatResponse[]: the kinds of recipe file that can be imported
   people: { users: [], links: [], newLink: null },

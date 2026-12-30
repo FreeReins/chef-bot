@@ -91,6 +91,9 @@ internal static class BackupTables
         // The recipe feeds read every day. What they staged isn't kept: the next check finds it again. Empty in
         // backups made before recipe feeds.
         new BackupTable<RecipeFeedEntity>("recipeFeeds", BackupJson.Default.ListRecipeFeedEntity),
+
+        // Which optional features are on. Empty in backups made before features could be turned off, which leaves them on.
+        new BackupTable<FeatureSettingsEntity>("features", BackupJson.Default.ListFeatureSettingsEntity),
     ];
 
     /// <summary>

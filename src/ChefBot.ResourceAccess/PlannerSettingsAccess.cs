@@ -7,10 +7,18 @@ namespace ChefBot.ResourceAccess;
 /// <inheritdoc cref="IPlannerSettingsAccess"/>
 internal sealed class PlannerSettingsAccess(ChefBotDbContext db) : IPlannerSettingsAccess
 {
-    public async Task<PlannerSettings> GetPlannerAsync(CancellationToken cancellationToken) =>
-        await db.FindSettingsRowAsync<PlannerSettingsEntity>(cancellationToken) is { } row
-            ? row.ToContract()
-            : new PlannerSettings();
+    public async Task<PlannerSettings> GetPlannerAsync(CancellationToken cancellationToken)
+    {
+        if (await db.FindSettingsRowAsync<PlannerSettingsEntity>(cancellationToken) is not { } row)
+        {
+            return new PlannerSettings();
+        }
+
+        // Rows and backups from when up to 7 days could be saved are read as the most allowed now.
+        var settings = row.ToContract();
+        settings.MaxLeftoverDays = Math.Min(settings.MaxLeftoverDays, PlannerSettings.LongestLeftoverDays);
+        return settings;
+    }
 
     public Task SavePlannerAsync(PlannerSettings settings, CancellationToken cancellationToken) =>
         db.SaveSettingsRowAsync(settings.ToEntity(), cancellationToken);

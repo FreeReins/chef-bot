@@ -15,6 +15,8 @@ recipe and press **Start cooking**.
    flagged, so you can read ahead and dinner isn't late.
 3. **One step at a time,** with the ingredients that step uses. Press **Next** and **Back** to move between steps,
    and **Finish** at the end.
+4. **Done:** rate the recipe if you like, and see what to do with leftovers and scraps under **Before you clear up**
+   (see [Wasting less food](wasting-less-food.md)).
 
 ## Timers
 

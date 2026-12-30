@@ -49,7 +49,7 @@
 }
 #the-weekly-routine, #plan-styles { --cb-area: var(--cb-plan); }
 #the-shopping-list { --cb-area: var(--cb-shopping); }
-#the-pantry { --cb-area: var(--cb-pantry); }
+#the-pantry, #wasting-less-food { --cb-area: var(--cb-pantry); }
 #recipes, #cooking-mode { --cb-area: var(--cb-recipes); }
 #people-and-accounts { --cb-area: var(--cb-people); }
 #history-and-achievements { --cb-area: var(--cb-history); }

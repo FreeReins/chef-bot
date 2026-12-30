@@ -5,12 +5,15 @@
   import ServingsStepper from '../components/ServingsStepper.svelte';
   import { scaledLines } from '../lib/scaling.js';
   import { inSections } from '../lib/sections.js';
+  import { trimmingTips } from '../lib/wasteTips.js';
+  import WasteTips from '../components/WasteTips.svelte';
 
   /** recipe: the RecipeResponse. serves: the servings shown. onserves(count): a new count was chosen. */
   let { recipe, serves, onserves } = $props();
 
   const lines = $derived(scaledLines(recipe, serves));
   const sections = $derived(inSections(recipe, lines));
+  const tips = $derived(trimmingTips(recipe));
   const scaled = $derived(serves !== recipe.servings);
   const asWritten = $derived(scaled ? lines.filter((line) => !line.scaled).length : 0);
 </script>
@@ -42,6 +45,7 @@
       <p class="muted small"><span aria-hidden="true">*</span> {asWritten === 1 ? 'One line keeps its' : `${asWritten} lines keep their`} amount
         as written, so check {asWritten === 1 ? 'it' : 'them'} yourself.</p>
     {/if}
+    <div class="tips"><WasteTips {tips} label="Use the trimmings ({tips.length})" /></div>
   {:else}
     <p class="muted">No ingredients yet.</p>
   {/if}
@@ -61,6 +65,7 @@
   .amount { font-variant-numeric: tabular-nums; }
   .as-written::after { content: " *"; color: var(--muted); }
   .small { font-size: .8rem; margin-top: .5rem; }
+  .tips:not(:empty) { margin-top: .6rem; }
   @media print {
     .ingredients :global(.servings), .link { display: none; }
   }

@@ -3,11 +3,17 @@ using ChefBot.Contracts.Messages;
 namespace ChefBot.Contracts.Services;
 
 /// <summary>
-/// Backups of all of ChefBot's data, the advanced planning settings, the AI models ChefBot may use, and which version of
-/// ChefBot is running.
+/// Backups of all of ChefBot's data, the optional features, the advanced planning settings, the AI models ChefBot may use,
+/// and which version of ChefBot is running.
 /// </summary>
 public interface IMaintenanceManager
 {
+    /// <summary>Which optional features are on. All of them are until someone turns one off.</summary>
+    Task<FeaturesResponse> GetFeaturesAsync(CancellationToken cancellationToken);
+
+    /// <summary>Turns features on or off for the household. One the request leaves out stays as it is.</summary>
+    Task<FeaturesResponse> SaveFeaturesAsync(FeaturesRequest request, CancellationToken cancellationToken);
+
     /// <summary>How plans weigh repeats, expiring food and perishables, and the words that sort imported recipes.</summary>
     Task<AdvancedSettingsResponse> GetAdvancedSettingsAsync(CancellationToken cancellationToken);
 

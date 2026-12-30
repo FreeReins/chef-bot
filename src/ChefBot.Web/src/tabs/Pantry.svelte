@@ -7,7 +7,9 @@
   import { api } from '../lib/api.js';
   import { pending, pendingClick } from '../lib/pending.js';
   import { amount, shortDate, parseDate, freshness, plural, DAYS, FOOD_GROUPS } from '../lib/format.js';
+  import { pantryTips } from '../lib/wasteTips.js';
   import Chip from '../components/Chip.svelte';
+  import WasteTips from '../components/WasteTips.svelte';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import Pencil from '@lucide/svelte/icons/pencil';
   import Refrigerator from '@lucide/svelte/icons/refrigerator';
@@ -181,6 +183,7 @@
                       disabled={app.offline} onclick={pendingClick(() => removePantryItem(item))}><Trash2 size={16} /></button>
             </div>
           </div>
+          {#if where === 'soon'}<WasteTips tips={pantryTips(item)} label="Ways to use up {item.name}" />{/if}
         {/if}
       </li>
     {/each}

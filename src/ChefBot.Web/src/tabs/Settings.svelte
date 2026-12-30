@@ -8,6 +8,7 @@
   import HttpsPanel from '../settings/HttpsPanel.svelte';
   import StoresPanel from '../settings/StoresPanel.svelte';
   import PlanStylesPanel from '../settings/PlanStylesPanel.svelte';
+  import FeaturesPanel from '../settings/FeaturesPanel.svelte';
   import PlanningPanel from '../settings/PlanningPanel.svelte';
   import AdvancedPanel from '../settings/AdvancedPanel.svelte';
   import NotificationsPanel from '../settings/NotificationsPanel.svelte';
@@ -33,6 +34,7 @@
   import Bot from '@lucide/svelte/icons/bot';
   import Archive from '@lucide/svelte/icons/archive';
   import ScrollText from '@lucide/svelte/icons/scroll-text';
+  import ToggleRight from '@lucide/svelte/icons/toggle-right';
   import CalendarClock from '@lucide/svelte/icons/calendar-clock';
   import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
   import HeartPulse from '@lucide/svelte/icons/heart-pulse';
@@ -50,6 +52,7 @@
   const SECTIONS = [
     { group: 'You', key: 'login', label: 'Login', icon: KeyRound, visible: () => true, panel: LoginPanel, help: ['admin/people-and-accounts#passwords', 'Passwords and lockout'] },
     { group: 'You', key: 'appearance', label: 'Appearance', icon: Palette, visible: () => true, panel: AppearancePanel },
+    { group: 'Household', key: 'features', label: 'Features', icon: ToggleRight, visible: () => Boolean(app.features), panel: FeaturesPanel, help: ['admin/settings#features', 'Features'] },
     { group: 'Household', key: 'planning', label: 'Planning', icon: CalendarClock, visible: () => Boolean(app.planning), panel: PlanningPanel, help: ['admin/settings#planning', 'Planning settings'] },
     { group: 'Household', key: 'styles', label: 'Plan styles', icon: ListChecks, visible: () => Boolean(app.styles), panel: PlanStylesPanel, help: ['using/plan-styles', 'Plan styles'] },
     { group: 'Household', key: 'stores', label: 'Stores', icon: Store, visible: () => isAdmin() && app.stores, panel: StoresPanel, help: ['using/shopping-list#stores', 'Stores'] },

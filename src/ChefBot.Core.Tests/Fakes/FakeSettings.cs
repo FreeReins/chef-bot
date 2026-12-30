@@ -10,6 +10,7 @@ internal sealed class FakeSettings :
     IAiSettingsAccess,
     IAdvancedSettingsAccess,
     IPlannerSettingsAccess,
+    IFeatureSettingsAccess,
     IPlanStyleAccess,
     IShoppingSettingsAccess
 {
@@ -32,6 +33,8 @@ internal sealed class FakeSettings :
     public PlannerSettings Planner { get; set; } = new();
 
     public AdvancedSettings Advanced { get; set; } = new();
+
+    public FeatureSettings Features { get; set; } = new();
 
     public CalendarSettings CalendarTimes { get; set; } = new();
 
@@ -106,6 +109,10 @@ internal sealed class FakeSettings :
 
     public Task SavePlanStylesAsync(IReadOnlyList<PlanStyle> styles, CancellationToken cancellationToken) =>
         Set(() => Styles = styles.Select(Copies.Of).ToList());
+
+    public Task<FeatureSettings> GetFeaturesAsync(CancellationToken cancellationToken) => Task.FromResult(Copies.Of(Features));
+
+    public Task SaveFeaturesAsync(FeatureSettings settings, CancellationToken cancellationToken) => Set(() => Features = Copies.Of(settings));
 
     public Task<AiSettings> GetAiAsync(CancellationToken cancellationToken) => Task.FromResult(Copies.Of(Ai));
 
