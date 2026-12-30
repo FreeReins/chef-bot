@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks that the documentation's menu (nav in mkdocs.yml) and the pages in docs/ match.
 
-`zensical build --strict` checks links between pages but not the menu. This fails when a page isn't in nav, when nav
+scripts/build-docs.sh checks links between pages but not the menu. This fails when a page isn't in nav, when nav
 names a page that doesn't exist (or that exclude_docs leaves out), and when nav lists a page twice.
 
 Run it with the Python that has docs/requirements.txt installed: python scripts/check-docs-nav.py

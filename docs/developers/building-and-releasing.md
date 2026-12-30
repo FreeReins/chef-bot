@@ -111,9 +111,13 @@ To build them locally:
 ```sh
 python3 -m venv .venv && .venv/bin/pip install -r docs/requirements.txt
 .venv/bin/zensical serve        # http://127.0.0.1:8000, reloads as you save
-.venv/bin/zensical build --strict
+PATH="$PWD/.venv/bin:$PATH" scripts/build-docs.sh
 .venv/bin/python scripts/check-docs-nav.py
 ```
+
+`scripts/build-docs.sh` is the build that pull requests, the image and releases use. It downloads nothing: the scripts the
+pages need, such as Mermaid, are in `scripts/docs-assets/`, so a release can't fail because another site is down. If
+it says a file is missing, usually after a Zensical update, run it with `--refresh` and commit what changes.
 
 The site's menu is `nav` in [`mkdocs.yml`](https://github.com/FreeReins/chef-bot/blob/main/mkdocs.yml):
 a new page needs a line there, and `scripts/check-docs-nav.py` fails without one.

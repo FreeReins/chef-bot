@@ -64,8 +64,9 @@ plugins:
   # The zip attached to each release builds with OFFLINE=true, so its pages open from a folder and search works there.
   - offline:
       enabled: !ENV [OFFLINE, false]
-  # Downloads Mermaid, and the script search needs in the offline zip, at build time and serves them from the site, so
-  # the built pages load no outside scripts, also under /help. Without assets_include, it would also download scripts
+  # Serves Mermaid, and the script search needs in the offline zip, from the site, so the built pages load no outside
+  # scripts, also under /help. scripts/build-docs.sh takes them from scripts/docs-assets/; Zensical on its own downloads
+  # them. Without assets_include, it would also download scripts
   # for theme features the docs don't use, such as video players and their ads.
   - privacy:
       assets_include:

@@ -43,5 +43,6 @@ answers every `/api` call from `tests/data.js`. A new screen gets a row in `VIEW
 
 ## Docs
 
-`zensical build --strict` fails on a broken link or anchor between pages, `scripts/check-docs-nav.py` fails on a page missing
-from the menu, and the link check workflow covers outside links. See [Building and releasing](building-and-releasing.md#the-documentation).
+`scripts/build-docs.sh` fails on a broken link or anchor between pages, or when the build would have to download something.
+`scripts/check-docs-nav.py` fails on a page missing from the menu, and the link check workflow covers outside links. See
+[Building and releasing](building-and-releasing.md#the-documentation).

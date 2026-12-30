@@ -1,0 +1,3 @@
+# Copied as they are, never with Windows line endings.
+scripts/docs-assets/** -text linguist-vendored
+scripts/build-docs.sh text eol=lf

@@ -11,15 +11,17 @@ COPY src/ChefBot.Web/ ./
 RUN npm run build
 
 # The documentation (docs/, Zensical) is built here for /help, so it is there on a home network with no
-# internet. SITE_URL is empty so every address in it stays relative to /help; the privacy plugin downloads the one
-# outside asset (Mermaid) now, so the pages make no outside requests later.
+# internet. SITE_URL is empty so every address in it stays relative to /help. The one outside asset (Mermaid) comes from
+# scripts/docs-assets/, so neither this build nor the pages make outside requests.
 FROM docker.io/library/python:3.15-slim AS docs
 WORKDIR /source
 COPY docs/requirements.txt docs/
 RUN pip install --no-cache-dir -r docs/requirements.txt
 COPY mkdocs.yml ./
+COPY scripts/build-docs.sh scripts/
+COPY scripts/docs-assets/ scripts/docs-assets/
 COPY docs/ docs/
-RUN SITE_URL= zensical build --strict
+RUN SITE_URL= scripts/build-docs.sh
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /source

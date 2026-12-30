@@ -9,8 +9,9 @@ to GitHub Pages (`.github/workflows/docs.yml`), zipped into each release, and bu
 
 ```sh
 python3 -m venv /tmp/chefbot-docs && /tmp/chefbot-docs/bin/pip install -q -r docs/requirements.txt   # once
-/tmp/chefbot-docs/bin/zensical build --strict --clean             # must print "No issues found"
-SITE_URL= /tmp/chefbot-docs/bin/zensical build --strict --clean   # the /help variant
+export PATH=/tmp/chefbot-docs/bin:$PATH
+scripts/build-docs.sh             # must print "No issues found"
+SITE_URL= scripts/build-docs.sh   # the /help variant
 /tmp/chefbot-docs/bin/python scripts/check-docs-nav.py            # the menu matches the pages
 ```
 
