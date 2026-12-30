@@ -3,6 +3,9 @@
 // as a line ending in a colon ("Glaze:"), and cooking mode gathers the same food from every part as one amount.
 import { niceAmount, niceNumber, scaledLines } from './scaling.js';
 
+/** Another amount in what follows a line's first: any number, or "plus a splash" but not "plus more". */
+const MORE_AMOUNTS = /[\d½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]|\bplus\b(?!\s+(?:more|extra)\b)/i;
+
 /** The recipe's ingredient details when they line up with its lines, else none. */
 const detailsOf = (recipe) =>
   (recipe.ingredientDetails?.length === recipe.ingredients.length ? recipe.ingredientDetails : []);
@@ -47,7 +50,8 @@ export const stepText = (recipe) => (recipe ? withHeadings(stepSections(recipe))
  * the same apart from their amount, such as "¼ tsp. peppermint extract" in both a dough and its glaze, become one
  * line with the amounts added up. `parts` then says how it splits ("¼ tsp for Cookies") when the lines are in
  * sections. Lines worded differently ("butter, melted" and "butter, for greasing") and lines without a single amount
- * ChefBot read stay apart.
+ * ChefBot read stay apart, and so do lines with another amount further on ("1 cup plus 2 Tbsp. sugar", "1 cup (120 g)
+ * flour"), which adding up the first would leave wrong.
  */
 export function gatherLines(recipe, serves) {
   const lines = scaledLines(recipe, serves);
@@ -57,7 +61,7 @@ export function gatherLines(recipe, serves) {
   const byWording = new Map();
   lines.forEach((line, index) => {
     const detail = details[index];
-    const single = detail?.quantity > 0 && line.scaled && line.amount && !/[-–]|to/.test(line.amount);
+    const single = detail?.quantity > 0 && line.scaled && line.amount && !/[-–]|to/.test(line.amount) && !MORE_AMOUNTS.test(line.rest);
     const key = single ? `${(detail.unit ?? '').toLowerCase()}|${line.rest.trim().replace(/\s+/g, ' ').toLowerCase()}` : null;
     const entry = key && byWording.get(key);
     if (entry) {

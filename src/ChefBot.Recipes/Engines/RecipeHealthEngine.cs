@@ -274,7 +274,8 @@ internal sealed class RecipeHealthEngine
 
     /// <summary>
     /// The recipe's text with the chosen changes made. A change's line counts ingredients only, so section headings
-    /// such as "Glaze:" in the text are passed over.
+    /// such as "Glaze:" in the text are passed over. Nothing says which section a new ingredient belongs to, so new
+    /// ones go before the first heading, in none.
     /// </summary>
     public RecipeText Apply(RecipeText text, IEnumerable<SuggestedChange> changes)
     {
@@ -306,7 +307,9 @@ internal sealed class RecipeHealthEngine
             }
         }
 
-        return text with { Ingredients = [.. lines, .. added] };
+        var firstHeading = lines.FindIndex(line => line.SectionHeading() is not null);
+        lines.InsertRange(firstHeading < 0 ? lines.Count : firstHeading, added);
+        return text with { Ingredients = lines };
     }
 
     private static IEnumerable<(int Line, string Text)> Amounts(JsonElement answer)

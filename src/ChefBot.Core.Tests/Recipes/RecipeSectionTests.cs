@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using ChefBot.Contracts;
 using ChefBot.Contracts.Messages;
@@ -264,4 +266,103 @@ public class RecipeSectionTests
         await Assert.That(health.Gaps(recipe)).DoesNotContain("clear steps (they are short or missing)");
         await Assert.That(health.Changes(recipe, answer).Any(change => change.Field == RecipeField.Instructions)).IsFalse();
     }
+
+    [Test]
+    [Arguments("Glaze", "Glaze:")]
+    [Arguments("Glaze:", "Glaze:")]
+    [Arguments("3-Ingredient Glaze", "For the 3-Ingredient Glaze:")]
+    [Arguments("Sauce: optional", "Sauce - optional:")]
+    [Arguments("For the slow roasted tomatoes and garlic that go on top at the very end", "For the slow roasted tomatoes and garlic that go on top…:")]
+    [Arguments("Step 2", null)]
+    [Arguments(" ", null)]
+    public async Task A_sites_section_name_is_reworded_until_it_reads_as_a_heading(string name, string? heading)
+    {
+        await Assert.That(name.NameToHeadingLine()).IsEqualTo(heading);
+        await Assert.That(heading is null || heading.SectionHeading() is not null).IsTrue();
+    }
+
+    [Test]
+    public async Task Steps_of_a_section_with_an_unusable_name_do_not_join_the_section_before_it()
+    {
+        var steps = Steps("""
+            { "@type": "HowToSection", "name": "Cookies", "itemListElement": [{ "@type": "HowToStep", "text": "Bake." }] },
+            { "@type": "HowToSection", "name": "3-Ingredient Glaze", "itemListElement": [{ "@type": "HowToStep", "text": "Stir." }] },
+            { "@type": "HowToSection", "itemListElement": [{ "@type": "HowToStep", "text": "Serve." }] },
+            { "@type": "HowToSection", "name": "Storage", "itemListElement": [] }
+            """);
+
+        await Assert.That(string.Join(" ", steps)).IsEqualTo("Cookies: Bake. For the 3-Ingredient Glaze: Stir. Next steps: Serve.");
+    }
+
+    [Test]
+    public async Task A_named_step_with_directions_of_its_own_is_not_a_section()
+    {
+        var steps = Steps("""
+            { "@type": "HowToStep", "name": "Brown the beef", "itemListElement": [{ "@type": "HowToDirection", "text": "Heat the oil." }] },
+            { "@type": "HowToStep", "name": "Simmer", "itemListElement": [{ "@type": "HowToDirection", "text": "Add the stock." }] }
+            """);
+
+        await Assert.That(string.Join(" ", steps)).IsEqualTo("Heat the oil. Add the stock.");
+    }
+
+    [Test]
+    public async Task A_bon_appetit_heading_that_starts_with_a_number_still_starts_a_section()
+    {
+        const string json = """
+            { "@context": "https://schema.org", "@type": "Recipe", "name": "Cookies", "recipeIngredient": ["1 cup flour", "3 cups sugar"] }
+            """;
+        var html = $"""
+            <html><head><script type="application/ld+json">{json}</script></head><body><div data-testid="IngredientList">
+            <div><h3>Cookies</h3><p>1</p><div>cup flour</div><h3>3-Ingredient Glaze</h3><p>3</p><div>cups sugar</div></div></div></body></html>
+            """;
+        var address = new Uri("https://www.bonappetit.com/recipe/cookies");
+
+        var cookies = TestData.Transformation.ReadPage(TestData.Transformation.PageReader(address), address, new WebPage(address, html));
+
+        await Assert.That(string.Join(" | ", cookies.Ingredients)).IsEqualTo("Cookies: | 1 cup flour | For the 3-Ingredient Glaze: | 3 cups sugar");
+    }
+
+    [Test]
+    public async Task A_suggested_new_ingredient_goes_in_no_section()
+    {
+        var recipe = TestData.NewRecipe("Cookies", RecipeCourse.Sweet, false, "Cookies:", "1 cup flour", "Glaze:", "3 cups powdered sugar");
+
+        var text = new RecipeHealthEngine().Apply(recipe.ToRecipeText(), [new SuggestedChange(1, RecipeField.NewIngredient, [], ["1 tsp baking soda"], null)]);
+        var lines = TestData.Transformation.FromLines(text.Ingredients);
+
+        await Assert.That(string.Join(" | ", lines.Select(line => $"{line.Section ?? "-"}: {line.Text}")))
+            .IsEqualTo("-: 1 tsp baking soda | Cookies: 1 cup flour | Glaze: 3 cups powdered sugar");
+    }
+
+    [Test]
+    public async Task Suggestions_that_counted_a_heading_saved_as_an_ingredient_are_stale()
+    {
+        var plain = TestData.NewRecipe("Cookies", RecipeCourse.Sweet, false, "1 cup flour", "sugar");
+        var old = TestData.NewRecipe("Cookies", RecipeCourse.Sweet, false, "1 cup flour", "sugar");
+        old.Ingredients.Insert(1, new RecipeIngredient { Text = "Glaze:", DisplayName = "Glaze" });
+        for (var position = 0; position < old.Ingredients.Count; position++) old.Ingredients[position].Position = position;
+
+        await Assert.That(old.SuggestionFingerprint()).IsNotEqualTo(FingerprintBeforeSections(old));
+        await Assert.That(plain.SuggestionFingerprint()).IsEqualTo(FingerprintBeforeSections(plain));
+    }
+
+    /// <summary>The fingerprint ChefBot saved with suggestions before it kept sections, for a recipe of only a name and ingredients.</summary>
+    private static string FingerprintBeforeSections(Recipe recipe)
+    {
+        string[] parts =
+        [
+            recipe.Name, recipe.Course.ToString(), recipe.Servings.ToString(CultureInfo.InvariantCulture), recipe.Description ?? string.Empty,
+            recipe.PrepMinutes?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+            recipe.CookMinutes?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+            recipe.TotalMinutes?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+            recipe.YieldText ?? string.Empty, recipe.Notes ?? string.Empty,
+            .. recipe.Tags, "\u001e", .. recipe.Ingredients.Select(ingredient => ingredient.Text), "\u001e", .. recipe.Instructions,
+        ];
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\u001f", parts))))[..32];
+    }
+
+    /// <summary>The step lines read from a schema.org recipe with these entries in its <c>recipeInstructions</c>.</summary>
+    private static IReadOnlyList<string> Steps(string entries) => TestData.Transformation.ReadFile("cookies.json", $$"""
+        { "@context": "https://schema.org", "@type": "Recipe", "name": "Cookies", "recipeIngredient": ["1 cup flour"], "recipeInstructions": [{{entries}}] }
+        """).Recipes.Single().Instructions!;
 }

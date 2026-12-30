@@ -122,7 +122,7 @@ public class MealieArchiveTests
     }
 
     [Test]
-    public async Task A_title_on_an_ingredient_starts_a_section_when_it_reads_as_a_heading()
+    public async Task A_title_on_an_ingredient_starts_a_section_reworded_when_it_does_not_read_as_a_heading()
     {
         var database = $$"""
             {
@@ -141,6 +141,6 @@ public class MealieArchiveTests
         var file = Reader.ReadArchive("mealie.zip", Zip(("database.json", Encoding.UTF8.GetBytes(database))));
 
         await Assert.That(file.Recipes.Single().Ingredients)
-            .IsEquivalentTo(["Cake:", "2 cups flour", "1 cup sugar", "Glaze:", "1 cup powdered sugar", "1 cup cream"]);
+            .IsEquivalentTo(["Cake:", "2 cups flour", "1 cup sugar", "Glaze:", "1 cup powdered sugar", "For the 2nd layer:", "Sauce - optional:", "1 cup cream"]);
     }
 }

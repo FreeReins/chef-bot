@@ -204,7 +204,7 @@ internal sealed class TransformationEngine(
                 Course = recipe.Course,
                 IsSlowCooker = recipe.IsSlowCooker,
                 Description = Tidy(text.Description) ?? recipe.Description,
-                Instructions = TidyList(text.Instructions) is { Count: > 0 } steps ? steps : recipe.Instructions,
+                Instructions = TidyList(text.Instructions) is var steps && steps.WithoutHeadings().Count > 0 ? steps : recipe.Instructions,
                 PrepMinutes = pageHasTimes ? text.PrepMinutes : recipe.PrepMinutes,
                 CookMinutes = pageHasTimes ? text.CookMinutes : recipe.CookMinutes,
                 TotalMinutes = pageHasTimes ? text.TotalMinutes : recipe.TotalMinutes,

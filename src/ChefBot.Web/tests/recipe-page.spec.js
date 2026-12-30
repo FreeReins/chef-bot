@@ -1,5 +1,7 @@
 // What a recipe's page does that axe can't see: scaling its amounts, adding it to the plan, and its cookbooks.
 import { test, expect, open, library } from './fixtures.js';
+import { recipeText } from '../src/lib/exporting.js';
+import { gatherLines } from '../src/lib/sections.js';
 import * as data from './data.js';
 
 const tacos = `/recipes/${data.ids.tacos}`;
@@ -133,4 +135,24 @@ test('a recipe in parts shows each part under its heading, keeps them when edite
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByText('Step 2 of 2 · Glaze')).toBeVisible();
+});
+
+test('a recipe in parts is shared as text with each part under its heading', () => {
+  const text = recipeText({
+    name: 'Cookies', servings: 16, ingredients: ['1 cup flour', '3 cups sugar'], ingredientDetails: [{ section: 'Cookies' }, { section: 'Glaze' }],
+    instructions: ['Bake.', 'Stir.'], stepDetails: [{ section: 'Cookies' }, { section: 'Glaze' }],
+  });
+  expect(text).toContain('Ingredients\nCookies:\n- 1 cup flour\nGlaze:\n- 3 cups sugar');
+  expect(text).toContain('Steps\nCookies:\n1. Bake.\nGlaze:\n2. Stir.');
+});
+
+test('the gather list never adds up lines that hold a second amount', () => {
+  const gathered = (line) => gatherLines({
+    servings: 4, ingredients: [line, line],
+    ingredientDetails: ['Dough', 'Glaze'].map((section) => ({ quantity: 1, unit: 'cup', name: 'sugar', section })),
+  }, 4).map((entry) => entry.text);
+  for (const line of ['1 cup plus 2 Tbsp. sugar', '1 cup (200 g) sugar', '1 cup plus a spoonful of sugar']) {
+    expect(gathered(line), line).toEqual([line, line]);
+  }
+  expect(gathered('1 cup sugar, plus more for dusting')).toEqual(['2 cup sugar, plus more for dusting']);
 });

@@ -31,6 +31,37 @@ internal static partial class SectionLineExtensions
     /// <summary>A section's heading line, as <see cref="SectionHeading"/> reads it: "Glaze:".</summary>
     public static string ToHeadingLine(this string section) => $"{section.Trim().TrimEnd(':').Trim()}:";
 
+    /// <summary>
+    /// The heading line for a name a site gives a section, reworded when it wouldn't read as a heading as it is: "For
+    /// the 3-Ingredient Glaze:", "Sauce - optional:", or a long name cut short. Null when the name says nothing: it is
+    /// blank or only numbers a step ("Step 2").
+    /// </summary>
+    public static string? NameToHeadingLine(this string? name)
+    {
+        var words = string.Join(' ', (name ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).Trim(':', ' ');
+        words = InnerColon().Replace(LeadingMarker().Replace(words, string.Empty), " - ");
+        if (words.Length == 0 || StepNumber().IsMatch(words))
+        {
+            return null;
+        }
+
+        if (LeadingAmount().IsMatch(words))
+        {
+            words = $"For the {words}";
+        }
+
+        // Room for the colon, and for the ellipsis of a name cut short.
+        if (words.Length > MaxHeadingLength - 1)
+        {
+            var cut = words[..(MaxHeadingLength - 2)];
+            var lastSpace = cut.LastIndexOf(' ');
+            words = $"{(lastSpace > 0 ? cut[..lastSpace] : cut).TrimEnd(' ', ',', '-')}…";
+        }
+
+        var heading = words.ToHeadingLine();
+        return heading.SectionHeading() is null ? null : heading;
+    }
+
     /// <summary>Each line that isn't a heading, with the section it is in, or null before the first heading.</summary>
     public static List<(string? Section, string Line)> InSections(this IEnumerable<string> lines)
     {
@@ -106,6 +137,9 @@ internal static partial class SectionLineExtensions
 
     [GeneratedRegex(@"^[\d½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]", RegexOptions.CultureInvariant)]
     private static partial Regex LeadingAmount();
+
+    [GeneratedRegex(@"\s*:\s*", RegexOptions.CultureInvariant)]
+    private static partial Regex InnerColon();
 
     [GeneratedRegex(@"^step\s*\d+$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex StepNumber();

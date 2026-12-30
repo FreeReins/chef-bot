@@ -75,6 +75,19 @@ public class RecipeReimportTests
     }
 
     [Test]
+    [Arguments("""[{ "@type": "HowToSection", "name": "Directions", "itemListElement": [] }]""")]
+    [Arguments("""["Directions:"]""")]
+    public async Task Steps_are_kept_when_the_page_gives_only_a_heading(string instructions)
+    {
+        var page = BarePage.Replace("\"1 cup basil\"]", $"\"1 cup basil\"], \"recipeInstructions\": {instructions}", StringComparison.Ordinal);
+        var core = With(page, BrokenSoup());
+
+        await core.RecipeImportManager().ReimportAsync(core.Recipes.Rows.Single().Id, default);
+
+        await Assert.That(core.Recipes.Rows.Single().Instructions).IsEquivalentTo(["Roast the tomatoes."]);
+    }
+
+    [Test]
     public async Task Details_the_page_doesnt_give_are_kept()
     {
         var soup = BrokenSoup();
